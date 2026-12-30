@@ -139,14 +139,12 @@ These exist only in debuggable builds. Release APKs have no debug receiver and n
 
 ## Verification
 
-The latest automated pass was run for **TailGunner 1.1.0** on 30 Dec 2026, after the repository
-visual polish and the rapid theme-switch fix:
+The latest automated pass was run for **TailGunner 1.1.0** on 30 Dec 2026:
 
 - **Build and tests:** `testDebugUnitTest lintDebug assembleDebug assembleRelease --console=plain`
   passed on Windows with JDK 21 and Android SDK 36: **338 tests in 48 suites, 0 failures, 0 errors,
-  0 skipped; lint `No issues found.`**; debug APK 27,891,279 bytes, release APK 21,106,051 bytes.
-  Sizes, hashes and the full command log summary are recorded in [PERF.md](PERF.md). Tests also write
-  Robolectric native-graphics sheets for every palette, the three dash home modes, phone chrome,
+  0 skipped; lint `No issues found.`** Both debug and release APKs build.
+  Tests also write Robolectric native-graphics sheets for every palette, the three dash home modes, phone chrome,
   Media, Setup, landscape two-pane, 320 dp / 200% font accessibility and the Stick controls deck into
   `app/build/theme-sheet/`.
 - **On the phone:** verified on a Nothing Phone (A069P, Android 17 / Nothing OS) without the
@@ -158,8 +156,9 @@ visual polish and the rapid theme-switch fix:
 - **Still unverified:** the bike-only checks are listed under
   [Still needs the motorcycle](#still-needs-the-motorcycle).
 
-Every dated pass, review note, APK hash and on-device check is kept in [DEV_LOG.md](DEV_LOG.md);
-performance measurements and the latest verification record live in [PERF.md](PERF.md).
+This page is the public record of what has been verified on the phone, what the simulator and
+Robolectric suites cover, and what still needs the motorcycle. Keep it current when a check is
+repeated.
 
 ## Still needs the motorcycle
 

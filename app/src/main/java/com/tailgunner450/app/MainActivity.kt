@@ -2494,7 +2494,7 @@ internal fun ActiveThemeHero(theme: DashTheme) {
                 StudioChip("Liquid Surface", ink, palette.line)
                 StudioChip("Mirror Floor", ink, palette.line)
             } else if (studio) {
-                // Each bespoke Guerrilla studio has four scene descriptors plus its live FX chip.
+                // Each bespoke studio theme has four scene descriptors plus its live FX chip.
                 for (chip in ThemeStudioArt.chips(theme.id)) StudioChip(chip, ink, palette.line)
                 StudioChip(StudioFx.motionLabel(theme.id), ink, palette.line)
             } else if (richArt) {
@@ -2594,7 +2594,7 @@ internal fun ThemeCard(theme: DashTheme, selected: Boolean, onClick: () -> Unit,
             .height(cardHeight)
             .clip(shape)
             // Preview scene and scrim are drawn once per size/theme change. Every Guerrilla card
-            // shows its studio, selected or not; Blue Hour keeps its atelier, Liquid Chrome draws
+            // shows its studio, selected or not; Blue Hour keeps its Twilight Wing path, Liquid Chrome draws
             // the procedural studio and Heritage keeps its vector sky.
             .then(
                 if (procedural) {

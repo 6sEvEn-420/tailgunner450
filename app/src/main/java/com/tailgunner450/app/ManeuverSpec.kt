@@ -38,7 +38,7 @@ object ManeuverSpec {
     const val ROUNDABOUT = "roundabout"
     const val ROUNDABOUT_EXIT_PREFIX = "roundabout_exit_"
 
-    /** Highest numbered exit the K1G dash glyph catalog defines (and so the highest Guerilla Line draws). */
+    /** Highest numbered exit the K1G dash glyph catalog defines (and so the highest TailGunner Line draws). */
     const val MAX_ROUNDABOUT_EXIT = 19
 
     /**

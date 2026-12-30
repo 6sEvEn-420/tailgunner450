@@ -35,6 +35,9 @@ All notable changes to TailGunner are recorded here. The format follows
   ride checklist. `docs/README.md` is now the index, and the GitHub community health files moved into
   `.github/` (`CONTRIBUTING`, `SECURITY`, `SUPPORT`, `CODE_OF_CONDUCT`); privacy moved to
   `docs/PRIVACY.md`.
+- Repository cleanup: moved internal development logs, the performance ledger, design capture
+  archives and unused screenshots out of the public tree (kept in the private project archive);
+  removed stale debug gallery captures; corrected stale code comments and doc cross-references.
 - README header now carries a six-badge row in the style used on Audriva: live Android CI
   status, version `1.1.0`, platform `Android 14+`, framework `Kotlin + Compose`, license `MIT`
   and `Royal Enfield: unofficial`, over a short product specification line.

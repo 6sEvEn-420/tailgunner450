@@ -1,12 +1,12 @@
 # Real-ride validation checklist
 
-Complete this on the motorcycle before calling the efficiency programme finished. Do not interact
-with the phone while moving. Use a parked helper for screen checks and the simulator for fault injection.
+Complete this on the motorcycle before calling a ride validated. Do not interact with the phone
+while moving. Use a parked helper for screen checks and the simulator for fault injection.
 
 ## Before moving
 
 - [ ] Blue Hour and the active palette load without a missing-resource or decode error.
-- [ ] Both accessibility services remain enabled; `stay_on_while_plugged_in` remains 0.
+- [ ] Notification access and the optional Maps Layers shortcut stay enabled; `stay_on_while_plugged_in` remains 0.
 - [ ] Cold start reaches the first projected frame without repeated manual retries.
 - [ ] Live 3D heading-up is still the default and the crop remains centred at 72.25% / 93%.
 - [ ] Full, City and Minimal are legible on the round glass. Navigation is identical in all three.
@@ -37,12 +37,12 @@ with the phone while moving. Use a parked helper for screen checks and the simul
 
 - [ ] Validate the existing dash `03 05` Auto/Dark behaviour and Maps phone-night restoration.
 - [ ] Confirm no additional GPS, weather or light-sensor polling was introduced.
-- [ ] Repeat `dumpsys meminfo` and the same one-second CPU samples used in `PERF.md`.
+- [ ] Repeat `dumpsys meminfo` and the same one-second CPU samples as your baseline run.
 - [ ] Compare PSS/bitmap allocation against the same UI and simulator workloads, not a cold process.
 - [ ] Confirm no growing files, diagnostic history, location log, database or extra service remains.
 
 ## Stop conditions
 
-Stop and fix before adding another theme if any of these occurs: stale guidance presented as live,
+Stop and fix before shipping a build if any of these occurs: stale guidance presented as live,
 call precedence regression, packet/pacing change, watchdog loop, runaway memory, repeated ANR/crash,
 unsafe corner clipping or a material sustained CPU/thermal regression.

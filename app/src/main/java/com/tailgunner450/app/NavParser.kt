@@ -302,7 +302,7 @@ object NavParser {
 
     /**
      * Map our semantic manoeuvre kind to the dash's field-verified K1G glyph catalog. This is a
-     * bookkeeping code only: the video overlay draws Guerilla Line from [kind], and the K1G route
+     * bookkeeping code only: the video overlay draws TailGunner Line from [kind], and the K1G route
      * card always goes out with glyph 0xFF (the dash's own turn bubble stays hidden).
      * India rides on the left, so roundabouts are clockwise and U-turns are to the right.
      * Kinds with no verified K1G glyph (ferry) fall back to straight (0x09); exits reuse the

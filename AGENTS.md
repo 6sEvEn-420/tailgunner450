@@ -51,8 +51,8 @@ Useful subsets (same on macOS/Linux with `./gradlew`):
 | `app/src/test/java/com/tailgunner450/app/` | JUnit/Robolectric tests and render sheets |
 | `app/src/main/res/` and `app/src/main/resources/com/tailgunner450/app/` | Manifest resources, strings, drawables, adaptive icon XML, baked theme assets |
 | `design/icon/` | Winged T Seal vector master, build script and PNG previews |
-| `design/theme-studios/`, `design/liquid-chrome/`, `design/stick-controls/` | Original art/shader sources and design captures |
-| `docs/` | User and engineering guides, indexed in `docs/README.md`; `DEV_LOG.md` and `PERF.md` are dated records |
+| `design/theme-studios/`, `design/liquid-chrome/` | Original theme shader sources, Liquid Chrome preview and bake scripts |
+| `docs/` | User and engineering guides, indexed in `docs/README.md` |
 | `scripts/` | `install.ps1` / `install.sh` build-and-sideload helpers |
 | `assets/` | Repository images: `brand/` (banner, social preview, signal plate) and `screenshots/` |
 | `.github/` | CI, issue forms, PR template, Dependabot, CODEOWNERS and community files (CONTRIBUTING, SECURITY, SUPPORT, CODE_OF_CONDUCT) |
@@ -116,13 +116,13 @@ single source for both the dash frame and the phone preview.
 
 ## Notes for agents
 
-- `docs/DEV_LOG.md` and `docs/PERF.md` are append-only historical records in large part. Add a new
-  dated section instead of rewriting old measurements; leave old history truthful.
+- Historical development and performance logs are kept outside the repository. Keep the public
+  verification record in `docs/VERIFICATION.md` current and truthful.
 - `docs/VERIFICATION.md` separates what was verified on a phone from what still needs the motorcycle.
   Keep that split honest. `ROADMAP.md` is direction without dates or promises.
 - Never print or commit credentials. `local.properties` is ignored. Debug broadcast tests need the
   per-install token from a debuggable build only (`adb shell run-as com.tailgunner450.app cat
   files/debug.token`); never paste it into a public issue.
-- The old name "Guerrilla Dash" appears only in the CHANGELOG rename note, a few historical ledger
-  entries and the private archive outside the repo; do not reintroduce it in current UI, package
-  names, docs, README or repository metadata. The bike model "Guerrilla 450" stays.
+- The old name "Guerrilla Dash" appears only in the CHANGELOG rename note and this guard, plus the
+  private archive outside the repo; do not reintroduce it in current UI, package names, docs, README
+  or repository metadata. The bike model "Guerrilla 450" stays.

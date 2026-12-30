@@ -21,7 +21,7 @@ An unofficial, local-first Android companion for the round Tripper Dash.
   40-glyph **TailGunner Line** manoeuvre set; sixteen studio themes with live AGSL and raymarched art;
   media, cover art and calls on the glass; stick zoom, thermal ladder, a loopback simulator that needs
   no motorcycle; MIT source with no accounts or telemetry.
-- **Value:** the rider gets Google Maps, now playing and calls in one calm place on the round glass,
+- **Value:** the rider gets Google Maps, now playing and calls in one place on the round glass,
   in a look they chose, without keeping the phone screen lit or the Royal Enfield app open.
 - **Best-fit users:** owners of a 2026 Royal Enfield Guerrilla 450 with the round Tripper Dash who use
   Android 14+, Shizuku, Google Maps and personal sideloading.
@@ -40,9 +40,9 @@ An unofficial, local-first Android companion for the round Tripper Dash.
   on-bike verification plan that names what is still unverified.
 
 The project is at v1.1.0 and **this is just the start**: more features across navigation, media and
-themes are coming. [`ROADMAP.md`](../ROADMAP.md) carries the direction (never dates or promises).
+themes are coming. [`ROADMAP.md`](../ROADMAP.md) lists the direction without dates or promises.
 
-## The stock-app difference — keep it dated
+## Stock app compared
 
 The official Royal Enfield app still requires the RE app to project turn-by-turn or full-map
 navigation (Royal Enfield's Tripper Dash FAQ), and owners spent years asking for the phone screen to
@@ -88,7 +88,7 @@ It is not for:
 
 ## Voice
 
-- Plain, precise and quietly confident. Short sentences, active voice, second person in user docs.
+- Plain, precise and direct. Short sentences, active voice, second person in user docs.
 - Say what was verified on a phone, what needs the bike and what is not included.
 - Use real terms: Tripper Dash, 526 × 300, the round glass, TailGunner Line, Ride Lock, Blue Hour ·
   Twilight Wing, album art mode, simulator.
@@ -103,7 +103,7 @@ Keep these consistent across the README, social preview, press kit and posts:
 - The original **Winged T Seal** app icon (oxblood roundel, gold bezel, ivory T, red feathers, `450`).
 - The **Roadside Seal** repository art: oxblood and ivory fields split by twin gold pinstripes, Barlow
   Condensed italic type, and twin round gauges cut from real dash renders in machined bezels.
-- **Blue Hour · Twilight Wing** and **Liquid Chrome**, the two photographic-studio themes, and the
+- **Blue Hour · Twilight Wing** and **Liquid Chrome**, the two procedural studio flagships, and the
   full-bleed album art home mode.
 - **The dash that has your back.** — the sweep rider who guards the back of the pack.
 - The **How the signal travels** plate: phone → hidden display → 789 × 450 crop → GPU downscale →

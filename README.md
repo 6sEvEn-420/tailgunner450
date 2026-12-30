@@ -76,7 +76,7 @@
 | **No Royal Enfield app needed** | TailGunner drives Google Maps itself on a hidden display, so the Royal Enfield app can stay closed. Royal Enfield's own FAQ says the RE app is still required to project turn-by-turn or full-map navigation. The sourced, dated notes are in [docs/COMPARISON.md](docs/COMPARISON.md). |
 | **Album art mode** | When music or a podcast is playing and you are not navigating, the dash home becomes the sleeve: full-bleed cover art, a blurred cover wash, fitted title · artist and a thin accent progress line. Toggle it under **Media → On the dash** (on by default); navigation, calls and toasts always take priority. |
 | **A theme studio, not a colour toggle** | Sixteen palettes built from the Guerrilla 450 colours and Royal Enfield heritage, with bespoke procedural studio art — including **Blue Hour · Twilight Wing** and the live raymarched **Liquid Chrome**. Artwork is placeholder art and may change. |
-| **Open source, just the start** | MIT code and original docs, built in the open. More features are coming — see the [roadmap](ROADMAP.md). Anyone can contribute; write access is owner-approved only. |
+| **Open source, built in the open** | MIT code and original docs. Anyone can contribute via issues and pull requests; write access is owner-approved only. More features are coming — see the [roadmap](ROADMAP.md). |
 
 <p align="center">
   <img src="assets/screenshots/dash-album-art.png" width="62%" alt="TailGunner album art mode on the 526 x 300 dash frame: square cover art, blurred cover wash, title and artist capsule, accent progress line" />
@@ -222,7 +222,7 @@ replaced at any time.** See [`docs/BRAND.md`](docs/BRAND.md).
 The full index is [`docs/README.md`](docs/README.md).
 
 - **Use it** — [Setup](docs/SETUP.md) · [Usage](docs/USAGE.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [First test on the bike](docs/VERIFICATION.md) · [Ride checklist](docs/RIDE_CHECKLIST.md) · [Stock app notes](docs/COMPARISON.md)
-- **Under the glass** — [Architecture and safety](docs/ARCHITECTURE.md) · [TailGunner Line icons](docs/ICONS.md) · [Themes](docs/THEMES.md) · [Performance ledger](docs/PERF.md) · [Engineering log](docs/DEV_LOG.md)
+- **Under the glass** — [Architecture and safety](docs/ARCHITECTURE.md) · [TailGunner Line icons](docs/ICONS.md) · [Themes](docs/THEMES.md)
 - **Project** — [Roadmap](ROADMAP.md) · [Governance](GOVERNANCE.md) · [Contributors](CONTRIBUTORS.md) · [Positioning](docs/POSITIONING.md) · [Press kit](docs/PRESS-KIT.md) · [Brand](docs/BRAND.md) · [Privacy](docs/PRIVACY.md) · [Security](.github/SECURITY.md) · [Contributing](.github/CONTRIBUTING.md) · [Support](.github/SUPPORT.md) · [Code of conduct](.github/CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md) · [Notice](NOTICE.md) · [Agents](AGENTS.md)
 
 ---

@@ -65,4 +65,4 @@ this page in a post or review.
   on in order to display on the Tripper dash."* <https://play.google.com/store/apps/details?id=com.rena.royalenfield.reprime>
 
 TailGunner's own behaviour on this page is documented in [USAGE.md](USAGE.md),
-[VERIFICATION.md](VERIFICATION.md), [DEV_LOG.md](DEV_LOG.md) and [PERF.md](PERF.md).
+[VERIFICATION.md](VERIFICATION.md) and [ARCHITECTURE.md](ARCHITECTURE.md).

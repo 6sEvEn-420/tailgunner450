@@ -22,8 +22,6 @@ Every guide in TailGunner, with one line on what it is for. New here? Start with
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Firmware safety, component map, hidden display, pacing and reliability |
 | [THEMES.md](THEMES.md) | All 16 studio themes, procedural art, Blue Hour · Twilight Wing and Liquid Chrome |
 | [ICONS.md](ICONS.md) | The 40-glyph TailGunner Line manoeuvre set and instruction parser |
-| [PERF.md](PERF.md) | Measured performance ledger and verification records |
-| [DEV_LOG.md](DEV_LOG.md) | Dated engineering history and review notes |
 
 ## Project and brand
 

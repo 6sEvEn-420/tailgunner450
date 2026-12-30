@@ -12,8 +12,8 @@ owner decides what ships. See [`GOVERNANCE.md`](GOVERNANCE.md).
   on the dash**.
 - Fix whatever the bike pass finds, starting with the items under
   [Still needs the motorcycle](docs/VERIFICATION.md#still-needs-the-motorcycle).
-- Install v1.1.0 on the test phone and repeat the on-phone checks (the v1.0.0 phone results are in
-  [`docs/PERF.md`](docs/PERF.md)).
+- Install v1.1.0 on the test phone and repeat the on-phone checks; the v1.0.0 results are
+  summarised in [`docs/VERIFICATION.md`](docs/VERIFICATION.md).
 
 ## Next — coming soon
 

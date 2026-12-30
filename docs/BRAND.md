@@ -8,7 +8,7 @@ be changed or replaced at any time.**
 
 **TailGunner** takes its name from the tail gunner — the **sweep rider** who rides last, guards the
 back of the pack and helps a rider who breaks down. For a dash companion that is the job: navigation,
-now playing, call alerts and link status in one calm place, with the awkward checks handled quietly so
+now playing, call alerts and link status in one place, with the awkward checks handled quietly so
 the rider can stay on the road.
 
 - **Display name:** `TailGunner` (one word, capital T and G; never `Tail Gunner` in product UI, never
@@ -27,15 +27,14 @@ partnership.
 
 ## Voice
 
-Plain, precise and quietly confident. Prefer short sentences, real units and exact behaviour over
+Plain, precise and direct. Prefer short sentences, real units and exact behaviour over
 hype. Say what is verified on a phone, what needs the bike and what is not included. Never invent
 counts, ratings, benchmarks or testimonials. Avoid exclamation marks in UI copy and do not use official
 Royal Enfield campaign lines as our own.
 
 ## Winged T Seal
 
-The app icon is an original mark drawn for this project. It was chosen after the earlier wing-crop
-icon (now removed) felt too tied to one theme and a roadster illustration felt off-key.
+The app icon is an original mark drawn for this project.
 
 - **Form:** a machined champagne-gold circular bezel around an oxblood-to-black roundel. In the centre
   sits an ivory slab-serif **T** flanked by three swept red feathers on each side, outlined in gold.
@@ -104,9 +103,8 @@ glass shown as twin gauges cut from the real dash renders.
   in GitHub's flat badge style — live Android CI status, version `1.1.0`, platform `Android 14+`,
   framework `Kotlin + Compose`, license `MIT` and `Royal Enfield: unofficial`; then real dash
   renders at 49 % width side by side and the phone render; tables for features, requirements,
-  what has been tested on this repository, and the documented limits. Badges describe real
-  project facts only (no invented numbers or fake counters). Keep it a front door; details live
-  in `docs/`.
+  what has been tested on this repository, and the documented limits. Badges carry only real
+  project facts. Keep it a front door; details live in `docs/`.
 - **Social preview:** GitHub has no API for this image. Upload `assets/brand/social-preview.png`
   manually under repository Settings → General → Social preview.
 

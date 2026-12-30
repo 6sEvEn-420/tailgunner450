@@ -107,7 +107,7 @@ class DashRenderer {
     private var liveShadersTried = false
     private var liveAnnounced = false
     private var liveFallbackLogged = false
-    /** Ride-thread AGSL FX pass for the baked studio stages and Blue Hour's atelier. */
+    /** Ride-thread AGSL FX pass for the baked studio stages and Blue Hour's Twilight Wing studio. */
     private var studioFx: StudioFx.LiveShaders? = null
     private var studioFxTheme: String? = null
     private var studioFxAnnounced = false
@@ -617,7 +617,7 @@ class DashRenderer {
         val hz = th.horizon ?: acc
         val sub = th.subInk ?: acc2
         when (th.motif) {
-            // Blue Hour, the only GUERRILLA palette, returns above with its photographic studio.
+            // Blue Hour, the only GUERRILLA palette, is drawn above by its Twilight Wing studio.
             ThemeMotif.GUERRILLA -> Unit
             ThemeMotif.PRISM -> {
                 // Porcelain shards refracting through the top-right corner.

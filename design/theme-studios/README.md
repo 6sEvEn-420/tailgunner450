@@ -1,4 +1,4 @@
-# Guerrilla studio themes — original procedural studio scenes + live AGSL FX
+# TailGunner studio themes — original procedural studio scenes + live AGSL FX
 
 Ten of the eleven Guerrilla 450 colour themes have their own bespoke editorial studio still-life here:
 the nine studio colours (`cobaltcrest`, `waspseason`, `playanoir`, `gildedember`, `bronzepatina`,
@@ -72,15 +72,9 @@ card. Each scene has its own geometry, materials, lighting, backdrop and silhoue
 - App icons are not built here: the launcher and splash icons are the original **Winged T Seal** in
   [`design/icon/`](../icon/) (`tailgunner-icon.svg`, `build_icons.py`). The old Blue Hour icon
   generator was removed in 1.1.0.
-- `contact_sheet.py` — builds `contact-sheet.png` from the nine studio raw renders.
 - `fx-drafts/*.agsl` + `NOTES.md` — the AGSL FX authoring drafts and coordinate/period notes
   (embedded into `StudioFxDrafts.kt` at build time).
-- `raw/<id>.png` — full-resolution review renders (not packaged in the APK; `raw/bluehour.png` is
-  1052x600).
-- `contact-sheet.png` — nine-studio overview.
-- `bluehour-preview.png` — Blue Hour overview composite: the 1052x600 `raw/bluehour.png` stage,
-  baked card, circular mark and launcher icon.
-- `device-bluehour.png` — on-device capture of the final Twilight Wing hero with live FX.
+- `raw/<id>.png` — full-resolution review renders (1052x600; not packaged in the APK).
 
 ## Note on the retired photographic set
 

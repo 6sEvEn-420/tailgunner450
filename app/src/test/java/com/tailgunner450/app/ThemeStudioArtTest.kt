@@ -17,7 +17,7 @@ import java.util.Calendar
 import java.util.GregorianCalendar
 
 /**
- * Contract for the nine bespoke Guerrilla studio stages: original 1052x600 WebP resources within a
+ * Contract for the nine bespoke studio stage images: original 1052x600 WebP resources within a
  * bounded size, one lazily decoded active colour at a time, no retained payloads, and stable
  * rendering shared between the hardware canvas and Compose. Blue Hour, Liquid Chrome (procedural)
  * and Heritage stay separate.

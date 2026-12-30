@@ -73,12 +73,3 @@ adb shell am start -n com.tailgunner450.app/.DebugManeuverGallery
 
 It is registered only in the debug manifest and is absent from release APKs (manifest and dex).
 
-<p>
-  <img src="gallery-turn-card.png" width="230" alt="Debug gallery: turn-card frames">
-  <img src="gallery-roundabouts.png" width="230" alt="Debug gallery: roundabout exits">
-  <img src="gallery-themes.png" width="230" alt="Debug gallery: theme accents">
-</p>
-
-*Debug gallery captured on the Nothing Phone (26 Dec, when the catalogue still had seven palettes):
-2× turn-card frames drawn through `DashRenderer`, the numbered roundabout tiles (ring, exit arrow
-and numeral) and the seven theme accent panels of that capture. The gallery now lists all 16.*
