@@ -5,6 +5,9 @@ supported by Royal Enfield, Google, Nothing, Spotify, or Shizuku. The TailGunner
 unrelated motorcycle products (for example Tailgunner Exhausts); this project has no connection to
 them.
 
+**The themes and all artwork in this repository are placeholder art and may be changed or replaced at
+any time.**
+
 ## What the MIT licence covers
 
 The [MIT licence](LICENSE) covers the original source code, original documentation and original

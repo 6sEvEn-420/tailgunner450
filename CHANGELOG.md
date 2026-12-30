@@ -11,8 +11,13 @@ All notable changes to TailGunner are recorded here. The format follows
 - **Winged T Seal** app icon: original oxblood, gold and ivory roundel with a slab **T**, three
   swept feathers each side, twin pinstripes and a small `450`. Master vector, render script, adaptive
   launcher foreground, splash icon, monochrome vector and export previews live in `design/icon/`.
-- `docs/BRAND.md`, `docs/POSITIONING.md`, `docs/PRESS-KIT.md`, `PRIVACY.md`, `SUPPORT.md`,
-  `CODE_OF_CONDUCT.md`, `AGENTS.md` and `CHANGELOG.md`.
+- `docs/BRAND.md`, `docs/POSITIONING.md`, `docs/PRESS-KIT.md`, `docs/PRIVACY.md`, `ROADMAP.md`,
+  `GOVERNANCE.md`, `CONTRIBUTORS.md`, `docs/README.md`, `AGENTS.md` and `CHANGELOG.md`.
+- `docs/COMPARISON.md` ? dated, sourced notes on screen-off navigation and the stock Royal Enfield
+  app.
+- One-command build-and-install helpers: `scripts/install.ps1` and `scripts/install.sh`.
+- `.github/CODEOWNERS`, an **Access request** issue form and `.editorconfig`.
+- `assets/screenshots/dash-album-art.png` showing the album art home mode.
 - Issue forms, pull-request template and Dependabot configuration under `.github/`.
 - Repository art in the **Roadside Seal** direction: README icon, oxblood-and-ivory banner, GitHub
   social preview, a 1600×900 **How the signal travels** plate and real in-app screenshots under
@@ -27,7 +32,13 @@ All notable changes to TailGunner are recorded here. The format follows
   (Guerrilla 450) and Royal Enfield are unchanged.
 - Restructured the single long README into a short front door plus focused guides in `docs/`:
   setup, usage, themes, icons, architecture, troubleshooting, verification, performance and
-  ride checklist.
+  ride checklist. `docs/README.md` is now the index, and the GitHub community health files moved into
+  `.github/` (`CONTRIBUTING`, `SECURITY`, `SUPPORT`, `CODE_OF_CONDUCT`); privacy moved to
+  `docs/PRIVACY.md`.
+- README and docs now lead with what the app is actually for: Google Maps navigation with the phone
+  panel off (**Ride Lock**), no Royal Enfield app needed, **album art on the dash**, sixteen studio
+  themes and the honest limits. Added highlights, a stock-app comparison, the roadmap (more features
+  are coming), contributor access policy and the placeholder-art note throughout.
 - Updated GitHub Actions to current major versions (`checkout@v7`, `setup-java@v6`,
   `setup-android@v4`, `setup-gradle@v6`).
 - Corrected the Blue Hour Full-mode description in settings from "Atelier" to **Twilight Wing**.

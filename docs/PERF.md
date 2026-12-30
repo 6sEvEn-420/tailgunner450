@@ -3,7 +3,7 @@
 This file records measured resource behaviour and optimization decisions. Keep measurements tied to
 device, app build and workload. Do not claim battery or real-ride performance from desktop tests.
 
-## TailGunner 1.1.0 ? rename, Winged T Seal, docs (30 Dec 2026)
+## TailGunner 1.1.0 — rename, Winged T Seal, docs (30 Dec 2026)
 
 - **Rename:** applicationId and namespace `com.tailgunner450.app`; app label and root project
   TailGunner; theme `Theme.TailGunner`; versionCode 2, versionName 1.1.0; preferences
@@ -557,7 +557,7 @@ on, key `album_art_on_dash`).
 - **Rendering:** `DashRenderer.paintHome` returns early through `paintNowPlaying` when
   `FrameState.nowPlaying` is true: stretched 64x36 cover wash (or theme wash placeholder), bottom
   scrim, cached radial accent underglow, 218x218 square sleeve, washed backdrop/sleeve shadow,
-  frosted capsule with fitted `Title ? Artist` (precomputed widths via `NowPlayingText.fit`),
+  frosted capsule with fitted `Title · Artist` (precomputed widths via `NowPlayingText.fit`),
   2 px accent progress hairline (no knob) or live dot when duration is unknown, paused dim + glass
   pause badge, and an equaliser placeholder tile when art is absent/stale. No clock or status row.
   Navigation still wins, calls/toasts are still last; toggle-off frames are pixel-identical to the
@@ -601,7 +601,7 @@ Presentation-only pass; no runtime, service or protocol changes.
 - **Splash:** `drawable-nodpi/ic_splash_icon.png` (432x432, 94,657 B) is the matching circular navy
   plinth with clock + bike; wired through the existing `windowSplashScreenAnimatedIcon` attr over
   the `ink_black` window background.
-- **About:** compact Setup card (BrandMark emblem, `TailGunner`, `Tripper companion ? 1.0.0`,
+- **About:** compact Setup card (BrandMark emblem, `TailGunner`, `Tripper companion · 1.0.0`,
   `Local only` pill, local-only tagline, credits for TripperDash++ PolyForm Noncommercial 1.0.0,
   better-dash Apache-2.0, Kotlin, AndroidX, Material 3, Shizuku, Robolectric tests, non-affiliation
   note) ahead of Safety & scope.
@@ -831,7 +831,7 @@ Phone UI follow-up; stream, encoder, K1G and wallpaper crop maths are untouched.
   never sent over K1G/RTP, never used to configure streaming. The old made-up 60 fps / 4000 kbps
   scales were removed from both the Ride info strip and the On the dash card.
 - **Maps projection control:** the On the dash card now leads with a `MapsProjectionControl`
-  (Guerrilla dash / This phone) showing live `ON DASH` / `ON PHONE` state and calling the existing
+  (TailGunner / This phone) showing live `ON DASH` / `ON PHONE` state and calling the existing
   `RideService.projectMaps` / `returnMaps` actions. It is enabled only for a real ride with
   Shizuku ready and active navigation (or Maps on the dash), and explains what is needed otherwise.
   Replaces the old conditional buttons that disappeared in simulator or when automatic projection
@@ -1292,7 +1292,7 @@ Phone UI follow-up; stream, encoder, K1G and wallpaper renderer untouched.
   Gaussian sub-cell sparkles (`exp(-dot(ff,ff)*16.0)`, high-power twinkle) before the final build.
 - **Icons/docs:** `build_bluehour_icons.py` derives `ic_launcher_foreground.png` (135,333 B) and
   `ic_splash_icon.png` (105,070 B) from the Twilight Wing stage; no photo-derived icons remain.
-  (Superseded in 1.1.0 by the Winged T Seal; that script was removed ? see the 1.1.0 section.)
+  (Superseded in 1.1.0 by the Winged T Seal; that script was removed — see the 1.1.0 section.)
   `BlueHourStudioArt.kt` exposes original `stageBitmap/cardBitmap/markBitmap` + Compose images;
   hero chips read Cobalt Lacquer, Gold Optic, Aero Strakes, Obsidian Plinth, Midnight Sheen,
   Type Grotesk. `README.md`, `NOTICE.md`, `design/theme-studios/README.md` updated: all shipped

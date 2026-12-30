@@ -2,7 +2,7 @@
 
 Chronological build, review and on-device verification log moved out of the README to keep the
 front page focused. Performance measurements and latest verification records live in
-[../PERF.md](../PERF.md).
+[PERF.md](PERF.md).
 
 ## What has been verified on the phone
 

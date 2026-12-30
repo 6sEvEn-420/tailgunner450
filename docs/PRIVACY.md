@@ -53,6 +53,6 @@ does not receive your Google account credentials.
 ## Changes and contact
 
 This is a personal open-source project, not a Play Store submission, and there is no data sale or
-sharing. If you find a privacy issue, please follow [`SECURITY.md`](SECURITY.md) and report it
+sharing. If you find a privacy issue, please follow [`../.github/SECURITY.md`](../.github/SECURITY.md) and report it
 privately rather than posting personal data in a public issue. Changes to this policy will be recorded
-in [`CHANGELOG.md`](CHANGELOG.md).
+in [`CHANGELOG.md`](../CHANGELOG.md).

@@ -20,7 +20,8 @@ What changed, and why?
       `NOTICE.md` is accurate.
 - [ ] Firmware safety, pacing (≤ 6 fps, ≥ 2 ms, keyframe quiet gap) and local-first privacy invariants
       are intact (see `AGENTS.md`).
-- [ ] Copy is honest: no invented stats, ratings, benchmarks or unverified claims.
+- [ ] Copy is honest: no invented stats, ratings, benchmarks or unverified claims; stock-app comparisons follow `docs/COMPARISON.md`.
+- [ ] No collaborator or permission changes were made on your own; access requests go to the owner (`GOVERNANCE.md`).
 
 ## Screenshots or notes
 

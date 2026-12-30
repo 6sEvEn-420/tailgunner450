@@ -88,6 +88,14 @@ traffic colours and raised buildings. Check:
    Maps' own **Color scheme** setting, so check the map with Maps set to match (Automatic with
    Dash Auto, Night with Dash Dark).
 
+6. **Album art on the dash**: with the **Album art on the dash** toggle on (Media ? On the dash,
+   default on), play a track with cover art and no navigation. The dash home should become the
+   full-bleed sleeve: square cover over a blurred cover wash, frosted *Title ? Artist* capsule, accent
+   progress line and a pause badge while paused. Turn the toggle off and confirm the chosen theme
+   home returns. Start a Maps navigation while the song plays and confirm the map and turn prompts
+   take priority; when navigation ends, the sleeve should return if the track is still playing.
+   A track with no artwork should show the theme accent wash and equaliser tile, not a blank frame.
+
 ### Stage 5 — short ride (5–10 minutes, daytime, familiar road, phone mounted with Ride Lock off first)
 
 1. Keep Ride Lock **off** for the first moving test so you can see the phone.
@@ -95,7 +103,14 @@ traffic colours and raised buildings. Check:
    smoothly, turns stay legible, and the dash does not reset over 3–5 minutes of moving with
    keyframes flowing.
 3. Afterwards check the phone temperature and battery in the app and the logcat for reconnects.
-4. Only then turn on **Ride Lock** and test its power-button behaviour, then try a longer ride.
+4. Only then turn on **Ride Lock**: once the dash is live, the phone panel should turn off after the
+   chosen delay while the map keeps updating on the dash. Press the power button to wake the phone
+   temporarily (the timer re-arms) and let it go dark again. Confirm a call wakes the panel, that it
+   goes dark again when the call ends, and that **End ride** wakes it if Ride Lock had forced it off.
+   Also try letting the phone sleep by timeout with Ride Lock off. If the stream stalls when the
+   panel sleeps, note the phone, delay and logcat lines; the phone checks for Ride Lock passed on
+   the Nothing Phone, but this moving ride is the real proof.
+5. Continue with a longer ride if the shorter one is clean.
 
 ### Recovery / abort
 
@@ -166,11 +181,11 @@ performance measurements and the latest verification record live in [PERF.md](PE
 5. Real incoming-call answer/end through the helper's HEADSETHOOK / ENDCALL keys.
 6. Real third-party media apps on the dash (the debug MediaSession and Spotify's metadata/cover
    have been observed on the phone only; the dash's own music widget, its firmware media screen
-   and how our album-art tile reads on the round glass at 320 kbps still need the bike).
+   and how our album-art tile and the full-bleed album art home mode read on the real round glass at 320 kbps still need the bike).
 7. Phone temperature, battery drain and link stability over a full ride; tune stream mode and the
    adaptive thermal ladder if needed. The hidden display's lock-proof behaviour is verified on the
    phone, but needs a real ride with the phone actually locking in a pocket/mount while streaming
-   to the dash (including the phone locking itself by timeout rather than a power-key press).
+   to the dash (including the phone locking itself by timeout rather than a power-key press, and with **Ride Lock** darkening the panel while a real route streams).
 8. Pinch zoom seen on the real dash glass (the injected pinch already zooms Google Maps on the
    hidden display on this phone), and the dash's own settings/exit boxes during real use.
 9. How Blue Hour and the other 15 studio palettes — their motifs, sky patterns, ring styles,

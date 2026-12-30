@@ -1,0 +1,39 @@
+name: Access request
+description: Ask the owner for collaborator (write) access. Access is reviewed personally and is never automatic.
+title: "Access request: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for wanting to help TailGunner. Write access is invite-only: the owner (@6sEvEn-420) reads every request and decides personally. You do not need write access to contribute — fork the repo and open a pull request any time.
+  - type: input
+    id: handle
+    attributes:
+      label: Your GitHub handle
+      placeholder: "@username"
+    validations:
+      required: true
+  - type: textarea
+    id: contributions
+    attributes:
+      label: Your record in this repository
+      description: Link merged pull requests, reviewed issues, documentation or design work you have done here. Pull requests count more than promises.
+      placeholder: "- #123 ..."
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: What you would like to help maintain
+      description: Docs, themes, Android UI, K1G protocol, testing, triage — and why you are a good fit.
+    validations:
+      required: true
+  - type: checkboxes
+    id: agree
+    attributes:
+      label: Acknowledgement
+      options:
+        - label: I understand write access is not automatic, the owner decides personally, and agents or contributors must not add collaborators on their own.
+          required: true
+        - label: I have read GOVERNANCE.md and the Code of Conduct.
+          required: true

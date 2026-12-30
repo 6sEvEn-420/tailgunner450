@@ -3,7 +3,7 @@
 TailGunner is a local-only personal app. It has no accounts, telemetry or cloud backend, but it uses
 powerful local Android capabilities: a Shizuku shell helper, a notification listener, an optional
 accessibility service scoped to Google Maps only, and optional call permissions. See
-[`PRIVACY.md`](PRIVACY.md) for the data-flow summary.
+[`docs/PRIVACY.md`](../docs/PRIVACY.md) for the data-flow summary.
 
 ## Supported versions
 
@@ -38,5 +38,5 @@ The app drives Google Maps on a hidden virtual display and uses Shizuku for shel
 Reports about bypassing Android permissions, escaping the intended local-only design, leaking
 ride/location/notification data, or exposing the privileged helper beyond its fixed binder interface
 are in scope. Issues in third-party apps (Google Maps, Shizuku, Spotify, etc.) belong with their
-respective maintainers. Missing features and known limits listed in `docs/TROUBLESHOOTING.md` are not
+respective maintainers. Missing features and known limits listed in `../docs/TROUBLESHOOTING.md` are not
 security issues.

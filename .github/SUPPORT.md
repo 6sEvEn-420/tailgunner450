@@ -5,10 +5,10 @@ official Royal Enfield, Google or Shizuku support channel behind it.
 
 ## Where to start
 
-1. Read [`docs/SETUP.md`](docs/SETUP.md) for requirements and first-time setup.
-2. Check [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) for known symptoms and fixes.
+1. Read [`docs/SETUP.md`](../docs/SETUP.md) for requirements and first-time setup.
+2. Check [`docs/TROUBLESHOOTING.md`](../docs/TROUBLESHOOTING.md) for known symptoms and fixes.
 3. For the staged first test on the bike and what is still unverified, read
-   [`docs/VERIFICATION.md`](docs/VERIFICATION.md).
+   [`docs/VERIFICATION.md`](../docs/VERIFICATION.md).
 
 ## Asking a question or reporting a bug
 
@@ -22,6 +22,12 @@ Do **not** post debug tokens, signing material, home/work addresses, live locati
 caller names, phone numbers, notification contents, device serials or unredacted screenshots. Redact
 logs or use the built-in simulator instead. For security or privacy problems, follow
 [`SECURITY.md`](SECURITY.md) and report privately.
+
+## Contributing and access
+
+TailGunner welcomes contributors ? see [`CONTRIBUTING.md`](CONTRIBUTING.md) and
+[`GOVERNANCE.md`](../GOVERNANCE.md). Collaborator access is invite-only and reviewed by the owner
+personally; open an **Access request** issue if you would like to be considered.
 
 ## What is out of scope
 

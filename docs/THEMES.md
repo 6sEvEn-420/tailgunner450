@@ -4,7 +4,8 @@ A theme is a full studio palette for the app's **own drawing**: the dash home sc
 rings, sky, motif, media card, equaliser, battery, toasts, status pills) and the whole phone app
 (backdrop, glass cards, hairlines, buttons, pills, toggles, check marks, typography and theme
 cards). It is purely local: nothing about the selected theme is ever sent to, or stored on, the
-dash. The dash's own theme setting is only read (`03 05`), never written.
+dash. The dash's own theme setting is only read (`03 05`), never written. **Themes and all artwork in
+this repository are placeholder art and may be changed or replaced at any time.**
 
 There are **16 palettes**, shown on two shelves in the Dash tab: **Guerrilla 450 colours (11)** and
 **Heritage editions (5)**. Each palette is named for its **colour and vibe**, and carries its own
@@ -26,6 +27,14 @@ colours:
 The dash canvas draws each one at the exact 526×300 stream geometry; the phone theme cards preview
 the same sky, lights, texture, horizon and motif mark, the Dash tab opens with a hero panel for the
 active palette, and selecting a card re-themes the whole app.
+
+**Album art on the dash** is a separate home takeover, not a palette. With the toggle under **Media ?
+On the dash ? Album art on the dash** on (the default) and a media session playing a titled track, the
+dash home becomes the full-bleed sleeve described in [USAGE.md](USAGE.md#album-art-on-the-dash):
+cover art, cover wash, fitted *Title ? Artist* capsule, accent progress line and a pause badge. It
+sits above the theme's Full/City/Minimal home and below navigation, calls, safety states and toasts;
+turning it off or stopping playback brings the chosen theme home straight back. `NowPlayingTest` and
+`AlbumArtTest` cover the layout and fallbacks.
 
 ### Bespoke studio themes, Liquid Chrome and the Full → City → Minimal layers
 

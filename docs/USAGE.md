@@ -65,13 +65,36 @@
      Auto = by sunrise/sunset here; your own setting is restored when the ride ends). That drives
      Maps' app / browsing theme; Maps' *navigation* colours stay on Maps' own **Color scheme**
      setting, so pick Automatic with Dash Auto or Night with Dash Dark.
-5. You can keep using other apps on the phone. The phone screen may sleep normally. With
-   **Ride Lock** on, the panel turns off automatically after the chosen delay; press the power
-   button to wake the phone temporarily (the timer re-arms), or turn Ride Lock off in the app.
+5. **Keep riding with the screen off.** You can keep using other apps on the phone, and the phone
+   screen may sleep normally while navigation keeps streaming to the dash. With **Ride Lock** on
+   (Setup), the phone panel turns off automatically after the chosen delay (5-120 s) once the dash
+   is live. Press the power button to wake the phone temporarily (the timer re-arms), or turn Ride
+   Lock off in the app. A call wakes the panel; Ride Lock stays armed and the panel goes dark again
+   when the call ends. Ending the ride wakes the panel if Ride Lock had forced it off. TailGunner
+   has to stay running as a foreground service, with Shizuku's hidden display alive, and the phone
+   has to stay on and connected to the dash Wi-Fi - a powered-off phone or a force-stopped app
+   cannot stream.
 6. **End ride** in the app or the ride notification action returns Maps to the phone, releases the
    hidden display, restores Maps' Picture-in-Picture setting and puts the phone's night mode back.
    If the ride is ended during the one-time Layers check, the check stops and closes the Layers
    menu (its Close button, or Back if it has not been read yet); the next ride re-checks.
+
+## Album art on the dash
+
+When music or a podcast is playing and you are not navigating, the dash home can become a
+full-screen record sleeve instead of the theme home.
+
+- Turn it on or off under **Media -> On the dash -> Album art on the dash**. It is **on by default**.
+- While a media session has a title, the dash home shows the cover art as a square sleeve over a
+  dark blurred wash of the same art, with a frosted capsule reading *Title ? Artist*, a thin accent
+  progress line, and a pause badge while playback is paused. If the track has no artwork yet, the
+  theme accent and an equaliser tile stand in with the same caption and progress line.
+- Your chosen theme home (Full, City or Minimal) returns as soon as playback stops or the toggle is
+  switched off.
+- Navigation, incoming calls and toasts always take priority over album art. The takeover is the
+  home screen for music-only rides; it never covers a turn prompt or a call.
+- Cover art comes from the playing app's media session and is kept in memory only. Only the
+  current track's art is decoded; larger stages are dropped when the toggle is off or the ride ends.
 
 ## Stick buttons
 

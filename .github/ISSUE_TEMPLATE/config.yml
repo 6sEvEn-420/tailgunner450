@@ -6,6 +6,12 @@ contact_links:
   - name: Troubleshooting and limits
     url: https://github.com/6sEvEn-420/tailgunner450/blob/main/docs/TROUBLESHOOTING.md
     about: Known symptoms, fixes and what TailGunner does not do yet.
+  - name: Contributing, roles and access requests
+    url: https://github.com/6sEvEn-420/tailgunner450/blob/main/.github/CONTRIBUTING.md
+    about: How to help without write access, and how collaborator access is requested and reviewed by the owner.
+  - name: Roadmap
+    url: https://github.com/6sEvEn-420/tailgunner450/blob/main/ROADMAP.md
+    about: What is next, including features that are coming soon.
   - name: Security and privacy report
     url: https://github.com/6sEvEn-420/tailgunner450/security/advisories/new
     about: Report a vulnerability or data leak privately. Never post secrets or personal data in a public issue.
