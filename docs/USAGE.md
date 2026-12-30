@@ -79,6 +79,18 @@
    If the ride is ended during the one-time Layers check, the check stops and closes the Layers
    menu (its Close button, or Back if it has not been read yet); the next ride re-checks.
 
+## Custom wallpapers
+
+- **Setup ? Wallpaper ? Choose photo** picks any image from the gallery. It is previewed inside the
+  round glass, downscaled to at most about 1.5? dash size and kept in private app storage; it is
+  never uploaded.
+- Drag **Horizontal focus**, **Vertical focus** and **Zoom** (1.0?2.2?) to frame it; the round glass
+  crops it automatically.
+- In Full mode the wallpaper replaces the theme background behind the clock, media card and status
+  row, under the same legibility scrims. City and Minimal keep their drawn sky. **Remove** deletes it
+  and returns to the theme art.
+- Album art mode, navigation, calls and toasts still take precedence over the home screen.
+
 ## Album art on the dash
 
 When music or a podcast is playing and you are not navigating, the dash home can become a

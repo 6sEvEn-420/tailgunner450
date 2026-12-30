@@ -2488,7 +2488,7 @@ internal fun ActiveThemeHero(theme: DashTheme) {
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             if (procedural) {
-                // Liquid Chrome is a live procedural scene, not a baked studio still-life.
+                // Liquid Chrome is a live procedural scene, not a baked colour-field stage.
                 StudioChip("Live Chrome", ink, palette.line)
                 StudioChip("Raymarched Studio", ink, palette.line)
                 StudioChip("Liquid Surface", ink, palette.line)

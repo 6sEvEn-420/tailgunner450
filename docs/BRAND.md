@@ -56,8 +56,8 @@ colours, overlay an RE wordmark, stretch it, or use it as a pattern.
 
 ## Palette
 
-Core tokens sampled from the icon master; theme palettes are separate and live in `Themes.kt` and
-[`THEMES.md`](THEMES.md).
+Icon tokens are sampled from the icon master; repository art uses its own small palette below.
+Theme palettes are separate and live in `Themes.kt` and [`THEMES.md`](THEMES.md).
 
 | Token | Hex | Use |
 |---|---|---|
@@ -68,7 +68,9 @@ Core tokens sampled from the icon master; theme palettes are separate and live i
 | Champagne Gold | `#E2BC72` | Bezel, pinstripes, primary accent |
 | Deep Gold | `#A87732` | Bezel shadow and metallic contrast |
 | Ivory | `#F0E3CA` | The `T`, the `450`, primary text on dark fields |
-| Ivory paper | `#F3E8D2` | Repository art: page fields, text on oxblood |
+| Bone paper | `#F2EFE6` | Repository art: page and render fields |
+| Ink | `#111111` | Repository art: type, bands, outlines |
+| Signal Red (art) | `#E1261C` | Repository art: accent blocks, separators |
 
 Use gold and ivory as accents rather than filling large areas. Text on Midnight should meet WCAG AA;
 muted text on dark uses at least 4.5:1. The app's own themes have their own contrast tests and must not
@@ -76,37 +78,34 @@ be changed just to match this sheet.
 
 ## Repository visuals
 
-Repository art follows one direction, **Roadside Seal**, taken from the product's own world: oxblood
-enamel and ivory paper split by hand-painted pinstripes, Barlow Condensed italic type, and the round
-glass shown as twin gauges cut from the real dash renders.
+Repository art follows a flat print direction, **Broadside**: ink on bone paper, one signal red, and
+real 526 ? 300 dash frames shown flat. No bevels, glossy gauges, gradients, shadows or rendered 3D
+props.
 
-- **Composition:** two fields like a tank — oxblood on one side, ivory paper on the other, joined by a
-  pair of thin gold pinstripes. The Blue Hour and Liquid Chrome dash frames are cropped into circles
-  inside machined champagne bezels with a soft glass reflection. The pixels inside the gauges are the
-  Robolectric 526 × 300 renders, not mockups.
-- **Type:** Barlow Condensed ExtraBold Italic for the wordmark and tagline; Barlow for body text and
-  captions. Files are self-hosted in `design/brand/fonts/` under SIL OFL 1.1 (`OFL.txt`) and loaded by
-  `design/brand/brand.css`. No mono capitals, numbered specimen plates, gradient text or dark-card
-  template.
-- **Art colours:** oxblood `#6C1513` → `#4A0D0C`, ivory `#F3E8D2` → paper `#F0E2C7`, champagne
-  `#D7AE66` / `#F1D59C`, signal red `#C8271E`, ink `#23140F`. Keep these in the art layer; do not
-  pull them into the app's own themes.
-- **Sources and outputs:** `design/brand/banner.html` → `assets/brand/banner.png` (1280×420);
-  `social-preview.html` → `assets/brand/social-preview.png` (1280×640, GitHub social preview);
-  `how-it-works.html` → `assets/brand/how-it-works.png` (1600×900). Render all three with
+- **Palette:** bone paper `#F2EFE6`, ink `#111111`, signal red `#E1261C`. The icon's oxblood/gold
+  palette is separate; do not carry the gold bezel into repository art.
+- **Type:** Archivo Black for the wordmark and display numerals; Archivo (variable) for copy. Files
+  are self-hosted in `design/brand/fonts/` under SIL OFL 1.1 (`OFL-Archivo.txt`,
+  `OFL-ArchivoBlack.txt`) and loaded by `design/brand/brand.css`.
+- **Composition:** flat fields, a hard red offset block behind a flat rectangular dash frame, a red
+  square as the only ornament, generous paper. No rounded screenshot cards, hairline frames, mono
+  labels, numbered plates or simulated depth.
+- **Sources and outputs:** `design/brand/banner.html` ? `assets/brand/banner.png` (1280?420);
+  `social-preview.html` ? `assets/brand/social-preview.png` (1280?640, GitHub social preview);
+  `how-it-works.html` ? `assets/brand/how-it-works.png` (1600?900). Render all three with
   `python design/brand/render_assets.py`; do not hand-edit the PNGs. `assets/brand/icon-192.png` is a
   copy of `design/icon/preview-192.png`.
-- **How it works plate:** four stages — Phone, Hidden display, Encode, Round glass — on a paper field
-  with an oxblood footer band and three verified notes (read-only K1G control, bench simulator,
-  local-first). Use it in the README Overview.
-- **README:** centred icon, wordmark, tagline and a short specification line; a six-badge row
-  in GitHub's flat badge style — live Android CI status, version `1.1.0`, platform `Android 14+`,
+- **How it works plate:** four stages ? Phone, Hidden display, Encode, Round glass ? on a paper
+  field with flat vector screens, an ink footer band and three verified notes (read-only K1G
+  control, bench simulator, local-first).
+- **README:** centred icon, wordmark, tagline and a short specification line; a six-badge row in
+  GitHub's flat badge style ? live Android CI status, version `1.1.0`, platform `Android 14+`,
   framework `Kotlin + Compose`, license `MIT` and `Royal Enfield: unofficial`; then real dash
-  renders at 49 % width side by side and the phone render; tables for features, requirements,
-  what has been tested on this repository, and the documented limits. Badges carry only real
-  project facts. Keep it a front door; details live in `docs/`.
+  renders at 49 % width side by side and the phone render; tables for features, requirements, what
+  has been tested on this repository, and the documented limits. Badges carry only real project
+  facts. Keep it a front door; details live in `docs/`.
 - **Social preview:** GitHub has no API for this image. Upload `assets/brand/social-preview.png`
-  manually under repository Settings → General → Social preview.
+  manually under repository Settings ? General ? Social preview.
 
 ## Naming and assets in public
 

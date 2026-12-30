@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Ember Noir — studio scene</title>
+<title>Ember Noir — light field</title>
 <style>
   html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; }
@@ -13,25 +13,17 @@
 <canvas id="c"></canvas>
 <div id="err"></div>
 <script id="frag" type="x-shader/x-fragment">
-#extension GL_OES_standard_derivatives : enable
+
 precision highp float;
 uniform vec2 res;
 uniform float t;
 
-// ---------------------------------------------------------------- constants
-const vec3 CL = vec3(1.30, -0.27, -0.22);  // cluster foot centre on the plinth top
-const float YF = -0.42;                     // wet floor plane
-
-mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+const float ASP = 1.753;
 
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
   p += dot(p, p + 45.32);
   return fract(p.x * p.y);
-}
-
-vec2 hash22(vec2 p) {
-  return vec2(hash21(p + vec2(3.7, 1.3)), hash21(p + vec2(19.1, 7.9)));
 }
 
 float vnoise(vec2 p) {
@@ -46,641 +38,98 @@ float vnoise(vec2 p) {
 
 float fbm(vec2 p) {
   float s = 0.0, a = 0.5;
-  for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; }
+  for (int i = 0; i < 5; i++) {
+    s += a * vnoise(p);
+    p = mat2(1.6, 1.2, -1.2, 1.6) * p + vec2(3.1, 7.7);
+    a *= 0.5;
+  }
   return s;
 }
 
 float fbm3(vec2 p) {
   float s = 0.0, a = 0.5;
-  for (int i = 0; i < 3; i++) { s += a * vnoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; }
+  for (int i = 0; i < 3; i++) {
+    s += a * vnoise(p);
+    p = mat2(1.6, 1.2, -1.2, 1.6) * p + vec2(3.1, 7.7);
+    a *= 0.5;
+  }
   return s;
 }
 
-float smin(float a, float b, float k) {
-  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
-  return mix(b, a, h) - k * h * (1.0 - h);
+float band(float x, float c, float w) {
+  float d = (x - c) / w;
+  return exp(-d * d);
 }
 
-vec2 raySphere(vec3 ro, vec3 rd, vec3 c, float R) {
-  vec3 oc = ro - c;
-  float b = dot(oc, rd);
-  float cc = dot(oc, oc) - R * R;
-  float h = b * b - cc;
-  if (h < 0.0) return vec2(-1.0, -1.0);
-  h = sqrt(h);
-  return vec2(-b - h, -b + h);
+float seg(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
+  return length(pa - ba * h);
 }
 
-// cell-border distance (F2 - F1) of a jittered 2D grid: sharp fracture lines
-float crackDist(vec2 x) {
-  vec2 n = floor(x), f = fract(x);
-  float f1 = 8.0, f2 = 8.0;
-  for (int j = -1; j <= 1; j++) {
-    for (int i = -1; i <= 1; i++) {
-      vec2 g = vec2(float(i), float(j));
-      vec2 o = hash22(n + g);
-      vec2 r = g + o - f;
-      float d = dot(r, r);
-      if (d < f1) { f2 = f1; f1 = d; }
-      else if (d < f2) { f2 = d; }
-    }
-  }
-  return sqrt(f2) - sqrt(f1);
+float segA(vec2 uv, vec2 a, vec2 b) {
+  return seg(uv * vec2(ASP, 1.0), a * vec2(ASP, 1.0), b * vec2(ASP, 1.0));
 }
 
-// ---------------------------------------------------------------- geometry
-// rounded cylinder (axis y)
-float sdCyl(vec3 p, float r, float h, float rad) {
-  vec2 d = vec2(length(p.xz) - r + rad, abs(p.y) - h + rad);
-  return min(max(d.x, d.y), 0.0) + length(max(d, 0.0)) - rad;
+// Shared finish: gentle vignette, quiet-left shield for the UI copy, and fine grain/dither.
+vec3 finish(vec3 c, vec2 uv) {
+  vec2 q = (uv - 0.5) * vec2(ASP, 1.0);
+  c *= mix(0.66, 1.0, smoothstep(1.02, 0.28, length(q) * 1.10));
+  c *= mix(0.74, 1.0, smoothstep(0.0, 0.44, uv.x));
+  // Keep the top-centre clock / date / hint zone calm.
+  vec2 tp = (uv - vec2(0.50, 0.215)) * vec2(1.05, 2.15);
+  c *= 1.0 - 0.62 * exp(-dot(tp, tp) * 5.2);
+  c += (hash21(gl_FragCoord.xy * 0.73) - 0.5) * 0.011;
+  return clamp(c, 0.0, 1.0);
 }
 
-// clean two-tier basalt plinth, concentric with the cluster
-float plinth(vec3 p) {
-  vec3 q = p - vec3(CL.x, 0.0, CL.z);
-  float top = sdCyl(vec3(q.x, q.y + 0.345, q.z), 0.78, 0.075, 0.022);
-  float step = sdCyl(vec3(q.x, q.y - (YF + 0.012), q.z), 0.87, 0.032, 0.014);
-  return min(top, step);
-}
-
-// world -> blade local frame (x width, y up the blade, z thickness)
-// r = (cos yaw, sin yaw, cos lean, sin lean); +lean tilts the tip to the right
-vec3 bladeFrame(vec3 p, vec3 base, vec4 r) {
-  vec3 q = p - base;
-  q.xz = mat2(r.x, -r.y, r.y, r.x) * q.xz;
-  q.xy = mat2(r.z, r.w, -r.w, r.z) * q.xy;
-  return q;
-}
-
-// curved glass blade: swept lens cross-section tapering to a swept point
-float bladeBody(vec3 q, float L, float W, float T, float bend, float twist) {
-  float s = clamp(q.y / L, 0.0, 1.0);
-  float a = twist * s * s;
-  float ca = cos(a), sa = sin(a);
-  float x = ca * q.x - sa * q.z - bend * s * s;
-  float z = sa * q.x + ca * q.z;
-  float f = max(1.0 - s, 1e-4);
-  float iw = 1.0 / (W * pow(f, 1.15) * (0.52 + 0.95 * s) + 1e-4);
-  float it = 1.0 / (T * pow(f, 0.62) * (0.72 + 0.28 * smoothstep(0.0, 0.30, s)) + 1e-4);
-  vec2 u = vec2(x * iw, z * it);
-  float e = length(u);
-  // first-order distance to the swept lens section (accurate at the glass edges)
-  float gl = length(u * vec2(iw, it)) / max(e, 0.30);
-  float d = (e - 1.0) / max(gl, iw) * 0.85;
-  // above the tip: exact distance to the swept tip point (no phantom thread/cap)
-  float dy = q.y - L;
-  if (dy > 0.0) {
-    vec3 tp = vec3(cos(twist) * bend, L, -sin(twist) * bend);
-    return length(q - tp);
-  }
-  return d;
-}
-
-// obsidian formation: fused molten root + seven sweeping glass blades
-float cluster(vec3 p) {
-  float bs = length(p - vec3(1.33, 0.62, CL.z)) - 1.74;
-  if (bs > 0.10) return bs;
-
-  vec3 rq = p - (CL + vec3(0.03, 0.02, 0.02));
-  float dRoot = (length(rq / vec3(0.47, 0.215, 0.36)) - 1.0) * 0.19;
-
-  // blades: hard union (avoids SDF webbing between closely passing blades)
-  vec3 q;
-  float db;
-  float d = 1e5;
-
-  // 1 — dominant spire
-  q = bladeFrame(p, CL + vec3(-0.02, 0.0, -0.02), vec4(0.98877, 0.14944, 0.99920, 0.03999));
-  d = min(d, bladeBody(q, 2.14, 0.40, 0.165, 0.06, 0.40));
-
-  // 2 — left wing
-  q = bladeFrame(p, CL + vec3(-0.20, 0.0, 0.04), vec4(0.98007, -0.19867, 0.96639, -0.25708));
-  d = min(d, bladeBody(q, 1.55, 0.345, 0.155, -0.16, -0.45));
-
-  // 3 — right wing
-  q = bladeFrame(p, CL + vec3(0.20, 0.0, 0.0), vec4(0.92106, 0.38942, 0.90475, 0.42594));
-  d = min(d, bladeBody(q, 1.35, 0.31, 0.140, 0.16, 0.50));
-
-  // 4 — front petal
-  q = bladeFrame(p, CL + vec3(0.04, 0.0, 0.26), vec4(0.99281, -0.11971, 0.99680, 0.07991));
-  d = min(d, bladeBody(q, 0.98, 0.28, 0.130, -0.10, 0.55));
-
-  // 5 — rear blade
-  q = bladeFrame(p, CL + vec3(0.06, 0.0, -0.22), vec4(0.96891, 0.24740, 0.99820, -0.05996));
-  d = min(d, bladeBody(q, 1.20, 0.26, 0.120, 0.09, 0.30));
-
-  // 6 — low right petal
-  q = bladeFrame(p, CL + vec3(0.36, 0.0, 0.16), vec4(0.85252, 0.52269, 0.80210, 0.59720));
-  d = min(d, bladeBody(q, 0.72, 0.215, 0.100, 0.10, 0.40));
-
-  // 7 — low left petal
-  q = bladeFrame(p, CL + vec3(-0.32, 0.0, 0.14), vec4(0.90045, -0.43497, 0.82534, -0.56464));
-  d = min(d, bladeBody(q, 0.66, 0.20, 0.095, -0.08, -0.40));
-
-  // fuse the blade cluster into the molten root with a smooth obsidian collar
-  return smin(d, dRoot, 0.055);
-}
-
-// ---------------------------------------------------------------- scene SDF
-vec2 map(vec3 p) {
-  vec2 o = vec2(p.y - YF, 4.0);
-  float dp = plinth(p);
-  if (dp < o.x) o = vec2(dp, 8.0);
-  float dc = cluster(p);
-  if (dc < o.x) o = vec2(dc, 1.0);
-  return o;
-}
-
-float mapD(vec3 p) { return map(p).x; }
-
-vec3 calcNormal(vec3 p) {
-  vec2 e = vec2(1.0, -1.0) * 0.0012;
-  return normalize(
-    e.xyy * mapD(p + e.xyy) + e.yyx * mapD(p + e.yyx) +
-    e.yxy * mapD(p + e.yxy) + e.xxx * mapD(p + e.xxx)
-  );
-}
-
-vec2 march(vec3 ro, vec3 rd, float tstart, float tmax) {
-  float tt = tstart;
-  for (int i = 0; i < 96; i++) {
-    vec3 p = ro + rd * tt;
-    vec2 h = map(p);
-    if (h.x < 0.0014) {
-      // near the surface: relax onto the iso-surface (fixes overshoot and normals)
-      if (h.x > -0.00025 && h.x < 0.00030) return vec2(tt, h.y);
-      tt += h.x * 0.55;
-      if (tt > tmax) break;
-      continue;
-    }
-    tt += h.x * 0.86;
-    if (tt > tmax) break;
-  }
-  return vec2(-1.0, -1.0);
-}
-
-float softShadow(vec3 ro, vec3 rd, float maxt) {
-  float res = 1.0, tt = 0.03;
-  for (int i = 0; i < 14; i++) {
-    float h = mapD(ro + rd * tt);
-    res = min(res, 7.0 * h / tt);
-    tt += clamp(h, 0.020, 0.30);
-    if (res < 0.005 || tt > maxt) break;
-  }
-  return clamp(res, 0.0, 1.0);
-}
-
-float calcAO(vec3 p, vec3 n) {
-  float occ = 0.0, sca = 1.0;
-  for (int i = 0; i < 3; i++) {
-    float h = 0.020 + 0.110 * float(i);
-    float d = mapD(p + n * h);
-    occ += (h - d) * sca;
-    sca *= 0.74;
-  }
-  return clamp(1.0 - 1.55 * occ, 0.0, 1.0);
-}
-
-// ---------------------------------------------------------------- studio environment
-float panel(vec3 d, vec3 c, vec3 u, vec3 v, vec2 hs, float soft) {
-  float m = smoothstep(0.12, 0.62, dot(d, c));
-  vec2 e = vec2(abs(dot(d, u)) / hs.x, abs(dot(d, v)) / hs.y);
-  vec2 f = 1.0 - smoothstep(vec2(1.0 - soft), vec2(1.0), e);
-  return m * f.x * f.y;
-}
-
-vec3 env(vec3 d) {
-  float y = d.y * 0.5 + 0.5;
-  vec3 c = mix(vec3(0.0010, 0.0009, 0.0012), vec3(0.0105, 0.0082, 0.0080), smoothstep(0.05, 0.95, y));
-
-  // overhead cool softbox: soft wash + bright core strip
-  vec3 c1 = normalize(vec3(-0.22, 0.90, 0.38));
-  vec3 u1 = normalize(cross(vec3(0.0, 1.0, 0.0), c1));
-  vec3 v1 = cross(c1, u1);
-  c += vec3(0.72, 0.85, 1.00) * panel(d, c1, u1, v1, vec2(0.46, 0.090), 0.92) * 1.50;
-  c += vec3(1.00, 0.97, 0.95) * panel(d, c1, u1, v1, vec2(0.26, 0.040), 0.94) * 2.90;
-
-  // left-front cold softbox: restrained ice-blue sheen + crisp vertical core
-  vec3 c2 = normalize(vec3(-0.78, 0.24, 0.58));
-  vec3 u2 = normalize(cross(vec3(0.0, 1.0, 0.0), c2));
-  vec3 v2 = cross(c2, u2);
-  c += vec3(0.56, 0.72, 1.00) * panel(d, c2, u2, v2, vec2(0.130, 0.46), 0.96) * 0.62;
-  c += vec3(0.84, 0.93, 1.00) * panel(d, c2, u2, v2, vec2(0.085, 0.42), 0.95) * 1.75;
-
-  // right-front warm card: amber bounce sheen + amber core
-  vec3 c3 = normalize(vec3(0.80, 0.22, 0.55));
-  vec3 u3 = normalize(cross(vec3(0.0, 1.0, 0.0), c3));
-  vec3 v3 = cross(c3, u3);
-  c += vec3(1.00, 0.36, 0.09) * panel(d, c3, u3, v3, vec2(0.115, 0.42), 0.96) * 0.42;
-  c += vec3(1.00, 0.62, 0.24) * panel(d, c3, u3, v3, vec2(0.070, 0.36), 0.95) * 1.35;
-
-  // far back-left cold rim strip
-  vec3 c4 = normalize(vec3(-0.62, 0.36, -0.70));
-  vec3 u4 = normalize(cross(vec3(0.0, 1.0, 0.0), c4));
-  vec3 v4 = cross(c4, u4);
-  c += vec3(0.62, 0.80, 1.00) * panel(d, c4, u4, v4, vec2(0.16, 0.38), 0.92) * 2.2;
-
-  // ember practical low behind-right
-  vec3 c5 = normalize(vec3(0.86, 0.05, -0.50));
-  vec3 u5 = normalize(cross(vec3(0.0, 1.0, 0.0), c5));
-  vec3 v5 = cross(c5, u5);
-  c += vec3(1.00, 0.38, 0.12) * panel(d, c5, u5, v5, vec2(0.32, 0.105), 0.94) * 2.8;
-  c += vec3(1.00, 0.72, 0.34) * panel(d, c5, u5, v5, vec2(0.12, 0.048), 0.94) * 3.0;
-
-  // amber strip behind-right
-  vec3 c6 = normalize(vec3(0.93, 0.30, -0.30));
-  vec3 u6 = normalize(cross(vec3(0.0, 1.0, 0.0), c6));
-  vec3 v6 = cross(c6, u6);
-  c += vec3(1.00, 0.40, 0.09) * panel(d, c6, u6, v6, vec2(0.060, 0.42), 0.95) * 2.0;
-
-  // front-right cold strip light: crisp vertical streak on camera-facing glass
-  vec3 c7 = normalize(vec3(0.24, 0.20, 0.95));
-  vec3 u7 = normalize(cross(vec3(0.0, 1.0, 0.0), c7));
-  vec3 v7 = cross(c7, u7);
-  c += vec3(0.80, 0.90, 1.00) * panel(d, c7, u7, v7, vec2(0.085, 0.40), 0.96) * 1.55;
-
-  // faint cool front fill card
-  vec3 c8 = normalize(vec3(-0.10, 0.12, 0.99));
-  vec3 u8 = normalize(cross(vec3(0.0, 1.0, 0.0), c8));
-  vec3 v8 = cross(c8, u8);
-  c += vec3(0.50, 0.58, 0.74) * panel(d, c8, u8, v8, vec2(0.70, 0.34), 1.0) * 0.06;
-
-  return c;
-}
-
-// ---------------------------------------------------------------- ember fissures
-// fracture network inside the glass: returns (hot core, soft halo)
-vec2 emberVeins(vec3 p, float lite) {
-  vec3 q = p - CL;
-  float y = q.y;
-  float hm = max(y, 0.0);
-  // heat: crucible at the fused foot, a few climbing fissures higher up
-  float heat = clamp(exp(-hm * 2.6) * 1.05 + 0.30 * exp(-pow((hm - 0.78) * 3.0, 2.0)), 0.0, 1.1);
-  vec2 base = vec2(q.x * 1.06 + q.z * 0.50 + 0.20 * y, y * 0.94 - 0.24 * q.x + 0.50 * q.z);
-  vec2 w = vec2(vnoise(base * 2.3 + 3.1), vnoise(base * 2.3 + 7.7)) - 0.5;
-  float e1 = crackDist(base * 2.65 + w * 0.90 + vec2(0.37, 0.11));
-  float pres1 = smoothstep(0.40, 0.66, vnoise(base * 1.30 + 11.0 + vec2(q.z * 1.15, 0.0)));
-  float wC = mix(0.026, 0.058, clamp(heat, 0.0, 1.0));
-  float core = (1.0 - smoothstep(0.0, wC, e1)) * pres1;
-  float halo = exp(-e1 * 7.5) * (0.16 + 0.84 * pres1);
-  if (lite < 0.5) {
-    vec2 b2 = mat2(0.80, 0.60, -0.60, 0.80) * base;
-    vec2 w2 = vec2(vnoise(b2 * 4.6 + 1.7), vnoise(b2 * 4.6 + 5.3)) - 0.5;
-    float e2 = crackDist(b2 * 6.0 + w2 * 0.85 + vec2(2.3, 0.9));
-    float pres2 = smoothstep(0.55, 0.76, vnoise(b2 * 2.1 + 23.0 + vec2(0.0, q.z * 0.9)));
-    core = max(core, (1.0 - smoothstep(0.0, wC * 0.8, e2)) * pres2 * 0.65);
-    halo = max(halo, exp(-e2 * 11.0) * pres2 * 0.42);
-  }
-  // hot spots along the fissures
-  core *= 0.72 + 0.56 * vnoise(base * 6.5 + 2.0);
-  core *= 0.08 + 0.92 * heat;
-  // broad deep-red under-glow inside the fused root only
-  float deep = exp(-hm * 4.8) * smoothstep(0.26, 0.76, vnoise(base * 1.9 + 5.0));
-  halo = max(halo * (0.04 + 0.96 * heat), deep * 0.52);
-  return vec2(core, halo);
-}
-
-vec3 emberEmission(float core, float halo) {
-  vec3 e = vec3(0.95, 0.10, 0.018) * halo * 0.50;
-  e += vec3(1.00, 0.25, 0.035) * halo * halo * 0.90;
-  e += vec3(1.00, 0.42, 0.060) * pow(core, 1.5) * 1.90;
-  e += vec3(1.00, 0.76, 0.38) * pow(core, 3.2) * 3.20;
-  return e;
-}
-
-// ---------------------------------------------------------------- material: obsidian
-vec3 shadeObsidian(vec3 p, vec3 n, vec3 rd, float ao, float sh, float lite, float sharp) {
-  vec3 v = -rd;
-  vec3 q = p - CL;
-  float ndv = clamp(dot(n, v), 0.0, 1.0);
-  float edgeGate = smoothstep(0.015, 0.16, ndv);
-
-  // smoky, flow-banded volcanic glass body
-  float band = fbm3(vec2(q.y * 1.9 + q.x * 1.6 + 2.0, q.x * 2.7 - q.z * 2.2 + q.y * 0.35 + 4.0));
-  float grain = vnoise(vec2(q.y * 14.0 + q.x * 6.0, q.z * 10.0 + q.x * 4.0));
-  vec3 base = mix(vec3(0.0026, 0.0022, 0.0026), vec3(0.0165, 0.0098, 0.0062), smoothstep(0.34, 0.82, band) * 0.85);
-  base *= 0.80 + 0.40 * grain;
-
-  vec3 KEY = normalize(vec3(-0.52, 1.58, 1.42));
-  vec3 RIM = normalize(vec3(-0.82, 0.52, -0.95));
-  vec3 WRM = normalize(vec3(1.42, 0.26, -0.82));
-  float ndk = max(dot(n, KEY), 0.0);
-  float ndr = max(dot(n, RIM), 0.0);
-  float ndw = max(dot(n, WRM), 0.0);
-
-  vec3 c = base * (vec3(0.62, 0.72, 0.90) * ndk * (0.20 + 0.80 * sh) * 1.7
-                 + vec3(0.42, 0.56, 0.82) * ndr * 0.55
-                 + vec3(1.00, 0.34, 0.085) * ndw * 1.4
-                 + vec3(0.028, 0.030, 0.038));
-
-  // molten foot fill light (internal glow warming the lower glass)
-  vec3 lp = CL + vec3(0.02, 0.06, 0.16);
-  vec3 ld = lp - p;
-  float dl = length(ld);
-  float att = 1.0 / (1.0 + dl * dl * 9.0);
-  float wrap = clamp(dot(n, ld / dl) * 0.55 + 0.45, 0.0, 1.0);
-  c += base * vec3(1.0, 0.27, 0.05) * att * wrap * 2.6;
-
-  // studio mirror reflection + deep Fresnel (faded at extreme grazing to avoid edge sparkle)
-  vec3 r = reflect(rd, n);
-  float F = 0.045 + 0.955 * pow(1.0 - ndv, 5.0);
-  float graze = mix(0.12, 1.0, smoothstep(0.04, 0.30, ndv));
-  vec3 refl = env(r);
-  c += refl * (0.22 + 0.84 * F) * graze * (1.0 - 0.80 * lite) * sharp;
-  // cold rim glow along silhouette edges facing the back-left strip light
-  c += vec3(0.50, 0.68, 1.00) * pow(1.0 - ndv, 3.5) * (0.20 + 0.80 * ndr) * 0.52 * (1.0 - 0.88 * lite);
-
-  // crisp speculars: cool key, cold back rim, warm ember rim
-  vec3 hk = normalize(KEY + v);
-  float sk = pow(max(dot(n, hk), 0.0), 180.0) * (0.15 + 0.85 * sh);
-  float skB = pow(max(dot(n, hk), 0.0), 34.0) * (0.25 + 0.75 * sh);
-  vec3 hr = normalize(RIM + v);
-  float sr = pow(max(dot(n, hr), 0.0), 110.0);
-  vec3 hw = normalize(WRM + v);
-  float sw = pow(max(dot(n, hw), 0.0), 140.0);
-  float swB = pow(max(dot(n, hw), 0.0), 16.0);
-  c += vec3(0.86, 0.93, 1.00) * sk * 1.7 * edgeGate;
-  c += vec3(0.55, 0.66, 0.86) * skB * 0.075 * edgeGate;
-  c += vec3(0.70, 0.84, 1.00) * sr * 1.5 * edgeGate;
-  c += vec3(1.00, 0.48, 0.14) * sw * 2.6 * smoothstep(0.01, 0.14, ndv);
-  c += vec3(1.00, 0.30, 0.07) * swB * 0.09;
-
-  // incandescent fissures: surface crack layer + dimmer parallax layer inside the glass
-  vec2 vn = emberVeins(p, lite);
-  vec2 vi = vec2(0.0);
-  if (lite < 0.5) vi = emberVeins(p + rd * 0.075, 1.0);
-  float core = vn.x;
-  float halo = max(vn.y, vi.y * 0.85);
-  vec3 em = emberEmission(core, halo);
-  em += vec3(1.00, 0.20, 0.03) * vi.y * vi.y * 0.70;
-  em += vec3(1.00, 0.50, 0.12) * pow(vi.x, 2.0) * 0.85;
-  float facing = 0.62 + 0.38 * ndv;
-  float scorch = smoothstep(0.15, 0.85, halo) * (1.0 - 0.6 * clamp(core, 0.0, 1.0));
-  c = c * (1.0 - 0.48 * scorch) + em * facing;
-
-  return c * mix(0.30, 1.0, ao);
-}
-
-// ---------------------------------------------------------------- material: plinth
-vec3 shadePlinth(vec3 p, vec3 n, vec3 rd, float ao, float sh, float lite) {
-  vec3 v = -rd;
-  float ndv = clamp(dot(n, v), 0.0, 1.0);
-  vec3 q = p - vec3(CL.x, 0.0, CL.z);
-  float topF = smoothstep(0.50, 0.95, n.y);
-
-  // honed basalt with quiet mineral mottling
-  float m1 = vnoise(p.xz * 4.2 + p.y * 3.0 + 2.0) * 0.65 + vnoise(p.xz * 9.5 + 7.0) * 0.35;
-  float m2 = vnoise(p.xz * 26.0 + p.y * 11.0);
-  float stone = smoothstep(0.28, 0.74, m1 + (m2 - 0.5) * 0.22);
-  vec3 base = mix(vec3(0.0024, 0.0026, 0.0032), vec3(0.0118, 0.0126, 0.0146), stone * 0.85);
-
-  vec3 KEY = normalize(vec3(-0.52, 1.58, 1.42));
-  vec3 WRM = normalize(vec3(1.42, 0.26, -0.82));
-  float ndl = max(dot(n, KEY), 0.0);
-  float ndw = max(dot(n, WRM), 0.0);
-  vec3 c = base * (vec3(0.70, 0.78, 0.92) * ndl * (0.25 + 0.75 * sh) * 1.6
-                 + vec3(1.00, 0.36, 0.10) * ndw * 0.85
-                 + vec3(0.09, 0.09, 0.11));
-
-  // polished / damp stone sheen (kept cool so the stone stays charcoal)
-  vec3 r = reflect(rd, n);
-  float F = 0.045 + 0.955 * pow(1.0 - ndv, 5.0);
-  float wet = smoothstep(0.32, 0.74, fbm3(p.xz * 3.1 + 5.0));
-  float reflW = (0.20 + 0.62 * F) * mix(0.60, 1.0, wet) * mix(0.42, 1.0, topF);
-  c += env(r) * reflW * vec3(0.88, 0.93, 1.02) * (1.0 - 0.80 * lite);
-
-  // crisp bevel highlights from key and practical
-  vec3 hk = normalize(KEY + v);
-  c += vec3(0.82, 0.90, 1.0) * pow(max(dot(n, hk), 0.0), 100.0) * 0.55 * (0.35 + 0.65 * wet);
-  vec3 hw = normalize(WRM + v);
-  c += vec3(1.0, 0.44, 0.12) * pow(max(dot(n, hw), 0.0), 70.0) * 0.55 * (0.3 + 0.7 * ndw);
-
-  // ember pool spilling from the molten foot onto the plinth top
-  vec2 dp = q.xz - vec2(0.03, 0.02);
-  float pool = exp(-dot(dp, dp) * 8.0);
-  c += vec3(0.55, 0.095, 0.016) * pool * topF * (0.30 + 0.70 * stone) * 0.62;
-  c += vec3(0.95, 0.40, 0.10) * pow(pool, 2.4) * topF * 0.26;
-
-  // warm rim on edges turned toward the practical
-  c += vec3(1.0, 0.36, 0.08) * pow(1.0 - ndv, 3.0) * (0.12 + 0.88 * ndw) * 0.26;
-
-  return c * mix(0.30, 1.0, ao);
-}
-
-// ---------------------------------------------------------------- material: wet floor
-vec3 shadeFloor(vec3 p, vec3 rd) {
-  float ndv0 = max(-rd.y, 0.0);
-  float wet = smoothstep(0.30, 0.68, fbm3(p.xz * 1.35 + vec2(4.0, 1.5)));
-  float e = 0.02;
-  vec2 fq = p.xz * 2.1 + vec2(2.0, 0.7);
-  float h0 = vnoise(fq) * 0.62 + vnoise(fq * 2.1 + 3.3) * 0.38;
-  float hx = vnoise(fq + vec2(e, 0.0)) * 0.62 + vnoise((fq + vec2(e, 0.0)) * 2.1 + 3.3) * 0.38;
-  float hz = vnoise(fq + vec2(0.0, e)) * 0.62 + vnoise((fq + vec2(0.0, e)) * 2.1 + 3.3) * 0.38;
-  float bump = mix(0.042, 0.007, wet);
-  vec3 n = normalize(vec3(-(hx - h0) / e * bump, 1.0, -(hz - h0) / e * bump));
-  vec3 r = reflect(rd, n);
-  r.y = abs(r.y) + 0.010;
-  r = normalize(r);
-  float F = 0.04 + 0.96 * pow(1.0 - ndv0, 5.0);
-
-  vec3 refl = env(r) * 0.75;
-  vec3 roR = p + vec3(0.0, 0.014, 0.0);
-  vec2 sp = raySphere(roR, r, vec3(1.33, 0.58, CL.z), 1.86);
-  if (sp.y > 0.0) {
-    float rt = max(sp.x - 0.06, 0.02);
-    float tmax = min(sp.y + 0.20, 9.0);
-    for (int i = 0; i < 26; i++) {
-      vec3 rp = roR + r * rt;
-      vec2 h = map(rp);
-      if (h.x < 0.0026) {
-        vec3 rn = calcNormal(rp);
-        int rm = int(h.y + 0.5);
-        if (rm == 1) refl = shadeObsidian(rp, rn, -r, 1.0, 1.0, 1.0, 0.40);
-        else if (rm == 8) refl = shadePlinth(rp, rn, -r, 1.0, 1.0, 1.0);
-        else refl = vec3(0.0);
-        break;
-      }
-      rt += max(h.x * 0.96, 0.016);
-      if (rt > tmax) break;
-    }
-  }
-
-  float stone = vnoise(p.xz * 4.6 + 2.2) * 0.65 + vnoise(p.xz * 11.3 + 5.5) * 0.35;
-  vec3 base = mix(vec3(0.0016, 0.0015, 0.0017), vec3(0.0068, 0.0060, 0.0056), stone);
-  // ember light pooling low on the wet floor behind-right
-  vec2 gp = p.xz - vec2(CL.x + 0.74, CL.z - 0.44);
-  base += vec3(0.080, 0.020, 0.004) * exp(-dot(gp, gp) * 1.9);
-  vec2 gp2 = p.xz - vec2(CL.x + 0.05, CL.z + 0.58);
-  base += vec3(0.040, 0.013, 0.004) * exp(-dot(gp2, gp2) * 2.6);
-
-  float shf = softShadow(p + vec3(0.0, 0.012, 0.0), normalize(vec3(-0.52, 1.58, 1.42)), 4.5);
-  float mirrorW = mix(0.28, 0.56, wet) + F * mix(0.45, 0.66, wet);
-  vec3 c = base * (0.55 + 0.45 * shf) + refl * mirrorW * vec3(0.95, 0.88, 0.82) * mix(0.72, 1.0, shf);
-
-  // tight contact darkening at the plinth foot
-  vec2 dq = p.xz - vec2(CL.x, CL.z);
-  c *= 0.32 + 0.68 * smoothstep(0.86, 1.25, length(dq));
-  // fine wet glints on the slate grain
-  c += vec3(0.10, 0.075, 0.060) * pow(max(stone - 0.55, 0.0), 2.0) * wet * 0.45;
-  return c;
-}
-
-// ---------------------------------------------------------------- backdrop
-vec3 smokePlume(vec2 uv, float asp) {
-  vec3 acc = vec3(0.0);
-
-  // right ribbon: thin, curling, back-lit by the ember practical
-  float sy = uv.y;
-  float cx = 0.930 + 0.040 * sin(sy * 8.6 + 0.4) - 0.070 * sy + 0.020 * sin(sy * 19.0 + 1.3);
-  float wid = 0.012 + 0.090 * sy;
-  vec2 sp = vec2((uv.x - cx) / wid, sy * 5.0);
-  float w1 = vnoise(sp * 0.72 + vec2(1.3, -0.4)) * 0.62 + vnoise(sp * 1.55 + vec2(2.6, 0.8)) * 0.38;
-  float w2 = vnoise(sp * 0.72 + vec2(4.1, 2.2)) * 0.62 + vnoise(sp * 1.55 + vec2(7.3, 3.1)) * 0.38;
-  vec2 sw = sp + vec2((w1 - 0.5) * 2.9, (w2 - 0.5) * 0.6);
-  float n = fbm(sw * 1.55 + vec2(0.7, -sy * 1.7));
-  float envR = exp(-sw.x * sw.x * 1.25) * smoothstep(0.10, 0.30, sy) * smoothstep(1.06, 0.66, sy);
-  float dens = envR * smoothstep(0.42, 0.60, n) * (1.0 - 0.74 * smoothstep(0.57, 0.76, n));
-  float lit = exp(-pow((sy - 0.42) / 0.34, 2.0)) * smoothstep(0.62, 0.92, uv.x);
-  vec3 col = mix(vec3(0.030, 0.032, 0.040), vec3(0.52, 0.145, 0.040), clamp(lit * 1.14, 0.0, 1.0));
-  col += vec3(0.58, 0.25, 0.07) * clamp(lit * lit, 0.0, 1.0) * smoothstep(0.50, 0.68, n) * 0.65;
-  acc += col * dens * 1.25;
-
-  // left ribbon: barely-there graphite smoke in near darkness
-  float sy2 = uv.y;
-  float cx2 = 0.190 + 0.058 * sin(sy2 * 8.0 + 1.1) + 0.060 * sy2 + 0.020 * sin(sy2 * 18.0 + 0.3);
-  float wid2 = 0.018 + 0.090 * sy2;
-  vec2 sp2 = vec2((uv.x - cx2) / wid2, sy2 * 4.8);
-  float wl1 = vnoise(sp2 * 0.70 + vec2(3.3, 1.4)) * 0.6 + vnoise(sp2 * 1.5 + vec2(6.1, 0.7)) * 0.4;
-  float wl2 = vnoise(sp2 * 0.70 + vec2(7.1, 4.2)) * 0.6 + vnoise(sp2 * 1.5 + vec2(2.2, 5.6)) * 0.4;
-  vec2 sw2 = sp2 + vec2((wl1 - 0.5) * 2.8, (wl2 - 0.5) * 0.7);
-  float nL = fbm3(sw2 * 1.5 + vec2(1.7, -sy2 * 1.6));
-  float envL = exp(-sw2.x * sw2.x * 1.15) * smoothstep(0.05, 0.28, sy2) * smoothstep(1.06, 0.56, sy2);
-  float densL = envL * smoothstep(0.47, 0.66, nL) * (1.0 - 0.75 * smoothstep(0.61, 0.79, nL));
-  acc += vec3(0.024, 0.026, 0.034) * densL * 0.74;
-  return acc;
-}
-
-vec3 backdrop(vec2 uv) {
-  float asp = res.x / res.y;
-  vec3 c = mix(vec3(0.0006, 0.0006, 0.0008), vec3(0.0026, 0.0022, 0.0024), smoothstep(0.0, 0.95, uv.y));
-  c += vec3(0.0036, 0.0014, 0.0006) * smoothstep(0.55, 0.95, uv.x) * smoothstep(0.0, 0.5, uv.y) * 0.9;
-
-  // fine stone strata, very quiet
-  float strata = vnoise(vec2(uv.x * 2.0 + 1.0, uv.y * 8.0)) * 0.65 + vnoise(vec2(uv.x * 5.0 + 3.0, uv.y * 17.0)) * 0.35;
-  c *= 0.80 + 0.32 * strata;
-
-  // ember practical: warm halo low behind-right
-  vec2 e0 = (uv - vec2(0.940, 0.470)) * vec2(asp, 1.0);
-  c += vec3(0.098, 0.020, 0.0050) * exp(-dot(e0, e0) * 23.0);
-  c += vec3(0.285, 0.061, 0.0125) * exp(-dot(e0, e0) * 102.0);
-  c += vec3(0.530, 0.200, 0.0430) * exp(-dot(e0, e0) * 760.0);
-  // secondary low glow pooling in the smoke belly
-  vec2 e1 = (uv - vec2(0.865, 0.300)) * vec2(asp, 1.0);
-  c += vec3(0.050, 0.012, 0.0034) * exp(-dot(e1, e1) * 38.0);
-  // faint wide warmth giving the dark glass a silhouette to sit against
-  vec2 e2 = (uv - vec2(0.850, 0.510)) * vec2(asp, 1.0);
-  c += vec3(0.034, 0.009, 0.0032) * exp(-dot(e2, e2) * 10.0);
-
-  // curling smoke in front of the glow
-  c += smokePlume(uv, asp);
-
-  // short, soft red-gold flare glint from the practical (right side only)
-  vec2 fp = (uv - vec2(0.940, 0.470)) * vec2(asp, 1.0);
-  float side = smoothstep(0.80, 0.93, uv.x);
-  c += vec3(1.0, 0.86, 0.66) * exp(-dot(fp, fp) * 5200.0) * 0.42;
-  c += vec3(1.0, 0.48, 0.12) * exp(-fp.y * fp.y * 11000.0) * exp(-fp.x * fp.x * 46.0) * side * 0.36;
-  c += vec3(0.95, 0.24, 0.05) * exp(-fp.y * fp.y * 1400.0) * exp(-fp.x * fp.x * 22.0) * side * 0.16;
-  c += vec3(1.0, 0.52, 0.18) * exp(-fp.x * fp.x * 26000.0) * exp(-fp.y * fp.y * 28.0) * side * 0.11;
-
-  // left editorial zone falls to near black
-  c *= 1.0 - 0.44 * smoothstep(0.46, 0.05, uv.x);
-
-  // sparse tiny embers drifting up on the right
-  for (int i = 0; i < 18; i++) {
+vec3 scene(vec2 uv) {
+  vec2 q = uv * vec2(ASP, 1.0);
+  float n = fbm(q * 2.3 + vec2(1.1, 0.8));
+
+  vec3 ink = vec3(0.012, 0.010, 0.010);
+  vec3 umber = vec3(0.080, 0.035, 0.022);
+  vec3 ember = vec3(0.960, 0.230, 0.070);
+  vec3 amber = vec3(1.000, 0.640, 0.260);
+  vec3 gold = vec3(1.000, 0.900, 0.700);
+
+  vec2 gp = (uv - vec2(0.72, 0.56)) * vec2(ASP, 1.0);
+  vec3 col = ink + umber * (0.55 + 0.45 * smoothstep(0.3, 0.9, uv.x));
+  col += ember * 0.26 * exp(-dot(gp, gp) * 4.2);
+
+  // Velvet smoke.
+  col += vec3(0.16, 0.060, 0.030) * smoothstep(0.42, 0.86, n) * smoothstep(0.2, 0.75, uv.x) * 0.55;
+
+  // Glowing ember veins from ridged noise.
+  float ridge = 1.0 - abs(2.0 * fbm(q * 2.7 + vec2(0.2, 1.1)) - 1.0);
+  float veins = pow(clamp(ridge, 0.0, 1.0), 16.0);
+  float fineRidge = 1.0 - abs(2.0 * fbm(q * 5.1 + vec2(1.4, 0.3)) - 1.0);
+  float fine = pow(clamp(fineRidge, 0.0, 1.0), 22.0);
+  float reg = smoothstep(0.42, 0.74, uv.x) * (0.35 + 0.65 * exp(-dot(gp, gp) * 2.0));
+  reg *= smoothstep(0.60, 0.94, uv.x + 0.32 * uv.y);
+
+  col += ember * veins * reg * 0.82;
+  col += amber * fine * reg * 0.34;
+  col += gold * pow(veins, 3.0) * reg * 0.42;
+
+  // Drift sparks.
+  for (int i = 0; i < 9; i++) {
     float fi = float(i);
-    vec2 pos = vec2(
-      0.60 + 0.37 * fract(sin(fi * 12.9898 + 2.1) * 43758.5453),
-      0.28 + 0.58 * fract(sin(fi * 78.233 + 4.7) * 43758.5453)
-    );
-    float r = 0.0008 + 0.0019 * fract(sin(fi * 3.17 + 0.3) * 913.7);
-    float d = length((uv - pos) * vec2(asp, 1.0));
-    float a = exp(-d * d / (r * r * 1.9));
-    float tw = 0.04 + 0.17 * fract(sin(fi * 9.1 + 5.3) * 771.3);
-    c += mix(vec3(1.0, 0.34, 0.055), vec3(1.0, 0.66, 0.24), fract(fi * 0.41)) * a * tw;
+    vec2 sp = vec2(0.46 + 0.50 * hash21(vec2(fi, 1.9)), 0.16 + 0.68 * hash21(vec2(fi, 5.2)));
+    float tw = exp(-pow(length((uv - sp) * vec2(ASP, 1.0)) / 0.0032, 2.0));
+    col += amber * tw * 0.45 * smoothstep(0.45, 0.65, sp.x);
   }
-  return c;
+  return col;
 }
 
-vec3 tonemap(vec3 x) {
-  x = x / (1.0 + x * 0.26);
-  return pow(max(x * 1.38, 0.0), vec3(0.4545));
+vec3 renderAt(vec2 fc) {
+  vec2 uv = fc / res;
+  return finish(scene(uv), uv);
 }
-
-// ---------------------------------------------------------------- main
 void main() {
-  vec2 uv = gl_FragCoord.xy / res;
-  float asp = res.x / res.y;
-
-  vec3 bg = backdrop(uv);
-
-  vec3 ro = vec3(-0.55, 1.04, 4.84);
-  vec3 ta = vec3(0.14, 0.76, 0.0);
-  vec3 ww = normalize(ta - ro);
-  vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
-  vec3 vv = cross(uu, ww);
-  vec2 q = (gl_FragCoord.xy - 0.5 * res) / res.y;
-  vec3 rd = normalize(q.x * uu + q.y * vv + 1.41 * ww);
-
-  vec2 hit = vec2(-1.0, -1.0);
-  vec2 sp = raySphere(ro, rd, vec3(1.33, 0.58, CL.z), 1.86);
-  float tFloor = rd.y < -0.0001 ? (YF - ro.y) / rd.y : 1e5;
-  bool tryObj = sp.y > 0.0 && sp.x < tFloor + 0.05;
-  if (tryObj) hit = march(ro, rd, max(sp.x, 0.0), min(tFloor + 0.05, 9.5));
-  if (hit.x < 0.0 && rd.y < -0.0001) hit = vec2(tFloor, 4.0);
-
-  vec3 col = bg;
-  if (hit.x > 0.0) {
-    vec3 p = ro + rd * hit.x;
-    int mat = int(hit.y + 0.5);
-    if (mat == 4) {
-      vec3 fc = shadeFloor(p, rd);
-      float farFade = smoothstep(2.8, 9.5, hit.x);
-      col = mix(fc, bg, farFade);
-    } else {
-      vec3 n = calcNormal(p);
-      float ao = calcAO(p, n);
-      float sh = softShadow(p + n * 0.006, normalize(vec3(-0.52, 1.58, 1.42)), 5.0);
-      vec3 sc;
-      if (mat == 1) {
-        // curvature-based reflection LOD: blur thin mirror highlights on fast-curving glass edges
-        float sharp = 1.0;
-        #ifdef GL_OES_standard_derivatives
-          sharp = clamp(1.0 - (length(dFdx(n)) + length(dFdy(n))) * 1.15, 0.16, 1.0);
-        #endif
-        sc = shadeObsidian(p, n, rd, ao, sh, 0.0, sharp);
-      } else {
-        sc = shadePlinth(p, n, rd, ao, sh, 0.0);
-      }
-      float fog = 1.0 - exp(-hit.x * 0.012);
-      col = mix(sc, bg, fog);
-    }
-  }
-
-  // soft practical bloom over the silhouette (right side only)
-  vec2 fp = (uv - vec2(0.940, 0.470)) * vec2(asp, 1.0);
-  float fside = smoothstep(0.80, 0.93, uv.x);
-  col += vec3(1.0, 0.40, 0.07) * exp(-fp.y * fp.y * 5200.0) * exp(-fp.x * fp.x * 60.0) * fside * 0.13;
-  col += vec3(1.0, 0.17, 0.028) * exp(-fp.y * fp.y * 1000.0) * exp(-fp.x * fp.x * 30.0) * fside * 0.07;
-
-  col = tonemap(col);
-
-  vec2 vp = (uv - vec2(0.62, 0.50)) * vec2(asp * 0.80, 1.0);
-  col *= mix(0.40, 1.0, smoothstep(1.18, 0.30, length(vp) * 1.02));
-  // keep the left editorial zone quietly dark
-  col *= 1.0 - 0.32 * smoothstep(0.44, 0.05, uv.x);
-  col += (hash21(gl_FragCoord.xy + 7.0) - 0.5) * 0.012;
-  col = max(col, 0.0);
-  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+  vec3 col = 0.5 * (renderAt(gl_FragCoord.xy + vec2(0.25, 0.25)) +
+                    renderAt(gl_FragCoord.xy + vec2(-0.25, -0.25)));
+  gl_FragColor = vec4(col, 1.0);
 }
 </script>
 <script>

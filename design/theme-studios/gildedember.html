@@ -1,8 +1,8 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Molten Gilt - studio scene</title>
+<title>Molten Gilt — light field</title>
 <style>
   html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; }
@@ -13,332 +13,123 @@
 <canvas id="c"></canvas>
 <div id="err"></div>
 <script id="frag" type="x-shader/x-fragment">
+
 precision highp float;
 uniform vec2 res;
 uniform float t;
 
-mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
-float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float vnoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-             mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+const float ASP = 1.753;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
 }
-float fbm3(vec2 p) {
+
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+    f.y
+  );
+}
+
+float fbm(vec2 p) {
   float s = 0.0, a = 0.5;
-  for (int i = 0; i < 3; i++) { s += a * vnoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; }
+  for (int i = 0; i < 5; i++) {
+    s += a * vnoise(p);
+    p = mat2(1.6, 1.2, -1.2, 1.6) * p + vec2(3.1, 7.7);
+    a *= 0.5;
+  }
   return s;
 }
-float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
-float sdCylinder(vec3 p, float r, float h, float round) {
-  vec2 d = vec2(length(p.xz) - r, abs(p.y) - h);
-  return min(max(d.x, d.y), 0.0) + length(max(d, 0.0)) - round;
-}
-vec2 raySphere(vec3 ro, vec3 rd, vec3 c, float R) {
-  vec3 oc = ro - c; float b = dot(oc, rd); float h = b * b - (dot(oc, oc) - R * R);
-  if (h < 0.0) return vec2(-1.0, -1.0); h = sqrt(h);
-  return vec2(-b - h, -b + h);
-}
 
-// ---------------- molten gold orbit that wraps the crimson sphere
-vec3 orbitPoint(float ca, float sa) {
-  float R = 0.80 + 0.10 * (ca * 0.9422 + sa * 0.3350) + 0.050 * (ca * ca - sa * sa) + 0.040 * (2.0 * ca * sa);
-  return vec3(1.08 + R * ca, 0.60 + 0.95 * R * sa, 0.04 + 0.72 * (-0.9713 * sa - 0.2385 * ca));
-}
-float goldR(float s) {
-  float t = clamp(s, 0.0, 1.0);
-  return 0.020 + 0.112 * pow(max(sin(3.14159 * t), 0.0), 0.62) + 0.014 * sin(t * 22.0 + 0.7) * sin(3.14159 * t);
-}
-float drop(vec3 p, vec3 c, float r) {
-  float a = length(p - c) - r;
-  float b = length(p - c - vec3(0.0, r * 1.15, 0.0)) - r * 0.58;
-  return min(a, b) * 0.9;
-}
-
-vec2 map(vec3 p) {
-  vec2 outD = vec2(1e5, 0.0);
-  outD = vec2(p.y + 0.42, 4.0);
-  float dp = sdCylinder(p - vec3(1.08, -0.175, 0.04), 0.60, 0.195, 0.045);
-  if (dp < outD.x) outD = vec2(dp, 5.0);
-  float dsph = length(p - vec3(1.08, 0.60, 0.04)) - 0.52;
-  if (dsph < outD.x) outD = vec2(dsph, 1.0);
-  float din = length(vec2(length(p.xz - vec2(1.08, 0.04)) - 0.495, p.y - 0.067)) - 0.008;
-  if (din < outD.x) outD = vec2(din, 2.0);
-  // thick liquid-gold pour: 28 capsule samples along the orbit
-  float dG = 1e5;
-  vec3 oc = p - vec3(1.10, 0.60, 0.0);
-  if (dot(oc, oc) > 1.50) {
-    dG = length(oc) - 1.22;
-  } else {
-    float dth = (7.72 - 2.05) / 44.0;
-    float ca = cos(2.05), sa = sin(2.05), cd = cos(dth), sd = sin(dth);
-    vec3 prev = orbitPoint(ca, sa); float pr = goldR(0.0);
-    for (int i = 1; i <= 44; i++) {
-      float cn = ca * cd - sa * sd; float sn = sa * cd + ca * sd; ca = cn; sa = sn;
-      float s = float(i) / 44.0;
-      vec3 cur = orbitPoint(ca, sa); float cr = goldR(s);
-      vec3 pa = p - prev, ba = cur - prev;
-      float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
-      dG = min(dG, length(pa - ba * h) - mix(pr, cr, h) * 0.90);
-      prev = cur; pr = cr;
-    }
+float fbm3(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 3; i++) {
+    s += a * vnoise(p);
+    p = mat2(1.6, 1.2, -1.2, 1.6) * p + vec2(3.1, 7.7);
+    a *= 0.5;
   }
-  if (dG < outD.x) outD = vec2(dG, 2.0);
-  float dd = 1e5;
-  dd = min(dd, drop(p, vec3(0.34, 1.27, 0.44), 0.052));
-  dd = min(dd, drop(p, vec3(0.60, 1.72, 0.10), 0.038));
-  dd = min(dd, drop(p, vec3(0.52, 0.34, 0.68), 0.065));
-  dd = min(dd, drop(p, vec3(1.52, 0.02, 0.82), 0.050));
-  dd = min(dd, drop(p, vec3(2.10, 1.02, 0.20), 0.058));
-  dd = min(dd, drop(p, vec3(1.70, 1.30, 0.55), 0.044));
-  dd = min(dd, drop(p, vec3(0.98, 1.62, -0.05), 0.032));
-  dd = min(dd, drop(p, vec3(2.02, 0.20, 0.35), 0.036));
-  if (dd < outD.x) outD = vec2(dd, 2.0);
-  return outD;
-}
-float mapD(vec3 p) { return map(p).x; }
-vec3 calcNormal(vec3 p) {
-  vec2 e = vec2(1.0, -1.0) * 0.0012;
-  return normalize(e.xyy * mapD(p + e.xyy) + e.yyx * mapD(p + e.yyx) + e.yxy * mapD(p + e.yxy) + e.xxx * mapD(p + e.xxx));
-}
-vec2 march(vec3 ro, vec3 rd, float tmax) {
-  float tt = 0.0;
-  for (int i = 0; i < 84; i++) {
-    vec2 h = map(ro + rd * tt);
-    if (h.x < 0.0011) return vec2(tt, h.y);
-    tt += h.x * 0.86;
-    if (tt > tmax) break;
-  }
-  return vec2(-1.0, -1.0);
-}
-float softShadow(vec3 ro, vec3 rd, float maxt) {
-  float res = 1.0, tt = 0.03;
-  for (int i = 0; i < 20; i++) {
-    float h = mapD(ro + rd * tt); res = min(res, 8.0 * h / tt);
-    tt += clamp(h, 0.022, 0.28); if (res < 0.005 || tt > maxt) break;
-  }
-  return clamp(res, 0.0, 1.0);
-}
-float calcAO(vec3 p, vec3 n) {
-  float occ = 0.0, sca = 1.0;
-  for (int i = 0; i < 4; i++) { float h = 0.018 + 0.085 * float(i); occ += (h - mapD(p + n * h)) * sca; sca *= 0.76; }
-  return clamp(1.0 - 1.7 * occ, 0.0, 1.0);
+  return s;
 }
 
-float panel(vec3 d, vec3 c, vec3 u, vec3 v, vec2 hs) {
-  return smoothstep(0.22, 0.68, dot(d, c)) * smoothstep(hs.x, hs.x * 0.72, abs(dot(d, u))) * smoothstep(hs.y, hs.y * 0.72, abs(dot(d, v)));
-}
-vec3 env(vec3 d) {
-  float y = d.y * 0.5 + 0.5;
-  vec3 c = mix(vec3(0.030, 0.0050, 0.0012), vec3(0.070, 0.0130, 0.0032), smoothstep(0.08, 0.95, y));
-  c += vec3(0.150, 0.052, 0.010) * exp(-pow((d.y - 0.03) * 2.8, 2.0));
-  // broad warm bounce so the gold keeps a rich body between its crisp highlights
-  vec3 c8 = normalize(vec3(0.10, 0.22, 0.97));
-  vec3 u8 = normalize(cross(vec3(0.0, 1.0, 0.0), c8)); vec3 v8 = cross(c8, u8);
-  c += vec3(1.0, 0.60, 0.22) * panel(d, c8, u8, v8, vec2(0.62, 0.40)) * 1.15;
-  vec3 c1 = normalize(vec3(-0.28, 0.55, 0.79));
-  vec3 u1 = normalize(cross(vec3(0.0, 1.0, 0.0), c1)); vec3 v1 = cross(c1, u1);
-  c += vec3(1.0, 0.90, 0.75) * panel(d, c1, u1, v1, vec2(0.32, 0.26)) * 8.5;
-  vec3 c2 = normalize(vec3(-0.66, 0.12, 0.74));
-  vec3 u2 = normalize(cross(vec3(0.0, 1.0, 0.0), c2)); vec3 v2 = cross(c2, u2);
-  c += vec3(1.0, 0.93, 0.84) * panel(d, c2, u2, v2, vec2(0.050, 0.44)) * 5.2;
-  vec3 c3 = normalize(vec3(0.20, 0.92, 0.30));
-  vec3 u3 = normalize(cross(vec3(0.0, 1.0, 0.0), c3)); vec3 v3 = cross(c3, u3);
-  c += vec3(1.0, 0.82, 0.58) * panel(d, c3, u3, v3, vec2(0.42, 0.055)) * 5.0;
-  vec3 c4 = normalize(vec3(0.82, 0.22, 0.52));
-  vec3 u4 = normalize(cross(vec3(0.0, 1.0, 0.0), c4)); vec3 v4 = cross(c4, u4);
-  c += vec3(1.0, 0.36, 0.10) * panel(d, c4, u4, v4, vec2(0.20, 0.23)) * 3.2;
-  vec3 c5 = normalize(vec3(0.72, 0.50, -0.48));
-  vec3 u5 = normalize(cross(vec3(0.0, 1.0, 0.0), c5)); vec3 v5 = cross(c5, u5);
-  c += vec3(1.0, 0.90, 0.78) * panel(d, c5, u5, v5, vec2(0.045, 0.36)) * 7.0;
-  vec3 c6 = normalize(vec3(-0.05, -0.30, 0.95));
-  vec3 u6 = normalize(cross(vec3(0.0, 1.0, 0.0), c6)); vec3 v6 = cross(c6, u6);
-  c += vec3(1.0, 0.52, 0.20) * panel(d, c6, u6, v6, vec2(0.22, 0.055)) * 0.34;
-  vec3 c7 = normalize(vec3(-0.12, 0.02, 0.99));
-  vec3 u7 = normalize(cross(vec3(0.0, 1.0, 0.0), c7)); vec3 v7 = cross(c7, u7);
-  c += vec3(1.0, 0.95, 0.86) * panel(d, c7, u7, v7, vec2(0.050, 0.34)) * 5.2;
-  return c;
+float band(float x, float c, float w) {
+  float d = (x - c) / w;
+  return exp(-d * d);
 }
 
-vec3 backdrop(vec2 uv) {
-  float asp = res.x / res.y;
-  vec3 c = mix(vec3(0.0012, 0.00015, 0.0003), vec3(0.0065, 0.0008, 0.0014), smoothstep(0.0, 0.95, uv.y));
-  c += vec3(0.012, 0.0014, 0.0022) * smoothstep(0.32, 0.96, uv.x) * 0.9;
-  vec2 gp = (uv - vec2(0.648, 0.48)) * vec2(asp, 1.0);
-  c += vec3(0.085, 0.0085, 0.0085) * exp(-dot(gp, gp) * 5.2);
-  c += vec3(0.240, 0.058, 0.020) * exp(-dot(gp, gp) * 21.0) * 0.85;
-  vec2 g2 = (uv - vec2(0.655, 0.475)) * vec2(asp, 1.0);
-  c += vec3(0.360, 0.170, 0.050) * exp(-dot(g2, g2) * 78.0) * 0.85;
-  // velvet drapery folds on the right-hand wall
-  float fx = uv.x * asp;
-  float wv = fbm3(vec2(fx * 1.6 + 0.5, uv.y * 2.6));
-  float ph = fx * 7.5 + 1.4 * sin(uv.y * 4.2 + fx * 2.2) + wv * 3.0;
-  float fold = 0.5 + 0.5 * sin(ph);
-  fold = pow(fold, 2.2) * 0.75 + pow(fold, 6.0) * 0.35;
-  float cmask = smoothstep(0.30, 0.62, uv.x) * smoothstep(0.95, 0.58, uv.y) * smoothstep(0.0, 0.26, uv.y);
-  c += vec3(0.052, 0.0035, 0.0075) * fold * cmask * (0.35 + 0.65 * exp(-dot(gp, gp) * 3.0));
-  c *= 0.88 + 0.22 * wv;
-  // two dark brushed-steel columns at far right with warm edge glints
-  for (int i = 0; i < 2; i++) {
+float seg(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
+  return length(pa - ba * h);
+}
+
+float segA(vec2 uv, vec2 a, vec2 b) {
+  return seg(uv * vec2(ASP, 1.0), a * vec2(ASP, 1.0), b * vec2(ASP, 1.0));
+}
+
+// Shared finish: gentle vignette, quiet-left shield for the UI copy, and fine grain/dither.
+vec3 finish(vec3 c, vec2 uv) {
+  vec2 q = (uv - 0.5) * vec2(ASP, 1.0);
+  c *= mix(0.66, 1.0, smoothstep(1.02, 0.28, length(q) * 1.10));
+  c *= mix(0.74, 1.0, smoothstep(0.0, 0.44, uv.x));
+  // Keep the top-centre clock / date / hint zone calm.
+  vec2 tp = (uv - vec2(0.50, 0.215)) * vec2(1.05, 2.15);
+  c *= 1.0 - 0.62 * exp(-dot(tp, tp) * 5.2);
+  c += (hash21(gl_FragCoord.xy * 0.73) - 0.5) * 0.011;
+  return clamp(c, 0.0, 1.0);
+}
+
+vec3 scene(vec2 uv) {
+  vec2 q = uv * vec2(ASP, 1.0);
+  float n = fbm(q * 2.2 + vec2(2.4, 1.3));
+  float flow = uv.y * 1.02 - uv.x * 0.36 + 0.18 * sin((uv.x - 0.2) * 4.2 + 0.7) + (n - 0.5) * 0.28;
+
+  vec3 ox = vec3(0.050, 0.008, 0.012);
+  vec3 crimson = vec3(0.320, 0.035, 0.040);
+  vec3 amber = vec3(0.760, 0.360, 0.070);
+  vec3 gold = vec3(1.000, 0.740, 0.260);
+  vec3 cream = vec3(1.000, 0.930, 0.720);
+
+  vec2 gp = (uv - vec2(0.72, 0.52)) * vec2(ASP, 1.0);
+  vec3 col = ox + crimson * (0.40 + 0.60 * smoothstep(0.30, 0.86, uv.x));
+  col += vec3(0.30, 0.05, 0.03) * 0.50 * exp(-dot(gp, gp) * 3.8);
+
+  float reg = smoothstep(0.30, 0.64, uv.x) * smoothstep(0.60, 0.94, uv.x + 0.32 * uv.y);
+  float rMain = band(flow, 0.295, 0.115);
+  float rCore = band(flow, 0.295, 0.036);
+  float rHi = band(flow, 0.295, 0.011);
+  float rTop = band(flow, 0.545, 0.050);
+  float rLow = band(flow, 0.060, 0.044);
+
+  col += amber * (rMain * 0.95 + rTop * 0.60 + rLow * 0.45) * reg;
+  col += gold * (rMain * 0.50 + rCore * 0.86 + rTop * 0.38) * reg;
+  col += cream * rHi * reg * 0.85;
+  col += vec3(0.55, 0.18, 0.04) * 0.16 * exp(-pow((flow - 0.30) / 0.26, 2.0)) * reg;
+
+  // Soft gold bokeh droplets.
+  for (int i = 0; i < 5; i++) {
     float fi = float(i);
-    float bx = 0.944 + fi * 0.043; float bw = 0.010 + fi * 0.003;
-    float bar = smoothstep(bw, bw * 0.62, abs(uv.x - bx));
-    float vert = smoothstep(0.03, 0.10, uv.y) * smoothstep(1.02, 0.92, uv.y);
-    float col = smoothstep(bw, bw * 0.3, abs(uv.x - bx + bw * 0.42));
-    vec3 steel = vec3(0.0025, 0.0022, 0.0026) + vec3(0.022, 0.018, 0.017) * (0.5 + 0.5 * sin(uv.y * 30.0 + fi));
-    steel += vec3(0.46, 0.27, 0.13) * col * (0.25 + 0.75 * smoothstep(0.1, 0.8, uv.y));
-    c = mix(c, steel, bar * vert * 0.92);
+    vec2 sp = vec2(0.56 + 0.36 * hash21(vec2(fi, 2.7)), 0.20 + 0.58 * hash21(vec2(fi, 8.1)));
+    vec2 dq = (uv - sp) * vec2(ASP, 1.0);
+    float r = 0.004 + 0.007 * hash21(vec2(fi, 0.9));
+    col += gold * 0.42 * exp(-dot(dq, dq) / (r * r * 2.2)) * smoothstep(0.42, 0.62, sp.x);
   }
-  // gold dust motes in the spotlight
-  for (int i = 0; i < 20; i++) {
-    float fi = float(i);
-    vec2 pos = vec2(0.40 + 0.56 * fract(sin(fi * 12.9898 + 2.1) * 43758.5453), 0.12 + 0.78 * fract(sin(fi * 78.233 + 4.7) * 43758.5453));
-    float r = 0.0008 + 0.0020 * fract(sin(fi * 3.17 + 0.3) * 913.7);
-    float d = length((uv - pos) * vec2(asp, 1.0));
-    float tw = 0.035 + 0.15 * fract(sin(fi * 9.1 + 5.3) * 771.3);
-    c += vec3(1.0, 0.66, 0.24) * exp(-d * d / (r * r * 1.8)) * tw;
-  }
-  return c;
+  return col;
 }
 
-vec3 shadeObject(int mat, vec3 p, vec3 n, vec3 rd, float detail) {
-  vec3 v = -rd;
-  vec3 key = normalize(vec3(-0.62, 1.55, 2.15));
-  vec3 warmL = normalize(vec3(0.95, 0.45, -0.75));
-  float ao = mix(1.0, calcAO(p, n), detail);
-  float sh = mix(1.0, softShadow(p + n * 0.005, key, 5.5), detail);
-  vec3 r = reflect(rd, n); vec3 er = env(r);
-  float ndv = max(dot(n, v), 0.0);
-  float fres = pow(1.0 - ndv, 5.0);
-  float Fdie = 0.04 + 0.96 * fres;
-  float ndk = max(dot(n, key), 0.0);
-  float ndw = max(dot(n, warmL), 0.0);
-  vec3 hvk = normalize(key + v); vec3 hvw = normalize(warmL + v);
-  float pin = pow(max(dot(n, hvk), 0.0), 320.0) * sh;
-  float mid = pow(max(dot(n, hvk), 0.0), 36.0) * sh;
-  float soft = pow(max(dot(n, hvk), 0.0), 16.0) * sh;
-
-  if (mat == 2) {
-    // liquid gold: conductor Fresnel tinted reflection, crisp molten highlights
-    vec3 F0 = vec3(1.0, 0.58, 0.085);
-    vec3 F = F0 + (1.0 - F0) * fres;
-    vec3 c = er * F * (0.88 + 0.12 * ao);
-    c += F0 * vec3(1.0, 0.90, 0.78) * ndk * sh * 0.045;
-    c += mix(F0, vec3(1.0, 0.97, 0.90), 0.5) * (pin * 14.0 + mid * 0.62 + soft * 0.045);
-    c += vec3(1.0, 0.46, 0.12) * pow(max(dot(n, hvw), 0.0), 80.0) * 1.7 * sh;
-    float rim = pow(1.0 - ndv, 2.6);
-    c += vec3(1.0, 0.62, 0.24) * rim * (0.25 + 0.75 * ndw) * 0.55;
-    c *= mix(0.34, 1.0, ao);
-    // deep crevices fall toward oxblood copper
-    c += vec3(0.16, 0.030, 0.010) * (1.0 - ao) * 0.35;
-    return c;
-  }
-  if (mat == 1) {
-    // piano-lacquer crimson sphere
-    vec3 base = mix(vec3(0.105, 0.0007, 0.005), vec3(0.36, 0.004, 0.013), smoothstep(0.05, 0.90, ndv));
-    float wrap = clamp(ndk * 0.80 + 0.20, 0.0, 1.0);
-    vec3 light = vec3(1.0, 0.92, 0.82) * wrap * 1.22;
-    light += vec3(0.10, 0.008, 0.010) * (n.y * 0.5 + 0.5) * 0.85;
-    light += vec3(0.50, 0.20, 0.06) * ndw * 0.24; // golden rim from behind-right
-    light += vec3(0.45, 0.24, 0.06) * pow(max(dot(n, normalize(vec3(0.0, -1.0, 0.7))), 0.0), 1.6) * 0.16; // gold bounce from below
-    vec3 c = base * light;
-    // deep clearcoat: sharp warm mirrors + crisp white pin light
-    c += er * (0.045 + 1.0 * Fdie) * vec3(1.0, 0.90, 0.85) * 1.20;
-    c += vec3(1.0, 0.95, 0.88) * (pin * 12.0 + mid * 0.24 + soft * 0.03);
-    c += vec3(1.0, 0.55, 0.22) * pow(1.0 - ndv, 3.0) * ndw * 0.85;
-    c *= mix(0.62, 1.0, ao);
-    return c;
-  }
-  if (mat == 5) {
-    // dark brushed steel plinth with a wet reflective top
-    float top = smoothstep(0.45, 0.92, n.y);
-    vec2 pc = p.xz - vec2(1.08, 0.04);
-    float rr = length(pc); float ang = atan(pc.y, pc.x);
-    float rings = 0.72 + 0.28 * sin(rr * 210.0 + 2.0 * sin(ang * 3.0));
-    float sideBrush = 0.72 + 0.28 * sin(ang * 160.0 + p.y * 160.0);
-    vec3 steel = vec3(0.20, 0.185, 0.18);
-    vec3 base = vec3(0.008, 0.007, 0.007) * mix(sideBrush, rings, top);
-    vec3 c = base * (0.45 + 1.0 * ndk * sh);
-    // brushed-steel anisotropic sheen: tight vertical bar on the cylinder flank
-    float angV = atan(n.z, n.x);
-    float aniso = pow(max(sin(angV * 1.0 + 0.35) * 0.5 + 0.5, 0.0), 34.0) * (1.0 - top);
-    c += vec3(0.62, 0.52, 0.42) * aniso * 0.34 * sh;
-    float aniso2 = pow(max(sin(angV * 1.0 - 1.15) * 0.5 + 0.5, 0.0), 22.0) * (1.0 - top);
-    c += vec3(0.85, 0.42, 0.16) * aniso2 * 0.12 * sh;
-    c += er * steel * (0.025 + 0.17 * Fdie) * mix(0.45, 0.95, top) * mix(0.65, 1.0, rings);
-    c += vec3(1.0, 0.92, 0.82) * (pin * 3.6 + mid * 0.11 + soft * 0.018) * mix(0.55, 1.05, top);
-    // fine turned grooves on the flank
-    float groove = 0.72 + 0.28 * sin(p.y * 230.0);
-    c *= mix(groove, 1.0, top);
-    // controlled gold spill from the ribbon above, pooling on the plinth top
-    c += vec3(0.46, 0.19, 0.040) * exp(-rr * rr * 4.2) * (0.30 + 0.70 * top) * (0.50 + 0.50 * rings) * 0.34;
-    c += vec3(1.0, 0.48, 0.16) * pow(1.0 - ndv, 2.8) * (0.20 + 0.80 * ndw) * 0.28;
-    return c * mix(0.30, 1.0, ao);
-  }
-  return vec3(0.0);
+vec3 renderAt(vec2 fc) {
+  vec2 uv = fc / res;
+  return finish(scene(uv), uv);
 }
-
-vec3 shadeFloor(vec3 p, vec3 rd) {
-  float ndv0 = max(-rd.y, 0.0);
-  float wet = smoothstep(0.32, 0.70, fbm3(p.xz * 1.6 + 3.0));
-  float e = 0.018; vec2 fq = p.xz * 2.2 + 1.0;
-  float h0 = fbm3(fq), hx = fbm3(fq + vec2(e, 0.0)), hz = fbm3(fq + vec2(0.0, e));
-  float bump = mix(0.018, 0.004, wet);
-  vec3 n = normalize(vec3(-(hx - h0) / e * bump, 1.0, -(hz - h0) / e * bump));
-  rd = -rd; vec3 r = reflect(-rd, n); r.y = abs(r.y) + 0.012; r = normalize(r);
-  float F = 0.04 + 0.96 * pow(1.0 - ndv0, 5.0);
-  vec3 refl = env(r) * (0.55 + 0.45 * wet);
-  vec3 roR = p + vec3(0.0, 0.012, 0.0);
-  vec2 sp = raySphere(roR, r, vec3(1.20, 0.62, 0.0), 1.50);
-  if (sp.y > 0.0) {
-    float rt = max(sp.x - 0.10, 0.02); float tmax = min(sp.y + 0.25, 9.5);
-    for (int i = 0; i < 38; i++) {
-      vec3 rp = roR + r * rt; vec2 h = map(rp);
-      if (h.x < 0.0018) { refl = shadeObject(int(h.y + 0.5), rp, calcNormal(rp), -r, 0.0); break; }
-      rt += max(h.x * 0.90, 0.012); if (rt > tmax) break;
-    }
-  }
-  refl = mix(refl, env(r) * 0.45, 0.08);
-  float stone = fbm3(p.xz * 5.0 + 2.0);
-  vec3 base = mix(vec3(0.0030, 0.0008, 0.0010), vec3(0.0120, 0.0022, 0.0026), stone);
-  vec2 gp = p.xz - vec2(1.08, 0.25);
-  base += vec3(0.045, 0.016, 0.006) * exp(-dot(gp, gp) * 2.4) * 0.65;
-  float shf = softShadow(p + vec3(0.0, 0.012, 0.0), normalize(vec3(-0.62, 1.55, 2.15)), 4.0);
-  float mw = mix(0.26, 0.46, wet) + F * mix(0.48, 0.64, wet);
-  return base * (0.55 + 0.45 * shf) + refl * mw * vec3(0.95, 0.84, 0.78) * mix(0.72, 1.0, shf);
-}
-
-vec3 tonemap(vec3 x) { x = x / (1.0 + x * 0.30); return pow(max(x * 1.10, 0.0), vec3(0.4545)); }
-
 void main() {
-  vec2 uv = gl_FragCoord.xy / res; float asp = res.x / res.y;
-  vec3 bg = backdrop(uv);
-  vec3 ro = vec3(-0.55, 1.38, 4.22);
-  vec3 ta = vec3(0.32, 0.69, 0.0);
-  vec3 ww = normalize(ta - ro); vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0))); vec3 vv = cross(uu, ww);
-  vec2 q = (gl_FragCoord.xy - 0.5 * res) / res.y;
-  vec3 rd = normalize(q.x * uu + q.y * vv + 1.42 * ww);
-  vec2 hit = vec2(-1.0, -1.0);
-  vec2 sp = raySphere(ro, rd, vec3(1.20, 0.62, 0.0), 1.50);
-  float tFloor = rd.y < -0.0001 ? (-0.42 - ro.y) / rd.y : 1e5;
-  bool tryObj = sp.y > 0.0 && sp.x < tFloor + 0.05;
-  if (tryObj) hit = march(ro, rd, min(tFloor + 0.05, 9.5));
-  if (hit.x < 0.0 && rd.y < -0.0001) hit = vec2(tFloor, 4.0);
-  vec3 col = bg;
-  if (hit.x > 0.0) {
-    vec3 p = ro + rd * hit.x; int mat = int(hit.y + 0.5);
-    if (mat == 4) { col = mix(shadeFloor(p, rd), bg, smoothstep(3.0, 9.5, hit.x)); }
-    else { col = mix(shadeObject(mat, p, calcNormal(p), rd, 1.0), bg, 1.0 - exp(-hit.x * 0.020)); }
-  }
-  col = tonemap(col);
-  vec2 vp = (uv - 0.5) * vec2(asp * 0.84, 1.0);
-  col *= mix(0.48, 1.0, smoothstep(1.08, 0.24, length(vp) * 1.12));
-  col *= 1.0 - 0.26 * smoothstep(0.44, 0.06, uv.x);
-  col *= mix(0.70, 1.0, smoothstep(0.0, 0.13, uv.y));
-  col += (hash21(gl_FragCoord.xy + 7.0) - 0.5) * 0.013;
-  gl_FragColor = vec4(clamp(max(col, 0.0), 0.0, 1.0), 1.0);
+  vec3 col = 0.5 * (renderAt(gl_FragCoord.xy + vec2(0.25, 0.25)) +
+                    renderAt(gl_FragCoord.xy + vec2(-0.25, -0.25)));
+  gl_FragColor = vec4(col, 1.0);
 }
-
 </script>
 <script>
 (() => {

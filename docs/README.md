@@ -20,7 +20,7 @@ Every guide in TailGunner, with one line on what it is for. New here? Start with
 | Guide | What it covers |
 | --- | --- |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Firmware safety, component map, hidden display, pacing and reliability |
-| [THEMES.md](THEMES.md) | All 16 studio themes, procedural art, Blue Hour · Twilight Wing and Liquid Chrome |
+| [THEMES.md](THEMES.md) | All 16 palettes, colour-field studios, Blue Hour · Twilight Wing, Liquid Chrome and wallpapers |
 | [ICONS.md](ICONS.md) | The 40-glyph TailGunner Line manoeuvre set and instruction parser |
 
 ## Project and brand
@@ -29,7 +29,7 @@ Every guide in TailGunner, with one line on what it is for. New here? Start with
 | --- | --- |
 | [POSITIONING.md](POSITIONING.md) | One-line pitch, audience, alternatives, voice and distinctive assets |
 | [PRESS-KIT.md](PRESS-KIT.md) | Boilerplate, quick facts, known limits, story angles and linkable assets |
-| [BRAND.md](BRAND.md) | Name, Winged T Seal, palette and the Roadside Seal repository visuals |
+| [BRAND.md](BRAND.md) | Name, Winged T Seal, palette and the Broadside repository visuals |
 
 ## At the repository root
 

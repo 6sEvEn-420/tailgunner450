@@ -5,66 +5,84 @@
 <title>TailGunner — GitHub social preview</title>
 <link rel="stylesheet" href="brand.css">
 <style>
-  .card { height: 640px; }
-  .field-left { width: 720px; }
-  .field-right { left: 720px; }
-  .pin.one { left: 724px; }
-  .pin.two { left: 731px; }
+  .card { width: 1280px; height: 640px; }
 
-  .brand-row { left: 72px; top: 62px; }
-  .brand-row img { width: 84px; height: 84px; }
-  .brand-row .kicker { font-size: 18px; }
-  .brand-row .sub { font-size: 17px; }
-
-  .wordmark { left: 64px; top: 170px; font-size: 154px; }
-  .tagline { left: 72px; top: 322px; font-size: 52px; }
-  .blurb { left: 72px; top: 402px; width: 590px; font-size: 22.5px; line-height: 1.4; }
-  .spec { left: 72px; bottom: 106px; font-size: 14px; }
-  .url {
-    position: absolute; left: 72px; bottom: 72px;
-    color: var(--gold-bright);
-    font-size: 17.5px; font-weight: 600; letter-spacing: 0.015em;
+  .topline {
+    position: absolute; left: 64px; top: 54px; margin: 0;
+    display: flex; align-items: center; gap: 10px; white-space: nowrap;
+    font-size: 13px;
   }
-  .foot { left: 72px; bottom: 38px; font-size: 14px; }
 
-  .g-blue { left: 742px; top: 80px; width: 320px; height: 320px; }
-  .g-chrome { left: 1084px; top: 400px; width: 180px; height: 180px; }
+  .wordmark { position: absolute; left: 57px; top: 102px; margin: 0; font-size: 110px; white-space: nowrap; }
 
-  .gauge-label.blue { left: 742px; top: 414px; width: 320px; font-size: 17px; }
-  .gauge-label.chrome { left: 1084px; top: 592px; width: 180px; font-size: 13.5px; }
+  .tagline {
+    position: absolute; left: 64px; top: 226px; margin: 0;
+    font-weight: 700; font-size: 40px; line-height: 1.08;
+    letter-spacing: -0.028em; color: var(--red); white-space: nowrap;
+  }
+
+  .blurb {
+    position: absolute; left: 64px; top: 298px; width: 548px; margin: 0;
+    font-weight: 500; font-size: 21.5px; line-height: 1.42;
+    color: var(--ink-soft);
+  }
+
+  .facts {
+    position: absolute; left: 64px; top: 404px; margin: 0;
+    display: flex; align-items: center; gap: 11px; white-space: nowrap;
+    font-weight: 700; font-size: 13px; letter-spacing: 0.13em; text-transform: uppercase;
+  }
+  .facts .slash { color: var(--red); }
+
+  .caption {
+    position: absolute; left: 706px; top: 92px; margin: 0;
+    font-weight: 700; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--ink-soft); white-space: nowrap;
+  }
+
+  .red-block { position: absolute; left: 690px; top: 136px; width: 616px; height: 342px; background: var(--red); }
+  .shot { position: absolute; left: 706px; top: 120px; width: 600px; height: 342px; }
+
+  .band { position: absolute; left: 0; bottom: 0; width: 1280px; height: 80px; background: var(--ink); color: var(--paper); }
+  .band .url {
+    position: absolute; left: 64px; top: 0; height: 80px; display: flex; align-items: center; gap: 12px;
+    font-weight: 600; font-size: 18px; letter-spacing: 0.01em;
+  }
+  .band .meta {
+    position: absolute; right: 64px; top: 0; height: 80px; display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 11.5px; letter-spacing: 0.15em; text-transform: uppercase;
+    color: rgba(242, 239, 230, 0.82);
+  }
+  .band .meta .slash { color: var(--red); }
+  .band .sq { width: 10px; height: 10px; }
 </style>
 </head>
 <body>
 <div class="card">
-  <div class="field-left"></div>
-  <div class="field-right"></div>
-  <span class="pin one"></span>
-  <span class="pin two"></span>
+  <p class="topline">
+    <span class="kicker">Unofficial Android companion</span>
+    <span class="sep">/</span>
+    <span class="kicker mute">Royal Enfield Guerrilla 450</span>
+  </p>
 
-  <div class="brand-row">
-    <img src="../icon/tailgunner-icon-512.png" alt="">
-    <div>
-      <div class="kicker">Tripper Dash companion</div>
-      <div class="sub">Royal Enfield Guerrilla 450 &nbsp;·&nbsp; Android</div>
-    </div>
-  </div>
-
-  <h1 class="wordmark">Tail<span class="g">Gunner</span></h1>
+  <h1 class="display wordmark">TailGunner</h1>
   <p class="tagline">The dash that has your back.</p>
-  <p class="blurb">Maps, media and calls on the round glass, finished in sixteen original studio themes.</p>
-  <div class="spec">Android 14+ &nbsp;·&nbsp; Open source (MIT) &nbsp;·&nbsp; Unofficial</div>
-  <div class="url">github.com/6sEvEn-420/tailgunner450</div>
-  <div class="foot">Personal open-source project. Not affiliated with, endorsed by, or supported by Royal Enfield.</div>
+  <p class="blurb">Google Maps with the phone screen off. Album art on the round glass. Sixteen studio themes.</p>
 
-  <div class="gauge g-blue" aria-label="Blue Hour dash">
-    <div class="bezel"><div class="glass"><img src="../../assets/screenshots/dash-blue-hour.png" alt=""></div></div>
-  </div>
-  <div class="gauge-label blue"><strong>Blue Hour</strong><span>Twilight Wing · dash 526 × 300</span></div>
+  <p class="facts">
+    <span>Screen-off navigation</span><span class="slash">/</span>
+    <span>Album art mode</span><span class="slash">/</span>
+    <span>Open source</span>
+  </p>
 
-  <div class="gauge g-chrome" aria-label="Liquid Chrome dash">
-    <div class="bezel"><div class="glass"><img src="../../assets/screenshots/dash-liquid-chrome.png" alt=""></div></div>
+  <p class="caption">Blue Hour · Twilight Wing — real 526 × 300 dash frame</p>
+  <span class="red-block"></span>
+  <img class="shot" src="../../assets/screenshots/dash-blue-hour.png" alt="TailGunner dash frame, Blue Hour Twilight Wing">
+
+  <div class="band">
+    <div class="url"><span class="sq"></span>github.com/6sEvEn-420/tailgunner450</div>
+    <div class="meta">Unofficial <span class="slash">/</span> MIT <span class="slash">/</span> Not affiliated with Royal Enfield</div>
   </div>
-  <div class="gauge-label chrome"><strong>Liquid Chrome</strong><span>Live studio</span></div>
 </div>
 </body>
 </html>

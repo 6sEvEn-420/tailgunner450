@@ -75,7 +75,8 @@
 | **Maps with the screen off** | Once the dash is live, **Ride Lock** turns the phone panel off while the foreground service keeps streaming Google Maps to the round glass; the phone can also sleep normally. Verified on the test phone; the moving-ride check is on the [bike list](docs/VERIFICATION.md#still-needs-the-motorcycle). |
 | **No Royal Enfield app needed** | TailGunner drives Google Maps itself on a hidden display, so the Royal Enfield app can stay closed. Royal Enfield's own FAQ says the RE app is still required to project turn-by-turn or full-map navigation. The sourced, dated notes are in [docs/COMPARISON.md](docs/COMPARISON.md). |
 | **Album art mode** | When music or a podcast is playing and you are not navigating, the dash home becomes the sleeve: full-bleed cover art, a blurred cover wash, fitted title · artist and a thin accent progress line. Toggle it under **Media → On the dash** (on by default); navigation, calls and toasts always take priority. |
-| **A theme studio, not a colour toggle** | Sixteen palettes built from the Guerrilla 450 colours and Royal Enfield heritage, with bespoke procedural studio art — including **Blue Hour · Twilight Wing** and the live raymarched **Liquid Chrome**. Artwork is placeholder art and may change. |
+| **A theme studio, not a colour toggle** | Sixteen palettes built from the Guerrilla 450 colours and Royal Enfield heritage. All eleven colour themes carry procedural art — nine code-drawn colour fields, Blue Hour’s Twilight Wing and Liquid Chrome’s live raymarched studio — plus five Heritage skies. Artwork is placeholder art and may change. |
+| **Your own wallpaper** | Pick any photo as the dash background. It is downscaled to about 1.5× dash size, kept in private app storage and cropped automatically to the round glass; horizontal focus, vertical focus and 1.0–2.2× zoom sliders fit it. In Full mode it replaces the theme background under the same legibility scrims. |
 | **Open source, built in the open** | MIT code and original docs. Anyone can contribute via issues and pull requests; write access is owner-approved only. More features are coming — see the [roadmap](ROADMAP.md). |
 
 <p align="center">
@@ -125,7 +126,8 @@ A few things it does not do:
 | Album art mode | With media playing and no navigation, the dash home becomes a full-bleed sleeve: square cover art over a blurred cover wash, frosted **Title · Artist** capsule, accent progress line and a pause badge. Missing art falls back to a theme accent wash and equaliser tile. Toggle under **Media → On the dash → Album art on the dash** (default on). Navigation, calls and toasts take priority. |
 | Live 3D guidance | Stays in Maps' tilted heading-up view; if Maps slips into 2D north-up, TailGunner taps its compass button back. **Traffic** and **Raised buildings** are switched on once per Maps process. |
 | Turn-by-turn for a circle | Maps notifications become a top-centre turn pill and a bottom ETA chip shaped to stay inside the visor. The icons are **TailGunner Line**, an original 40-glyph set drawn on Canvas for left-hand traffic, including numbered roundabouts 1–19. |
-| 16 studio themes | Eleven palettes drawn from Guerrilla 450 colours and five Heritage editions, each with its own motif, lights, horizon, texture, rings and display face. Ten have bespoke procedural studio art, including **Blue Hour · Twilight Wing** (live AGSL FX) and **Liquid Chrome** (a live raymarched liquid-metal studio). Full, City and Minimal modes set how much art the glass carries. Theme art is placeholder art. |
+| 16 studio themes | Eleven palettes drawn from Guerrilla 450 colours and five Heritage editions, each with its own motif, lights, horizon, texture, rings and display face. All eleven colour themes carry procedural art: nine code-drawn colour-field studios, **Blue Hour · Twilight Wing** (live AGSL FX) and **Liquid Chrome** (live raymarched liquid metal). Full, City and Minimal modes set how much art the glass carries. Theme art is placeholder art. |
+| Custom wallpapers | Choose any photo on **Setup → Wallpaper**; it is downscaled to about 1.5× dash size and kept in private app storage. Horizontal focus, vertical focus and 1.0–2.2× zoom controls fit it to the round glass. In Full mode it overrides the background under the same scrims; City and Minimal keep their drawn sky. |
 | Media and calls | Now-playing title, album, artist and cover art from any MediaSession app; a selectable quick-launch app on stick-down; an incoming-call pill answered with stick up and ended with stick down. The stick also switches the dash's own media screen between Media and Volume control. |
 | Ride controls | Stick left/right zooms the map with a real two-finger pinch on the hidden display. The thermal ladder steps frame rate and bitrate down as the battery warms, and the dash light/dark theme can follow the phone's night mode. |
 | Outside temperature | The dash heartbeat carries phone-local Open-Meteo weather, refreshed every 15 minutes or 25 km, with the last cached reading or a clearly labelled 28 °C fallback when offline. |
@@ -206,7 +208,8 @@ First-run steps (Shizuku, permissions, simulator) are in [`docs/SETUP.md`](docs/
 
 ## Themes and manoeuvre icons
 
-- **[Themes](docs/THEMES.md)** — all 16 palettes, the procedural studio art, Blue Hour · Twilight
+- **[Themes](docs/THEMES.md)** — all 16 palettes, the nine colour-field studios, Blue Hour · Twilight
+  Wing, Liquid Chrome, custom wallpapers and dash display modes.
   Wing, Liquid Chrome and dash display modes.
 - **[TailGunner Line](docs/ICONS.md)** — the 40-glyph manoeuvre set, roundabout exits 1–19, the
   instruction parser and the debug gallery.

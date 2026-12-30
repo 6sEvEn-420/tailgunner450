@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Redline Heat — studio scene</title>
+<title>Redline Heat — light field</title>
 <style>
   html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; }
@@ -13,11 +13,12 @@
 <canvas id="c"></canvas>
 <div id="err"></div>
 <script id="frag" type="x-shader/x-fragment">
+
 precision highp float;
 uniform vec2 res;
 uniform float t;
 
-mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+const float ASP = 1.753;
 
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -37,526 +38,98 @@ float vnoise(vec2 p) {
 
 float fbm(vec2 p) {
   float s = 0.0, a = 0.5;
-  for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; }
+  for (int i = 0; i < 5; i++) {
+    s += a * vnoise(p);
+    p = mat2(1.6, 1.2, -1.2, 1.6) * p + vec2(3.1, 7.7);
+    a *= 0.5;
+  }
   return s;
 }
 
-float sdRoundBox(vec3 p, vec3 b, float r) {
-  vec3 q = abs(p) - b;
-  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
-}
-
-float sdCylinder(vec3 p, float r, float h, float round) {
-  vec2 d = vec2(length(p.xz) - r, abs(p.y) - h);
-  return min(max(d.x, d.y), 0.0) + length(max(d, 0.0)) - round;
-}
-
-// ---------------------------------------------------------------- aero wing frame
-vec3 wingU() { return normalize(vec3(0.90, 0.38, -0.08)); }
-vec3 wingC() {
-  vec3 U = wingU();
-  vec3 W0 = normalize(cross(U, vec3(0.0, 1.0, 0.0)));
-  vec3 N0 = cross(W0, U);
-  return cos(0.60) * W0 - sin(0.60) * N0;
-}
-vec3 wingN() {
-  vec3 U = wingU();
-  vec3 W0 = normalize(cross(U, vec3(0.0, 1.0, 0.0)));
-  vec3 N0 = cross(W0, U);
-  return cos(0.60) * N0 + sin(0.60) * W0;
-}
-vec3 toWing(vec3 p) {
-  vec3 rel = p - vec3(0.96, 0.94, 0.03);
-  return vec3(dot(rel, wingU()), dot(rel, wingN()), dot(rel, wingC()));
-}
-float sweepM(float x) { return 0.095 * x + 0.13 * x * x; }
-float chordM(float x) {
-  float a = abs(clamp(x / 0.86, -1.0, 1.0));
-  return 0.242 * (1.0 - 0.58 * smoothstep(0.18, 1.0, a));
-}
-float twistM(float x) { return 0.032 * x; }
-
-vec3 toFlap(vec3 p) {
-  vec3 q = toWing(p) - vec3(0.04, 0.222, -0.105);
-  q.yz = rot(-0.10) * q.yz;
-  q.z -= 0.085 * q.x + 0.10 * q.x * q.x;
-  return q;
-}
-float chordF(float x) {
-  float a = abs(clamp(x / 0.64, -1.0, 1.0));
-  return 0.135 * (1.0 - 0.62 * smoothstep(0.16, 1.0, a));
-}
-
-vec3 toPylon(vec3 p) {
-  vec3 q = p - vec3(0.84, 0.50, -0.065);
-  float s = clamp((q.y + 0.42) / 0.84, 0.0, 1.0);
-  q.x -= 0.205 * s * s * (3.0 - 2.0 * s);
-  return q;
-}
-
-// ---------------------------------------------------------------- carbon weave
-float carbonWeave(vec2 cell) {
-  vec2 id = floor(cell);
-  vec2 f = fract(cell) - 0.5;
-  float s = mod(id.x + id.y, 4.0);
-  float horiz = step(s, 1.5);
-  float across = mix(f.x, f.y, horiz);
-  float along = mix(f.y, f.x, horiz);
-  float prof = pow(sqrt(max(0.0, 1.0 - 4.0 * across * across)), 0.80);
-  return prof * (0.86 + 0.14 * cos(along * 6.2832));
-}
-
-vec3 carbonNormal(vec3 n, vec2 cell, float k) {
-  float e = 0.045;
-  float h0 = carbonWeave(cell);
-  float hx = (carbonWeave(cell + vec2(e, 0.0)) - h0) / e;
-  float hz = (carbonWeave(cell + vec2(0.0, e)) - h0) / e;
-  return normalize(n - k * (wingU() * hx + wingC() * hz));
-}
-
-// ---------------------------------------------------------------- scene SDF
-vec2 map(vec3 p) {
-  vec2 outD = vec2(1e5, 0.0);
-
-  // polished track-bay floor
-  outD = vec2(p.y + 0.34, 4.0);
-
-  // tiered machined graphite plinth
-  float dBase = sdCylinder(p - vec3(0.95, -0.15, 0.08), 0.57, 0.19, 0.018);
-  if (dBase < outD.x) outD = vec2(dBase, 5.0);
-  float dTop = sdCylinder(p - vec3(0.95, 0.048, 0.08), 0.47, 0.036, 0.012);
-  if (dTop < outD.x) outD = vec2(dTop, 5.0);
-
-  // swan-neck carbon pylon
-  float dPyl = sdRoundBox(toPylon(p), vec3(0.070, 0.40, 0.044), 0.044);
-  if (dPyl < outD.x) outD = vec2(dPyl, 6.0);
-
-  // red carbon main aero blade (tapered, cambered, with upswept tips)
-  vec3 q = toWing(p);
-  vec3 qm = q;
-  qm.z -= sweepM(q.x);
-  qm.yz = rot(twistM(q.x)) * qm.yz;
-  float ch = chordM(q.x);
-  float tp = mix(0.62, 1.0, 1.0 - smoothstep(0.18, 1.0, abs(clamp(q.x / 0.86, -1.0, 1.0))));
-  float camb = 0.050 * (ch / 0.242) * (1.0 - (qm.z / ch) * (qm.z / ch)) + 0.060 * (q.x / 0.86) * (q.x / 0.86);
-  vec3 qme = vec3(qm.x, (qm.y - camb) / tp, qm.z);
-  float dMain = sdRoundBox(qme, vec3(0.86 - 0.038, 0.004, ch - 0.034), 0.036) * tp;
-  if (dMain < outD.x) outD = vec2(dMain, 1.0);
-
-  // machined mounting collar under the blade
-  vec3 qh = q - vec3(0.095, -0.048, -0.030);
-  float dHub = max(length(qh.xz) - 0.105, abs(qh.y) - 0.026) - 0.009;
-  if (dHub < outD.x) outD = vec2(dHub, 7.0);
-
-  // swept graphite endplate fin with a machined lightening hole
-  vec3 qe = q - vec3(0.845, 0.075, sweepM(0.845));
-  qe.yz = rot(-0.28) * qe.yz;
-  float dEnd = sdRoundBox(qe, vec3(0.016, 0.185, chordM(0.845) + 0.050), 0.030);
-  float dHole = length(qe.yz - vec2(0.035, 0.0)) - 0.040;
-  dEnd = max(dEnd, -dHole);
-  if (dEnd < outD.x) outD = vec2(dEnd, 2.0);
-
-  // graphite upper flap (tapered lens blade)
-  vec3 qf = toFlap(p);
-  float cf = chordF(qf.x);
-  float tpf = mix(0.64, 1.0, 1.0 - smoothstep(0.16, 1.0, abs(clamp(qf.x / 0.64, -1.0, 1.0))));
-  float camf = 0.030 * (cf / 0.135) * (1.0 - (qf.z / cf) * (qf.z / cf)) + 0.048 * (qf.x / 0.64) * (qf.x / 0.64);
-  vec3 qfe = vec3(qf.x, (qf.y - camf) / tpf, qf.z);
-  float dFlap = sdRoundBox(qfe, vec3(0.64 - 0.028, 0.001, cf - 0.025), 0.027) * tpf;
-  if (dFlap < outD.x) outD = vec2(dFlap, 3.0);
-
-  return outD;
-}
-
-float mapD(vec3 p) { return map(p).x; }
-
-vec3 calcNormal(vec3 p) {
-  vec2 e = vec2(1.0, -1.0) * 0.0015;
-  return normalize(
-    e.xyy * mapD(p + e.xyy) + e.yyx * mapD(p + e.yyx) +
-    e.yxy * mapD(p + e.yxy) + e.xxx * mapD(p + e.xxx)
-  );
-}
-
-vec2 march(vec3 ro, vec3 rd) {
-  float tf = -1.0;
-  if (rd.y < -0.0001) tf = (-0.34 - ro.y) / rd.y;
-  float tmax = 16.0;
-  if (tf > 0.0 && tf < tmax) tmax = tf;
-  float tt = 0.0;
-  for (int i = 0; i < 110; i++) {
-    vec3 p = ro + rd * tt;
-    vec2 h = map(p);
-    if (h.x < 0.0012) return vec2(tt, h.y);
-    tt += h.x * 0.78;
-    if (tt > tmax) break;
+float fbm3(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 3; i++) {
+    s += a * vnoise(p);
+    p = mat2(1.6, 1.2, -1.2, 1.6) * p + vec2(3.1, 7.7);
+    a *= 0.5;
   }
-  if (tf > 0.0) return vec2(tf, 4.0);
-  return vec2(-1.0, -1.0);
+  return s;
 }
 
-float softShadow(vec3 ro, vec3 rd, float maxt) {
-  float res = 1.0, tt = 0.025;
-  for (int i = 0; i < 28; i++) {
-    float h = mapD(ro + rd * tt);
-    res = min(res, 8.0 * h / tt);
-    tt += clamp(h, 0.018, 0.26);
-    if (res < 0.004 || tt > maxt) break;
-  }
-  return clamp(res, 0.0, 1.0);
+float band(float x, float c, float w) {
+  float d = (x - c) / w;
+  return exp(-d * d);
 }
 
-float calcAO(vec3 p, vec3 n) {
-  float occ = 0.0, sca = 1.0;
-  for (int i = 0; i < 5; i++) {
-    float h = 0.016 + 0.075 * float(i);
-    float d = mapD(p + n * h);
-    occ += (h - d) * sca;
-    sca *= 0.78;
-  }
-  return clamp(1.0 - 1.65 * occ, 0.0, 1.0);
+float seg(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
+  return length(pa - ba * h);
 }
 
-// ---------------------------------------------------------------- studio environment
-vec3 env(vec3 d) {
-  d = normalize(d);
-  vec3 c = mix(vec3(0.002, 0.003, 0.005), vec3(0.022, 0.026, 0.034), smoothstep(-0.25, 0.75, d.y));
-
-  // broad overhead cool softbox
-  float box = smoothstep(0.24, 0.04, abs(d.x + 0.24 + 0.10 * d.z)) * smoothstep(0.35, 0.55, d.y);
-  c += vec3(0.72, 0.82, 0.96) * box * 1.65;
-
-  // crisp cool-white strip lights (narrow, parallel tubes for clean streaks)
-  float st1 = smoothstep(0.015, 0.0, abs(d.x + 0.385 + 0.13 * d.z)) * smoothstep(0.32, 0.44, d.y);
-  c += vec3(0.92, 0.96, 1.0) * st1 * 10.5;
-  float st1b = smoothstep(0.007, 0.0, abs(d.x + 0.335 + 0.13 * d.z)) * smoothstep(0.34, 0.46, d.y);
-  c += vec3(0.90, 0.95, 1.0) * st1b * 7.0;
-  float st2 = smoothstep(0.010, 0.0, abs(d.x + 0.06 + 0.30 * d.z)) * smoothstep(0.32, 0.50, d.y);
-  c += vec3(0.80, 0.90, 1.0) * st2 * 7.5;
-
-  // red rim panels on the right / rear
-  float rp1 = smoothstep(0.080, 0.0, abs(d.x - 0.56 - 0.10 * d.z)) * smoothstep(0.02, 0.22, d.y) * smoothstep(0.95, 0.55, d.y);
-  c += vec3(1.0, 0.045, 0.030) * rp1 * 5.0;
-  float rp2 = smoothstep(-0.10, 0.20, d.x) * smoothstep(0.55, 0.05, d.y) * smoothstep(-0.8, -0.2, d.z);
-  c += vec3(0.65, 0.02, 0.015) * rp2 * 1.1;
-
-  // low front cool fill
-  float bf = smoothstep(0.07, 0.0, abs(d.y + 0.05)) * smoothstep(-0.2, 0.5, d.x) * smoothstep(0.2, 0.8, d.z);
-  c += vec3(0.10, 0.14, 0.22) * bf * 0.8;
-
-  // long cool bay strip along the rear wall (gives machined tops a silver sheen)
-  float backcool = smoothstep(0.065, 0.015, abs(d.y - 0.22 + 0.08 * d.x)) * smoothstep(0.05, 0.25, d.x) * smoothstep(0.55, 0.25, -d.z);
-  c += vec3(0.55, 0.68, 0.88) * backcool * 2.1;
-  return c;
+float segA(vec2 uv, vec2 a, vec2 b) {
+  return seg(uv * vec2(ASP, 1.0), a * vec2(ASP, 1.0), b * vec2(ASP, 1.0));
 }
 
-// smooth studio environment for lacquered paint (crisp streaks come from analytic strips)
-vec3 envPaint(vec3 d) {
-  d = normalize(d);
-  vec3 c = mix(vec3(0.002, 0.003, 0.005), vec3(0.020, 0.024, 0.030), smoothstep(-0.25, 0.75, d.y));
-  float box = smoothstep(0.30, 0.05, abs(d.x + 0.24 + 0.10 * d.z)) * smoothstep(0.35, 0.55, d.y);
-  c += vec3(0.60, 0.72, 0.90) * box * 2.2;
-  float panel = smoothstep(0.10, 0.0, abs(d.x - 0.56 - 0.10 * d.z)) * smoothstep(0.02, 0.22, d.y) * smoothstep(0.95, 0.55, d.y);
-  c += vec3(1.0, 0.045, 0.030) * panel * 6.0;
-  c += vec3(0.65, 0.02, 0.015) * smoothstep(-0.1, 0.2, d.x) * smoothstep(0.55, 0.05, d.y) * smoothstep(-0.8, -0.2, d.z) * 1.4;
-  return c;
+// Shared finish: gentle vignette, quiet-left shield for the UI copy, and fine grain/dither.
+vec3 finish(vec3 c, vec2 uv) {
+  vec2 q = (uv - 0.5) * vec2(ASP, 1.0);
+  c *= mix(0.66, 1.0, smoothstep(1.02, 0.28, length(q) * 1.10));
+  c *= mix(0.74, 1.0, smoothstep(0.0, 0.44, uv.x));
+  // Keep the top-centre clock / date / hint zone calm.
+  vec2 tp = (uv - vec2(0.50, 0.215)) * vec2(1.05, 2.15);
+  c *= 1.0 - 0.62 * exp(-dot(tp, tp) * 5.2);
+  c += (hash21(gl_FragCoord.xy * 0.73) - 0.5) * 0.011;
+  return clamp(c, 0.0, 1.0);
 }
 
-// ---------------------------------------------------------------- backdrop
-vec3 backdrop(vec2 uv) {
-  float asp = res.x / res.y;
-  vec2 P = vec2(uv.x * asp, uv.y);
+vec3 scene(vec2 uv) {
+  vec2 q = uv * vec2(ASP, 1.0);
+  float n = fbm(q * 2.6 + vec2(0.4, 1.7));
 
-  vec3 c = mix(vec3(0.0012, 0.0016, 0.0024), vec3(0.0048, 0.0058, 0.0080), smoothstep(0.0, 0.95, uv.y));
-  float right = smoothstep(0.34, 0.95, uv.x);
-  c += vec3(0.0060, 0.0050, 0.0055) * right * smoothstep(0.20, 0.9, uv.y);
+  vec3 black = vec3(0.020, 0.020, 0.024);
+  vec3 graphite = vec3(0.085, 0.087, 0.098);
+  vec3 carbon = vec3(0.150, 0.150, 0.165);
+  vec3 red = vec3(0.820, 0.070, 0.080);
+  vec3 hot = vec3(1.000, 0.270, 0.130);
+  vec3 white = vec3(1.000, 0.840, 0.700);
 
-  // cool, out-of-focus bay light columns
-  float colG = exp(-pow((uv.x - 0.566) / 0.024, 2.0)) * smoothstep(0.02, 0.30, uv.y) * smoothstep(1.02, 0.55, uv.y);
-  c += vec3(0.032, 0.046, 0.070) * colG;
-  float colC = exp(-pow((uv.x - 0.566) / 0.0045, 2.0)) * smoothstep(0.05, 0.25, uv.y) * smoothstep(1.0, 0.72, uv.y);
-  c += vec3(0.085, 0.11, 0.15) * colC;
-  float colG2 = exp(-pow((uv.x - 0.952) / 0.016, 2.0)) * smoothstep(0.02, 0.25, uv.y) * smoothstep(1.02, 0.62, uv.y);
-  c += vec3(0.018, 0.024, 0.036) * colG2;
+  vec3 col = mix(black, graphite, smoothstep(0.20, 0.92, uv.x));
 
-  // faint graphite bay seams
-  float seam1 = smoothstep(0.0014, 0.0, abs(uv.x - 0.742)) * smoothstep(0.20, 0.40, uv.y);
-  float seam2 = smoothstep(0.0014, 0.0, abs(uv.x - 0.886)) * smoothstep(0.20, 0.40, uv.y);
-  c += vec3(0.013, 0.016, 0.022) * (seam1 + seam2) * 0.60;
+  // Subtle carbon weave.
+  float weave = 0.5 + 0.5 * sin((uv.x * 0.86 + uv.y) * 950.0 + n * 4.0);
+  col += carbon * weave * 0.045 * smoothstep(0.30, 0.9, uv.x);
 
-  // controlled race-red halo directly behind the sculpture
-  vec2 gp = (uv - vec2(0.70, 0.58)) * vec2(asp, 1.0);
-  c += vec3(0.052, 0.0052, 0.0036) * exp(-dot(gp, gp) * 3.4);
-  c += vec3(0.065, 0.0068, 0.0040) * exp(-dot(gp, gp) * 16.0);
+  // Redline light sweep with parallel speed streaks.
+  float s = uv.y + uv.x * 0.44;
+  float wav = (n - 0.5) * 0.04;
+  float mask = smoothstep(0.26, 0.55, uv.x) * (1.0 - smoothstep(0.80, 0.98, uv.x)) * smoothstep(0.05, 0.25, uv.y);
+  mask *= smoothstep(0.64, 0.98, uv.x + 0.34 * uv.y);
 
-  // crisp diagonal red light streak
-  float lx = uv.x - 0.33;
-  float ly = 0.38 + 0.567 * lx;
-  float ld = P.y - ly;
-  float envX = smoothstep(0.22, 0.42, uv.x) * smoothstep(1.05, 0.90, uv.x);
-  float lcore = exp(-ld * ld / 1.9e-6);
-  float lglow = exp(-ld * ld / (0.012 * 0.012));
-  float lwide = exp(-ld * ld / (0.050 * 0.050));
-  c += vec3(1.00, 0.070, 0.036) * lcore * envX * 1.45;
-  c += vec3(0.85, 0.030, 0.015) * lglow * envX * 0.26;
-  c += vec3(0.16, 0.010, 0.006) * lwide * envX * 0.20;
-  float ld2 = ld + 0.016;
-  c += vec3(0.55, 0.028, 0.018) * exp(-ld2 * ld2 / (0.003 * 0.003)) * envX * 0.12;
+  col += red * band(s + wav, 0.765, 0.145) * 0.46 * mask;
+  vec2 gp = (uv - vec2(0.75, 0.52)) * vec2(ASP, 1.0);
+  col += red * 0.20 * exp(-dot(gp, gp) * 4.2) * mask;
+  col += red * band(s + wav, 0.765, 0.038) * 0.95 * mask;
+  col += hot * band(s + wav, 0.765, 0.013) * 1.05 * mask;
+  col += white * band(s + wav, 0.765, 0.0045) * 1.0 * mask;
+  col += hot * band(s + wav, 0.690, 0.006) * 0.36 * mask;
+  col += red * band(s + wav, 0.835, 0.008) * 0.46 * mask;
+  col += red * band(s + wav, 0.630, 0.004) * 0.26 * mask;
 
-  // faint heat-haze wisps (kept low so the bay stays black)
-  float hazeMask = exp(-pow((uv.x - 0.76) / 0.17, 2.0)) * exp(-pow((uv.y - 0.52) / 0.20, 2.0));
-  float haze = fbm(vec2(uv.x * 2.4 - 0.7, uv.y * 7.5 + 0.6 * sin(uv.x * 5.0)));
-  c += vec3(0.024, 0.0085, 0.0045) * haze * hazeMask * 0.85;
-  float wisp = smoothstep(0.60, 0.86, fbm(vec2(uv.x * 5.0 + 1.0, uv.y * 23.0 + 0.8 * sin(uv.x * 9.0))));
-  c += vec3(0.030, 0.013, 0.008) * wisp * hazeMask * 0.40;
-  return c;
+  // Graphite sheen.
+  float sheen = band(uv.y - 0.22 + uv.x * 0.30, 0.0, 0.14);
+  col += vec3(0.30, 0.32, 0.38) * sheen * 0.07 * smoothstep(0.3, 0.8, uv.x);
+  return col;
 }
 
-// ---------------------------------------------------------------- materials
-vec3 shadeScene(int mat, vec3 p, vec3 n, vec3 rd) {
-  vec3 v = -rd;
-  vec3 key = normalize(vec3(-1.7, 2.9, 2.3));
-  vec3 rimL = normalize(vec3(2.7, 0.9, -1.9));
-  vec3 fill = normalize(vec3(-0.8, 0.5, 2.4));
-  float ao = calcAO(p, n);
-  float sh = softShadow(p + n * 0.004, key, 5.5);
-  float ndv = max(dot(n, v), 0.0);
-  float fres = pow(1.0 - ndv, 4.0);
-  float rimF = pow(1.0 - ndv, 2.3);
-  vec3 r = reflect(rd, n);
-  vec3 er = env(r);
-  float wrap = clamp(dot(n, key) * 0.80 + 0.20, 0.0, 1.0);
-  float ndr = dot(n, rimL);
-  vec3 cool = vec3(0.80, 0.89, 1.0);
-  vec3 redL = vec3(1.0, 0.050, 0.032);
-
-  if (mat == 1) {
-    // race-red lacquered carbon blade with heat-blued titanium leading edge
-    vec3 q = toWing(p);
-    vec3 qm = q;
-    qm.z -= sweepM(q.x);
-    qm.yz = rot(twistM(q.x)) * qm.yz;
-    float ch = chordM(q.x);
-    vec2 cell = vec2(qm.x, qm.z) * 44.0;
-    float h = carbonWeave(cell);
-    vec3 nw = carbonNormal(n, cell, 0.056);
-    float hv = max(dot(n, normalize(key + v)), 0.0);
-    float hr = max(dot(n, normalize(rimL + v)), 0.0);
-
-    float wv = smoothstep(0.06, 0.90, h);
-    vec3 baseR = mix(vec3(0.20, 0.0022, 0.0045), vec3(0.64, 0.0055, 0.0085), 0.06 + 0.94 * wv);
-    vec3 cR = baseR * (cool * wrap * sh * 1.42 + vec3(0.020, 0.024, 0.036) * (n.y * 0.5 + 0.5) + vec3(0.03, 0.04, 0.07) * max(dot(nw, fill), 0.0) * 0.6);
-    cR += baseR * redL * max(ndr, 0.0) * (0.65 + 0.8 * sh);
-    cR += redL * rimF * (0.28 + 0.72 * max(ndr, 0.0)) * 0.90;
-    // crisp, smooth strip highlights (analytic Blinn tubes, no contour kinks)
-    float sA = pow(max(dot(n, normalize(normalize(vec3(-1.8, 3.2, 1.8)) + v)), 0.0), 260.0);
-    float sB = pow(max(dot(n, normalize(normalize(vec3(-0.2, 3.4, 2.2)) + v)), 0.0), 130.0);
-    float spC = sA * 3.0 + sB * 0.44 + pow(hv, 24.0) * 0.10 + pow(hv, 34.0) * 0.20 * wv;
-    cR += cool * spC * sh * (0.84 + 0.16 * wv);
-    cR += redL * pow(hr, 50.0) * 0.60;
-    vec3 refl = envPaint(reflect(rd, n));
-    cR += refl * (0.040 + 0.26 * fres) * (0.86 + 0.14 * wv) * vec3(1.0, 0.27, 0.25);
-
-    // crisp dark seam before the titanium edge strip
-    float seam = smoothstep(0.009, 0.0, abs(qm.z - (ch - 0.056)));
-    cR *= 1.0 - 0.55 * seam;
-
-    // heat-blued titanium leading edge strip
-    float w = clamp((qm.z - (ch - 0.050)) / 0.050, 0.0, 1.0);
-    float heat = clamp(0.50 + 0.46 * sin(q.x * 4.6 + 0.7) + 0.30 * (w - 0.5), 0.0, 1.0);
-    vec3 tiCol = mix(vec3(0.22, 0.13, 0.055), vec3(0.20, 0.06, 0.25), smoothstep(0.02, 0.22, heat));
-    tiCol = mix(tiCol, vec3(0.045, 0.07, 0.40), smoothstep(0.22, 0.44, heat));
-    tiCol = mix(tiCol, vec3(0.022, 0.15, 0.42), smoothstep(0.46, 0.66, heat));
-    tiCol = mix(tiCol, vec3(0.018, 0.24, 0.36), smoothstep(0.68, 0.86, heat));
-    tiCol = mix(tiCol, vec3(0.06, 0.12, 0.28), smoothstep(0.90, 1.0, heat));
-    float brush = 0.90 + 0.10 * sin(qm.x * 260.0 + qm.z * 80.0);
-    vec3 erT = env(reflect(rd, normalize(n + 0.010 * wingU() * sin(qm.x * 220.0))));
-    vec3 cT = tiCol * (erT * 0.78 * brush + cool * (wrap * sh * 0.95 + pow(hv, 38.0) * 1.25 * sh) + redL * max(ndr, 0.0) * 1.05);
-    cT += cool * (pow(hv, 170.0) * 2.2 * sh + fres * 0.22);
-    cT += redL * rimF * 0.45;
-
-    float ti = smoothstep(ch - 0.052, ch - 0.043, qm.z);
-    vec3 c = mix(cR, cT, ti);
-    return c * mix(0.30, 1.0, ao);
-  }
-
-  if (mat == 3 || mat == 2 || mat == 6) {
-    // graphite carbon (flap, endplate, pylon)
-    vec2 cell;
-    float seam = 1.0;
-    if (mat == 3) {
-      vec3 qf = toFlap(p);
-      cell = vec2(qf.x, qf.z) * 46.0;
-    } else if (mat == 2) {
-      vec3 qe = toWing(p) - vec3(0.845, 0.075, sweepM(0.845));
-      qe.yz = rot(-0.28) * qe.yz;
-      cell = vec2(qe.y, qe.z) * 44.0;
-      seam = 0.86 + 0.14 * smoothstep(0.006, 0.0, abs(abs(qe.x) - 0.016));
-    } else {
-      vec3 qp = toPylon(p);
-      cell = vec2(qp.x + qp.z * 0.5, qp.y) * 44.0;
-    }
-    float h = carbonWeave(cell);
-    vec3 nw = carbonNormal(n, cell, 0.050);
-    float hv = max(dot(n, normalize(key + v)), 0.0);
-    float hr = max(dot(n, normalize(rimL + v)), 0.0);
-    float dark = (mat == 2) ? 0.80 : 1.0;
-    float wv = smoothstep(0.06, 0.90, h);
-    vec3 base = mix(vec3(0.003, 0.004, 0.006), vec3(0.030, 0.034, 0.042), 0.06 + 0.94 * wv) * dark * seam;
-    vec3 c = base * (cool * wrap * sh * 1.45 + vec3(0.020, 0.026, 0.036) + vec3(0.025, 0.04, 0.07) * max(dot(nw, fill), 0.0));
-    c += base * redL * max(ndr, 0.0) * 2.3;
-    c += redL * rimF * (0.25 + 0.75 * max(ndr, 0.0)) * 1.25;
-    float sA = pow(max(dot(n, normalize(normalize(vec3(-1.8, 3.2, 1.8)) + v)), 0.0), 280.0);
-    float sB = pow(max(dot(n, normalize(normalize(vec3(-0.2, 3.4, 2.2)) + v)), 0.0), 140.0);
-    float spC = sA * 3.4 + sB * 1.2 + pow(hv, 24.0) * 0.14 + pow(hv, 38.0) * 0.20 * wv;
-    c += cool * spC * sh * (0.82 + 0.18 * wv);
-    c += redL * pow(hr, 55.0) * 0.90;
-    vec3 refl = envPaint(reflect(rd, n));
-    c += refl * (0.032 + 0.26 * fres) * (0.82 + 0.18 * wv) * vec3(0.80, 0.88, 1.0);
-    return c * mix(0.28, 1.0, ao);
-  }
-
-  if (mat == 7) {
-    // machined mounting collar (dark gunmetal / titanium)
-    vec3 qh = toWing(p) - vec3(0.095, -0.048, -0.030);
-    float rr = length(qh.xz);
-    float ang = atan(qh.z, qh.x);
-    float rings = 0.5 + 0.5 * cos(rr * 330.0 + 0.4 * sin(ang * 3.0));
-    float face = smoothstep(0.55, 0.95, abs(n.y));
-    vec3 base = mix(vec3(0.020, 0.025, 0.033), vec3(0.085, 0.095, 0.115), mix(0.55, rings, face));
-    vec3 er = env(reflect(rd, n));
-    float hv = max(dot(n, normalize(key + v)), 0.0);
-    vec3 c = base * (cool * (0.30 + 0.65 * wrap) * (0.5 + 0.5 * sh) + redL * max(ndr, 0.0) * 1.7);
-    c += er * base * 7.0;
-    c += cool * (pow(hv, 150.0) * 2.2 + pow(hv, 24.0) * 0.25) * sh;
-    c += redL * rimF * (0.25 + 0.75 * max(ndr, 0.0));
-    return c * mix(0.32, 1.0, ao);
-  }
-
-  if (mat == 5) {
-    // machined graphite plinth: lathe-turned top, red anodised inlay ring
-    bool upper = p.y > 0.002;
-    vec2 dc = p.xz - vec2(0.95, 0.08);
-    float rr = length(dc);
-    float ang = atan(dc.y, dc.x);
-    float top = smoothstep(0.55, 0.95, n.y);
-    vec3 c;
-
-    if (top > 0.1) {
-      float rings = 0.5 + 0.5 * cos(rr * 230.0 + 0.35 * sin(ang * 6.0));
-      float groove = smoothstep(0.68, 0.98, rings);
-      vec3 base = mix(vec3(0.038, 0.042, 0.050), vec3(0.012, 0.014, 0.018), groove);
-      // stronger machined steps
-      float stepRing = 0.0;
-      if (upper) {
-        stepRing = smoothstep(0.006, 0.0, abs(rr - 0.125)) + smoothstep(0.006, 0.0, abs(rr - 0.175)) +
-                   smoothstep(0.006, 0.0, abs(rr - 0.230)) + smoothstep(0.007, 0.0, abs(rr - 0.305)) +
-                   smoothstep(0.008, 0.0, abs(rr - 0.385));
-      } else {
-        stepRing = smoothstep(0.007, 0.0, abs(rr - 0.490));
-      }
-      stepRing = clamp(stepRing, 0.0, 1.0);
-      base = mix(base, vec3(0.006, 0.007, 0.009), stepRing * 0.88);
-      vec3 nT = normalize(n + vec3(dc.x, 0.0, dc.y) / max(rr, 0.02) * 0.16 * (rings - 0.5));
-      vec3 erT = env(reflect(rd, nT));
-      float hvT = max(dot(nT, normalize(key + v)), 0.0);
-      float spT = pow(hvT, 130.0) * 1.7 + pow(hvT, 22.0) * 0.22;
-      c = base * (vec3(0.42, 0.50, 0.64) * (0.22 + 0.60 * wrap) * (0.50 + 0.50 * sh) + redL * max(ndr, 0.0) * 0.62);
-      c += erT * base * 10.0 * (0.45 + 0.55 * (1.0 - groove));
-      c += cool * spT * sh * (0.35 + 0.65 * (1.0 - groove));
-      float rmT = 0.15 + 0.85 * max(ndr, 0.0);
-      c += redL * rimF * rmT * rmT * 0.90;
-      // red inlay ring on the exposed outer rim of the lower tier
-      if (!upper) {
-        float inlay = smoothstep(0.0085, 0.0055, abs(rr - 0.536));
-        vec3 inCol = vec3(0.62, 0.012, 0.016);
-        vec3 inC = inCol * (cool * 1.5 + redL * max(ndr, 0.0) * 2.0) + cool * pow(max(dot(nT, normalize(key + v)), 0.0), 160.0) * 1.8 + erT * (0.10 + 0.55 * fres);
-        c = mix(c, inC, inlay);
-      }
-    } else {
-      float lathe = 0.80 + 0.20 * cos(p.y * 480.0 + ang * 2.0);
-      vec3 base = mix(vec3(0.008, 0.010, 0.013), vec3(0.042, 0.048, 0.058), lathe);
-      if (upper) {
-        float knurl = 0.86 + 0.14 * cos(ang * 220.0);
-        base *= knurl;
-      }
-      vec3 erS = env(reflect(rd, n));
-      float hv = max(dot(n, normalize(key + v)), 0.0);
-      float hvs = max(dot(n, normalize(normalize(vec3(-1.4, 2.4, 2.6)) + v)), 0.0);
-      c = base * (vec3(0.48, 0.56, 0.70) * (0.32 + 0.65 * wrap) * (0.5 + 0.5 * sh) + redL * max(ndr, 0.0) * 1.20);
-      c += erS * base * 11.0;
-      c += cool * (pow(hv, 140.0) * 2.2 + pow(hv, 24.0) * 0.20 + pow(hvs, 45.0) * 0.42) * sh;
-      float rmS = 0.15 + 0.85 * max(ndr, 0.0);
-      c += redL * rimF * rmS * rmS * 0.95;
-      c += redL * pow(max(dot(n, normalize(rimL + v)), 0.0), 50.0) * 0.60;
-    }
-    return c * mix(0.35, 1.0, ao);
-  }
-
-  // dark mirror floor
-  vec3 erF = env(vec3(r.x, abs(r.y), r.z));
-  vec3 c = mix(vec3(0.0009, 0.0013, 0.0022), erF * 0.30, 0.18 + 0.34 * fres);
-  vec2 fp = p.xz - vec2(0.95, 0.10);
-  float poolR = exp(-dot(fp, fp) * 1.35);
-  float poolC = exp(-length(fp - vec2(-0.15, 0.05)) * 1.30);
-  float shf = softShadow(p + vec3(0.0, 0.012, 0.0), key, 4.0);
-  c += vec3(0.006, 0.0010, 0.0009) * poolR * (0.30 + 0.70 * shf);
-  // elongated reflection of the bay's red light streak
-  vec2 fq = p.xz - vec2(1.20, -0.05);
-  vec2 fdir = normalize(vec2(1.0, 0.32));
-  float fal = dot(fq, fdir);
-  float fac = dot(fq, vec2(-fdir.y, fdir.x));
-  float fstreak = exp(-fac * fac * 42.0) * exp(-fal * fal * 0.26);
-  float fglow = exp(-fac * fac * 7.0) * exp(-fal * fal * 0.30);
-  c += vec3(0.070, 0.0085, 0.0062) * fstreak * (0.40 + 0.60 * shf);
-  c += vec3(0.014, 0.0022, 0.0018) * fglow * (0.35 + 0.65 * shf);
-  c += vec3(0.007, 0.011, 0.019) * poolC * (0.35 + 0.65 * shf);
-  float ripple = smoothstep(0.55, 0.9, fbm(p.xz * 3.2));
-  c += vec3(0.002, 0.005, 0.009) * ripple * 0.30;
-  c *= 0.42 + 0.58 * shf;
-  return c;
+vec3 renderAt(vec2 fc) {
+  vec2 uv = fc / res;
+  return finish(scene(uv), uv);
 }
-
-vec3 tonemap(vec3 x) {
-  x = max(x, 0.0);
-  vec3 y = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
-  return pow(clamp(y, 0.0, 1.0), vec3(0.4545));
-}
-
 void main() {
-  vec2 uv = gl_FragCoord.xy / res;
-  float asp = res.x / res.y;
-
-  vec3 bg = backdrop(uv);
-
-  vec3 ro = vec3(-0.42, 1.00, 3.80);
-  vec3 ta = vec3(0.30, 0.78, 0.0);
-  vec3 ww = normalize(ta - ro);
-  vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
-  vec3 vv = cross(uu, ww);
-  vec2 q = (gl_FragCoord.xy - 0.5 * res) / res.y;
-  vec3 rd = normalize(q.x * uu + q.y * vv + 1.46 * ww);
-
-  vec2 hit = march(ro, rd);
-  vec3 col = bg;
-  if (hit.x > 0.0) {
-    vec3 p = ro + rd * hit.x;
-    vec3 n = calcNormal(p);
-    int mat = int(hit.y + 0.5);
-    vec3 sc = shadeScene(mat, p, n, rd);
-    float fog = 1.0 - exp(-hit.x * (mat == 4 ? 0.022 : 0.012));
-    sc = mix(sc, bg, fog);
-    col = sc;
-  }
-
-  col = tonemap(col * 1.14);
-
-  vec2 vp = (uv - 0.5) * vec2(asp * 0.86, 1.0);
-  col *= mix(0.52, 1.0, smoothstep(1.08, 0.28, length(vp) * 1.12));
-  col *= mix(1.0, 0.82, smoothstep(0.42, 0.0, uv.x));
-  col += (hash21(gl_FragCoord.xy + 3.0) - 0.5) * 0.016;
-
-  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+  vec3 col = 0.5 * (renderAt(gl_FragCoord.xy + vec2(0.25, 0.25)) +
+                    renderAt(gl_FragCoord.xy + vec2(-0.25, -0.25)));
+  gl_FragColor = vec4(col, 1.0);
 }
 </script>
 <script>

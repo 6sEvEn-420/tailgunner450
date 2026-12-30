@@ -384,7 +384,7 @@ private fun DrawScope.drawStudioCardScene(w: Float, h: Float, stage: ImageBitmap
 
 /**
  * Baked 448x448 preview for a studio theme card: a focal square crop of that theme's procedural
- * still-life, so every Guerrilla card shows its sculpture without decoding the full-resolution
+ * colour field, so every Guerrilla card shows its field without decoding the full-resolution
  * stage. Cover-cropped around the centre to the card's aspect.
  */
 internal fun DrawScope.drawStudioCardPreview(image: ImageBitmap, w: Float, h: Float) {
@@ -424,7 +424,7 @@ private fun DrawScope.drawBlueHourStudioMark(cx: Float, cy: Float, span: Float, 
 }
 
 /**
- * Circular editorial mark for a studio theme: a close crop of the sculpture inside the stage,
+ * Circular editorial mark for a studio theme: a close crop of the colour field inside the stage,
  * keeping the small hero roundel crisp and readable instead of shrinking the whole 1052x600 scene.
  */
 private fun DrawScope.drawStudioThemeMark(

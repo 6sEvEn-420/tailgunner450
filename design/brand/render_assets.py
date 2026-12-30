@@ -9,7 +9,7 @@ Sources: design/brand/banner.html and design/brand/social-preview.html.
 Outputs: assets/brand/banner.png (1280x420), assets/brand/social-preview.png (1280x640) and
 assets/brand/how-it-works.png (1600x900).
 No remote fonts, trackers or generated art: the pages reuse the real Winged T icon and real
-Robolectric dash renders from assets/screenshots/ with the self-hosted Barlow fonts in fonts/.
+Robolectric dash renders from assets/screenshots/ with the self-hosted Archivo fonts in fonts/.
 """
 from __future__ import annotations
 

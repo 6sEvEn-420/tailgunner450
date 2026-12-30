@@ -6,9 +6,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 
 /**
- * Compact 448x448 card previews for the nine bespoke studio scenes. Each WebP is a
+ * Compact 448x448 card previews for the nine colour-field studios. Each WebP is a
  * focal crop of that theme's original procedural studio render, baked at 448x448 so every card
- * shows its own editorial still-life without decoding the full-resolution stage or drawing a
+ * shows its own colour field without decoding the full-resolution stage or drawing a
  * separate mark. Liquid Chrome (`quicksilver`) draws a live procedural card instead.
  *
  * The nine previews are small opaque RGB WebPs and decode lazily once when their card scrolls near

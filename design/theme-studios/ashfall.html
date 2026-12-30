@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Moss &amp; Ash — studio scene</title>
+<title>Moss & Ash — light field</title>
 <style>
   html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; }
@@ -13,441 +13,130 @@
 <canvas id="c"></canvas>
 <div id="err"></div>
 <script id="frag" type="x-shader/x-fragment">
+
 precision highp float;
 uniform vec2 res;
 uniform float t;
-mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+
+const float ASP = 1.753;
 
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
   p += dot(p, p + 45.32);
   return fract(p.x * p.y);
 }
-float hash31(vec3 p) {
-  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
-  p += dot(p, p.yxz + 33.33);
-  return fract((p.x + p.y) * p.z);
-}
-float vnoise2(vec2 p) {
+
+float vnoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-             mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-float fbm2(vec2 p) {
-  float s = 0.0, a = 0.5;
-  for (int i = 0; i < 4; i++) {
-    s += a * vnoise2(p);
-    p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.17;
-    a *= 0.5;
-  }
-  return s;
-}
-float vnoise3(vec3 p) {
-  vec3 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  float a = mix(mix(hash31(i), hash31(i + vec3(1.0, 0.0, 0.0)), f.x),
-                mix(hash31(i + vec3(0.0, 1.0, 0.0)), hash31(i + vec3(1.0, 1.0, 0.0)), f.x), f.y);
-  float b = mix(mix(hash31(i + vec3(0.0, 0.0, 1.0)), hash31(i + vec3(1.0, 0.0, 1.0)), f.x),
-                mix(hash31(i + vec3(0.0, 1.0, 1.0)), hash31(i + vec3(1.0, 1.0, 1.0)), f.x), f.y);
-  return mix(a, b, f.z);
-}
-float fbm3(vec3 p) {
-  float s = 0.0, a = 0.5;
-  for (int i = 0; i < 4; i++) {
-    s += a * vnoise3(p);
-    p = p * 2.03 + vec3(13.1, 7.7, 5.3);
-    a *= 0.5;
-  }
-  return s;
-}
-
-float sdRoundBox(vec3 p, vec3 b, float r) {
-  vec3 q = abs(p) - b;
-  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
-}
-float smin(float a, float b, float k) {
-  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
-  return mix(b, a, h) - k * h * (1.0 - h);
-}
-
-float sdRock(vec3 p, vec3 c, vec3 r, float yaw, float tilt) {
-  vec3 q = p - c;
-  q.xz = rot(yaw) * q.xz;
-  q.xy = rot(tilt) * q.xy;
-  q += 0.036 * vec3(sin(q.y * 6.8 + 1.0) + sin(q.z * 5.2 + 0.4),
-                    sin(q.x * 6.1 + 2.0) + sin(q.z * 4.9 + 1.3),
-                    sin(q.x * 5.6 + 0.7) + sin(q.y * 6.3 + 2.2));
-  return (length(q / r) - 1.0) * min(r.x, min(r.y, r.z));
-}
-
-float sdMoss(vec3 p, vec3 c, vec3 r, float seed) {
-  vec3 q = p - c;
-  float d = (length(q / r) - 1.0) * min(r.x, min(r.y, r.z));
-  float w1 = sin(q.x * 39.0 + seed) * sin(q.y * 45.0 + seed * 1.3) * sin(q.z * 41.0 + seed * 0.6);
-  float w2 = sin(q.x * 84.0 + seed * 0.4) * sin(q.y * 77.0 + seed * 1.2) * sin(q.z * 88.0 + seed * 0.9);
-  return d - 0.008 - 0.015 * w1 - 0.008 * w2;
-}
-
-// ---------------------------------------------------------------- scene SDF
-vec2 map(vec3 p) {
-  vec2 res = vec2(p.y + 0.32, 4.0);
-  vec3 gc = p - vec3(1.03, 0.50, 0.05);
-  if (dot(gc, gc) > 2.8) return res;
-
-  // charcoal slate slab under the cairn
-  float slab = sdRoundBox(p - vec3(1.02, -0.22, 0.02), vec3(0.60, 0.09, 0.43), 0.035);
-  if (slab < res.x) res = vec2(slab, 5.0);
-
-  // four balanced river stones plus a small companion pebble
-  float stones = sdRock(p, vec3(1.00, 0.130, 0.03), vec3(0.58, 0.29, 0.45), 0.25, 0.03);
-  stones = smin(stones, sdRock(p, vec3(1.06, 0.605, 0.02), vec3(0.43, 0.26, 0.35), -0.35, -0.07), 0.035);
-  stones = smin(stones, sdRock(p, vec3(0.98, 1.005, -0.01), vec3(0.31, 0.20, 0.26), 0.52, 0.08), 0.035);
-  stones = smin(stones, sdRock(p, vec3(1.06, 1.300, 0.00), vec3(0.19, 0.14, 0.18), -0.50, -0.06), 0.032);
-  float pebble = sdRock(p, vec3(1.47, -0.075, 0.30), vec3(0.115, 0.078, 0.105), 0.80, -0.20);
-
-  // sage moss cushions nestled in the seams, broken into small irregular pads
-  float moss = sdMoss(p, vec3(0.82, 0.400, 0.27), vec3(0.165, 0.055, 0.130), 1.0);
-  moss = smin(moss, sdMoss(p, vec3(1.08, 0.385, 0.34), vec3(0.115, 0.042, 0.080), 11.0), 0.03);
-  moss = smin(moss, sdMoss(p, vec3(1.205, 0.840, 0.17), vec3(0.125, 0.058, 0.105), 2.0), 0.03);
-  moss = smin(moss, sdMoss(p, vec3(0.94, 1.185, 0.085), vec3(0.115, 0.058, 0.090), 3.0), 0.03);
-  moss = smin(moss, sdMoss(p, vec3(1.075, 1.392, 0.01), vec3(0.100, 0.044, 0.088), 4.0), 0.03);
-  moss = smin(moss, sdMoss(p, vec3(0.670, 0.560, 0.09), vec3(0.082, 0.165, 0.090), 5.0), 0.035);
-  moss = smin(moss, sdMoss(p, vec3(0.82, -0.100, 0.345), vec3(0.185, 0.058, 0.100), 6.0), 0.035);
-  moss = smin(moss, sdMoss(p, vec3(1.25, -0.095, 0.28), vec3(0.115, 0.050, 0.090), 7.0), 0.035);
-  moss = smin(moss, sdMoss(p, vec3(1.03, -0.108, 0.395), vec3(0.110, 0.042, 0.060), 8.0), 0.03);
-  moss = smin(moss, sdMoss(p, vec3(0.80, 0.86, 0.13), vec3(0.075, 0.045, 0.075), 9.0), 0.03);
-  moss = smin(moss, sdMoss(p, vec3(1.43, -0.050, 0.33), vec3(0.075, 0.038, 0.060), 10.0), 0.025);
-  stones = smin(stones, pebble, 0.020);
-
-  // moss creeps very slightly onto the stone edges
-  float mosss = smin(moss, stones, 0.018);
-  if (mosss < stones) {
-    if (mosss < res.x) res = vec2(mosss, 2.0);
-  } else {
-    if (stones < res.x) res = vec2(stones, 1.0);
-  }
-  return res;
-}
-
-float mapD(vec3 p) { return map(p).x; }
-
-vec3 calcNormal(vec3 p) {
-  vec2 e = vec2(1.0, -1.0) * 0.0016;
-  return normalize(
-    e.xyy * mapD(p + e.xyy) + e.yyx * mapD(p + e.yyx) +
-    e.yxy * mapD(p + e.yxy) + e.xxx * mapD(p + e.xxx)
+  return mix(
+    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+    f.y
   );
 }
 
-vec2 march(vec3 ro, vec3 rd) {
-  float tt = 0.0;
-  for (int i = 0; i < 90; i++) {
-    vec3 p = ro + rd * tt;
-    vec2 h = map(p);
-    if (h.x < 0.0013) return vec2(tt, h.y);
-    tt += h.x * 0.82;
-    if (tt > 20.0) break;
+float fbm(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 5; i++) {
+    s += a * vnoise(p);
+    p = mat2(1.6, 1.2, -1.2, 1.6) * p + vec2(3.1, 7.7);
+    a *= 0.5;
   }
-  return vec2(-1.0, -1.0);
+  return s;
 }
 
-float softShadow(vec3 ro, vec3 rd, float maxt) {
-  float res = 1.0, tt = 0.03;
-  for (int i = 0; i < 21; i++) {
-    float h = mapD(ro + rd * tt);
-    res = min(res, 3.7 * h / tt);
-    tt += clamp(h * 0.92, 0.020, 0.28);
-    if (res < 0.004 || tt > maxt) break;
+float fbm3(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 3; i++) {
+    s += a * vnoise(p);
+    p = mat2(1.6, 1.2, -1.2, 1.6) * p + vec2(3.1, 7.7);
+    a *= 0.5;
   }
-  return clamp(res, 0.0, 1.0);
+  return s;
 }
 
-float calcAO(vec3 p, vec3 n) {
-  float occ = 0.0, sca = 1.0;
-  for (int i = 0; i < 4; i++) {
-    float h = 0.018 + 0.082 * float(i);
-    float d = mapD(p + n * h);
-    occ += (h - d) * sca;
-    sca *= 0.72;
-  }
-  return clamp(1.0 - 1.85 * occ, 0.0, 1.0);
+float band(float x, float c, float w) {
+  float d = (x - c) / w;
+  return exp(-d * d);
 }
 
-// ---------------------------------------------------------------- atmosphere
-float softbox(vec3 d, vec3 c, vec2 hs, float soft) {
-  c = normalize(c);
-  float dc = dot(d, c);
-  vec3 up = abs(c.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
-  vec3 rx = normalize(cross(up, c));
-  vec3 ry = cross(c, rx);
-  vec2 q = vec2(dot(d, rx), dot(d, ry)) / max(dc, 0.0001);
-  vec2 e = vec2(1.0) - smoothstep(hs * (1.0 - soft), hs, abs(q));
-  return e.x * e.y * step(0.001, dc);
+float seg(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
+  return length(pa - ba * h);
 }
 
-vec3 skyEnv(vec3 d) {
-  d = normalize(d);
-  vec3 c = mix(vec3(0.010, 0.014, 0.012), vec3(0.085, 0.108, 0.096), smoothstep(0.05, 0.85, d.y));
-  // diffused top skylight
-  c += vec3(0.26, 0.31, 0.275) * softbox(d, vec3(0.12, 0.90, 0.42), vec2(0.62, 0.58), 0.85);
-  // pale misty back light from the right
-  c += vec3(0.12, 0.17, 0.15) * softbox(d, vec3(0.78, 0.32, -0.54), vec2(0.36, 0.55), 0.85);
-  return c;
+float segA(vec2 uv, vec2 a, vec2 b) {
+  return seg(uv * vec2(ASP, 1.0), a * vec2(ASP, 1.0), b * vec2(ASP, 1.0));
 }
 
-vec3 backdrop(vec2 uv) {
-  float asp = res.x / res.y;
-  float l1 = fbm2(vec2(uv.x * 2.1 + 0.25 * sin(uv.y * 5.0), uv.y * 3.4) + vec2(0.7, 1.9));
-  float l2 = fbm2(vec2(uv.x * 4.6 - uv.y * 1.3, uv.y * 6.8) + 4.2 + 0.8 * l1);
-  float l3 = fbm2(vec2(uv.x * 10.0 + uv.y * 2.2, uv.y * 13.0) + 8.1);
-  float smoke = smoothstep(0.32, 0.82, l1 * 0.58 + l2 * 0.42);
-
-  vec2 gpos = (uv - vec2(0.72, 0.79)) * vec2(asp * 0.72, 1.0);
-  float glow = exp(-dot(gpos, gpos) * 3.9);
-
-  vec3 base = mix(vec3(0.0032, 0.0050, 0.0044), vec3(0.0075, 0.0105, 0.0095), smoothstep(0.0, 0.9, uv.y));
-  vec3 mistCol = mix(vec3(0.010, 0.015, 0.013), vec3(0.066, 0.086, 0.076), smoothstep(0.24, 0.88, l1 * 0.55 + l2 * 0.45));
-  mistCol = mix(mistCol, vec3(0.145, 0.180, 0.160), glow * 0.72);
-  vec3 c = mix(base, mistCol, clamp(smoothstep(0.35, 0.80, l1 * 0.58 + l2 * 0.42) * (0.38 + 0.66 * smoothstep(0.0, 0.55, uv.y)), 0.0, 1.0));
-  c += vec3(0.058, 0.076, 0.066) * glow * (0.30 + 0.70 * l2) * 0.95;
-
-  // soft diagonal curtains of lit mist falling from the upper right
-  float ang = uv.x * 1.25 - uv.y * 0.48;
-  float rays = pow(0.5 + 0.5 * sin(ang * 10.5 + 1.4 * l1), 3.0);
-  c += vec3(0.066, 0.086, 0.074) * rays * glow * (0.30 + 0.70 * l3) * 0.56;
-
-  // luminous vapour right behind the cairn
-  vec2 hp = (uv - vec2(0.685, 0.61)) * vec2(asp, 1.0);
-  c += vec3(0.070, 0.090, 0.078) * exp(-dot(hp, hp) * 6.5) * smoke * 0.42;
-
-  // cool, quiet left for UI copy
-  c *= mix(0.26, 1.0, smoothstep(0.05, 0.62, uv.x));
-  c *= mix(0.68, 1.0, smoothstep(0.0, 0.24, uv.y));
-  return c;
+// Shared finish: gentle vignette, quiet-left shield for the UI copy, and fine grain/dither.
+vec3 finish(vec3 c, vec2 uv) {
+  vec2 q = (uv - 0.5) * vec2(ASP, 1.0);
+  c *= mix(0.66, 1.0, smoothstep(1.02, 0.28, length(q) * 1.10));
+  c *= mix(0.74, 1.0, smoothstep(0.0, 0.44, uv.x));
+  // Keep the top-centre clock / date / hint zone calm.
+  vec2 tp = (uv - vec2(0.50, 0.215)) * vec2(1.05, 2.15);
+  c *= 1.0 - 0.62 * exp(-dot(tp, tp) * 5.2);
+  c += (hash21(gl_FragCoord.xy * 0.73) - 0.5) * 0.011;
+  return clamp(c, 0.0, 1.0);
 }
 
-// ---------------------------------------------------------------- materials
-float stoneBump(vec3 p) {
-  return vnoise3(p * 27.0) * 0.38 + vnoise3(p * 69.0) * 0.62;
-}
-vec3 stoneNormal(vec3 p, vec3 n) {
-  float e = 0.005;
-  vec3 t = normalize(cross(n, abs(n.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
-  vec3 b = cross(n, t);
-  float h0 = stoneBump(p);
-  float hx = stoneBump(p + t * e) - h0;
-  float hy = stoneBump(p + b * e) - h0;
-  return normalize(n - (t * hx + b * hy) * 1.55);
-}
-float mossBump(vec3 p) {
-  return vnoise3(p * vec3(58.0, 45.0, 58.0)) * 0.55 + vnoise3(p * vec3(112.0, 94.0, 112.0) + 3.0) * 0.45;
-}
-vec3 mossNormal(vec3 p, vec3 n) {
-  float e = 0.004;
-  vec3 t = normalize(cross(n, abs(n.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
-  vec3 b = cross(n, t);
-  float h0 = mossBump(p);
-  float hx = mossBump(p + t * e) - h0;
-  float hy = mossBump(p + b * e) - h0;
-  return normalize(n - (t * hx + b * hy) * 2.4);
-}
+vec3 scene(vec2 uv) {
+  vec2 q = uv * vec2(ASP, 1.0);
+  float n = fbm(q * 1.8 + vec2(0.4, 2.0));
+  float n2 = fbm(q * 3.4 - vec2(1.6, 0.9));
 
-vec3 shadeScene(int mat, vec3 p, vec3 n, vec3 rd) {
-  vec3 v = -rd;
-  vec3 key = normalize(vec3(0.36, 1.00, 0.40));
-  vec3 backL = normalize(vec3(0.85, 0.40, -0.60));
-  vec3 fillL = normalize(vec3(-0.85, 0.30, 0.65));
-  vec3 keyCol = vec3(0.92, 0.98, 0.93);
-  vec3 rimCol = vec3(0.46, 0.64, 0.56);
-  vec3 fillCol = vec3(0.085, 0.105, 0.098);
-  float ao = calcAO(p, n);
-  float sh = softShadow(p + n * 0.008, key, 5.0);
-  float ndv = max(dot(n, v), 0.0);
-  float fres = pow(1.0 - ndv, 3.0);
+  vec3 charcoal = vec3(0.024, 0.032, 0.029);
+  vec3 slate = vec3(0.095, 0.130, 0.118);
+  vec3 sage = vec3(0.330, 0.480, 0.330);
+  vec3 moss = vec3(0.560, 0.690, 0.460);
+  vec3 ash = vec3(0.780, 0.780, 0.720);
 
-  if (mat == 1) {
-    // charcoal river stone dusted with pale ash, fine mineral grain and lichen
-    vec3 bn = stoneNormal(p, n);
-    float n1 = fbm3(p * 2.7 + vec3(1.2));
-    float n2 = fbm3(p * 7.3 + vec3(4.1, 1.7, 2.2));
-    float n3 = fbm3(p * 19.0 + vec3(8.0));
-    float n4 = fbm3(p * 48.0 + vec3(2.0));
-    float vein0 = fbm3(p * 4.6 + vec3(7.0, 2.0, 5.0));
-    float vein = 1.0 - smoothstep(0.0, 0.022, abs(vein0 - 0.52));
-    float speck = vnoise3(p * vec3(105.0, 120.0, 105.0) + 3.0);
-    float glint = smoothstep(0.80, 0.95, vnoise3(p * vec3(165.0, 175.0, 165.0) + 7.0));
-    float pit = smoothstep(0.68, 0.86, vnoise3(p * vec3(58.0, 66.0, 58.0) + 4.0));
+  // Base: charcoal ground fading into slate mist toward the right.
+  vec3 col = mix(charcoal, slate, smoothstep(0.12, 0.95, uv.y * 0.55 + uv.x * 0.55));
+  col += slate * 0.42 * smoothstep(0.25, 0.90, uv.x);
 
-    vec3 dark = vec3(0.006, 0.008, 0.008);
-    vec3 mid = vec3(0.030, 0.034, 0.033);
-    vec3 ashCol = vec3(0.130, 0.136, 0.126);
-    vec3 col = mix(dark, mid, smoothstep(0.24, 0.72, n1));
-    col = mix(col, vec3(0.052, 0.059, 0.056), smoothstep(0.38, 0.78, n2) * 0.55);
-    float ash = smoothstep(0.26, 0.94, bn.y * 0.62 + 0.28 + (n2 - 0.5) * 0.90 + (n3 - 0.5) * 0.50);
-    col = mix(col, ashCol, clamp(ash * 0.62, 0.0, 1.0));
-    col = mix(col, vec3(0.155, 0.160, 0.150), vein * (0.20 + 0.22 * ash));
-    float lich = smoothstep(0.63, 0.76, fbm3(p * 9.5 + vec3(2.0, 5.0, 1.0)));
-    col = mix(col, vec3(0.155, 0.190, 0.155), lich * 0.38 * (0.35 + 0.65 * ash));
-    float stain = smoothstep(0.52, 0.72, fbm3(p * 4.5 + vec3(8.0, 2.0, 4.0)) + 0.35 * (1.0 - ao));
-    col = mix(col, vec3(0.032, 0.048, 0.024), stain * 0.42);
-    col *= 0.72 + 0.48 * n3;
-    col *= 0.80 + 0.34 * n4;
-    col *= 1.10 - 0.38 * pit;
-    col *= 0.80 + 0.42 * speck;
-    col += ashCol * glint * 0.38 * (0.35 + 0.65 * ash);
+  // Low sage glow behind the focal area.
+  vec2 gp = (uv - vec2(0.72, 0.58)) * vec2(1.45, 1.0);
+  col += sage * 0.40 * exp(-dot(gp, gp) * 3.6) * (0.62 + 0.38 * n2);
+  col += moss * 0.10 * exp(-dot(gp, gp) * 8.0) * smoothstep(0.45, 0.80, n);
 
-    float ndl = dot(bn, key);
-    float wrap = clamp(ndl * 0.78 + 0.22, 0.0, 1.0);
-    float bk = max(dot(bn, backL), 0.0);
-    float fl = max(dot(bn, fillL), 0.0);
-    vec3 amb = skyEnv(bn) * (0.24 + 0.10 * bn.y) * ao;
-    vec3 light = keyCol * wrap * (0.15 + 0.85 * sh) * 2.20
-               + rimCol * bk * (0.20 + 0.80 * ao) * 0.70
-               + fillCol * fl * ao * 1.00
-               + amb * 0.45;
-    vec3 c = col * light;
-    vec3 hk = normalize(key + v);
-    c += keyCol * pow(max(dot(bn, hk), 0.0), 30.0) * sh * (0.05 + 0.16 * ash);
-    float ndv2 = max(dot(bn, v), 0.0);
-    c += rimCol * pow(1.0 - ndv2, 3.0) * (0.20 + 0.55 * ash) * (0.30 + 0.70 * bk) * 0.36;
-    return c * mix(0.26, 1.0, ao);
-  }
+  // Two drifting fog veils.
+  float veilA = band(uv.y + 0.065 * sin(uv.x * 4.6 + 0.8) + (n2 - 0.5) * 0.30, 0.610, 0.095);
+  float veilB = band(uv.y + 0.080 * sin(uv.x * 3.2 + 2.4) + (n - 0.5) * 0.34, 0.410, 0.060);
+  float right = smoothstep(0.20, 0.78, uv.x);
+  col += vec3(0.60, 0.66, 0.58) * veilA * 0.115 * right;
+  col += slate * veilB * 0.85 * right * (0.45 + 0.55 * n2);
 
-  if (mat == 2) {
-    // dense sage moss with deep olive hollows and pale fuzzy tips
-    vec3 bn = mossNormal(p, n);
-    float m1 = fbm3(p * vec3(8.0, 6.5, 8.0) + 2.0);
-    float m2 = fbm3(p * vec3(23.0, 19.0, 23.0) + 5.0);
-    float m3 = fbm3(p * vec3(56.0, 48.0, 56.0) + 9.0);
-    float tuft = smoothstep(0.52, 0.74, vnoise3(p * vec3(48.0, 40.0, 48.0) + 1.5));
-    float up = clamp(bn.y * 0.5 + 0.5, 0.0, 1.0);
+  // Soft moss-green floor glow, low right.
+  vec2 fp = (uv - vec2(0.78, 0.86)) * vec2(1.35, 1.0);
+  col += sage * 0.24 * exp(-dot(fp, fp) * 6.0);
 
-    float micro = vnoise3(p * vec3(82.0, 68.0, 82.0) + 3.0);
-    float micro2 = vnoise3(p * vec3(118.0, 100.0, 118.0) + 7.0);
-    vec3 deep = vec3(0.010, 0.019, 0.010);
-    vec3 mid = vec3(0.050, 0.072, 0.037);
-    vec3 sage = vec3(0.130, 0.168, 0.090);
-    vec3 lightSage = vec3(0.265, 0.315, 0.195);
-    vec3 col = mix(deep, mid, smoothstep(0.26, 0.72, m1 * 0.52 + m2 * 0.48));
-    col = mix(col, sage, smoothstep(0.42, 0.78, m2 * 0.58 + m3 * 0.42) * 0.58);
-    col = mix(col, lightSage, smoothstep(0.66, 0.92, m3) * smoothstep(0.30, 0.88, up) * 0.44);
-    col = mix(col, vec3(0.030, 0.021, 0.012), smoothstep(0.52, 0.18, up) * 0.62);
-    float gran = 0.50 + 0.78 * smoothstep(0.26, 0.74, micro * 0.58 + micro2 * 0.42);
-    col *= gran;
-    col += lightSage * smoothstep(0.72, 0.92, micro2) * smoothstep(0.45, 0.9, up) * 0.36;
+  // A faint diagonal light shaft crossing the fog.
+  float shaft = band(uv.y - 0.16 - uv.x * 0.42 + (n2 - 0.5) * 0.08, 0.0, 0.15);
+  col += vec3(0.46, 0.56, 0.44) * shaft * 0.12 * smoothstep(0.28, 0.78, uv.x);
 
-    float wrap = clamp(dot(bn, key) * 0.62 + 0.38, 0.0, 1.0);
-    float back = clamp(dot(bn, backL), 0.0, 1.0);
-    vec3 light = keyCol * wrap * (0.18 + 0.82 * sh) * 1.88
-               + rimCol * back * 0.74
-               + fillCol * max(dot(bn, fillL), 0.0) * 1.00
-               + skyEnv(bn) * 0.24 * ao;
-    light += vec3(0.035, 0.052, 0.020) * smoothstep(0.62, 0.95, up) * (0.4 + 0.6 * m3) * sh;
-    vec3 c = col * light;
-    float ndv2 = max(dot(bn, v), 0.0);
-    c += vec3(0.15, 0.22, 0.10) * pow(1.0 - ndv2, 3.0) * (0.35 + 0.65 * back) * (0.4 + 0.6 * up) * 0.42;
-    return c * mix(0.28, 1.0, ao);
-  }
-
-  if (mat == 5) {
-    // wet charcoal slate slab with a dusting of ash
-    vec3 bn = stoneNormal(p, n);
-    float top = smoothstep(0.55, 0.95, n.y);
-    float s1 = fbm3(p * vec3(4.0, 10.0, 4.0) + 1.0);
-    vec3 base = mix(vec3(0.008, 0.011, 0.011), vec3(0.042, 0.052, 0.050), smoothstep(0.25, 0.75, s1));
-    float dust = smoothstep(0.50, 0.80, fbm3(p * vec3(5.0, 2.0, 5.0) + 6.0)) * top;
-    base = mix(base, vec3(0.105, 0.118, 0.110), dust * 0.55);
-    base *= 0.82 + 0.30 * vnoise3(p * 70.0);
-    float wet = smoothstep(0.45, 0.75, fbm2(vec2(p.x * 3.2, p.z * 4.0) + 3.0)) * top;
-    float wrap = clamp(dot(bn, key) * 0.68 + 0.32, 0.0, 1.0);
-    vec3 light = keyCol * wrap * (0.30 + 0.70 * sh) * 1.65
-               + rimCol * max(dot(bn, backL), 0.0) * 0.50
-               + skyEnv(bn) * 0.34 * ao;
-    vec3 c = base * light;
-    vec3 R = reflect(rd, bn);
-    c += skyEnv(R) * vec3(0.10, 0.12, 0.11) * (0.10 + 0.34 * fres) * (0.55 + 0.45 * wet);
-    c += keyCol * pow(max(dot(bn, normalize(key + v)), 0.0), 45.0) * sh * (0.08 + 0.20 * wet);
-    return c * mix(0.40, 1.0, ao);
-  }
-
-  // dark still water / peat floor fading into the mist
-  vec3 R = reflect(rd, n);
-  vec3 refl = skyEnv(vec3(R.x, abs(R.y), R.z)) * 0.55;
-  vec3 c = mix(vec3(0.006, 0.009, 0.008), refl, 0.20 + fres * 0.45);
-  float ripple = fbm2(p.xz * 3.4 + 1.0);
-  c += vec3(0.012, 0.018, 0.016) * (ripple - 0.5) * 0.8;
-  float shf = softShadow(p + vec3(0.0, 0.012, 0.0), key, 4.2);
-  c *= 0.50 + 0.50 * shf;
-  return c;
-}
-
-vec3 tonemap(vec3 x) {
-  x = x / (1.0 + x * 0.30);
-  return pow(max(x, 0.0), vec3(0.4545));
-}
-
-void main() {
-  vec2 uv = gl_FragCoord.xy / res;
-  float asp = res.x / res.y;
-  vec3 bg = backdrop(uv);
-
-  // drifting ash motes
-  for (int i = 0; i < 18; i++) {
+  // Sparse pale ash flecks.
+  for (int i = 0; i < 12; i++) {
     float fi = float(i);
-    vec2 pos = vec2(
-      0.25 + 0.72 * fract(sin(fi * 12.9898 + 2.1) * 43758.5453),
-      0.08 + 0.84 * fract(sin(fi * 78.233 + 4.7) * 43758.5453)
-    );
-    float r = 0.0010 + 0.0024 * fract(sin(fi * 3.17 + 0.3) * 913.7);
-    float d = length((uv - pos) * vec2(asp, 1.0));
-    float a = exp(-d * d / (r * r * 1.9));
-    float tw = 0.030 + 0.080 * fract(sin(fi * 9.1 + 5.3) * 771.3);
-    bg += vec3(0.50, 0.57, 0.51) * a * tw * (0.25 + 0.75 * smoothstep(0.15, 0.55, pos.x));
+    vec2 sp = vec2(0.38 + 0.58 * hash21(vec2(fi, 4.1)), 0.08 + 0.84 * hash21(vec2(fi, 9.2)));
+    vec2 dq = (uv - sp) * vec2(ASP, 1.0);
+    float tw = 0.55 + 0.45 * sin(fi * 2.3 + sp.x * 14.0);
+    col += ash * exp(-dot(dq, dq) * 24000.0) * 0.26 * tw * smoothstep(0.34, 0.58, sp.x);
   }
+  return col * (0.92 + 0.12 * n2);
+}
 
-  vec3 ro = vec3(-0.48, 0.86, 3.82);
-  vec3 ta = vec3(0.30, 0.60, 0.00);
-  vec3 ww = normalize(ta - ro);
-  vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
-  vec3 vv = cross(uu, ww);
-  vec2 q = (gl_FragCoord.xy - 0.5 * res) / res.y;
-  vec3 rd = normalize(q.x * uu + q.y * vv + 1.44 * ww);
-
-  vec2 hit = march(ro, rd);
-  vec3 col = bg;
-  if (hit.x > 0.0) {
-    vec3 p = ro + rd * hit.x;
-    vec3 n = calcNormal(p);
-    int mat = int(hit.y + 0.5);
-    vec3 sc = shadeScene(mat, p, n, rd);
-    float fog = 1.0 - exp(-hit.x * (mat == 4 ? 0.24 : 0.018));
-    sc = mix(sc, bg, fog);
-    col = sc;
-  }
-
-  // low veils of pale ash mist drifting in front of the still life
-  float fm1 = fbm2(vec2(uv.x * 2.6 + 0.4, uv.y * 4.6 + 1.7) + vec2(0.5, 2.3));
-  float fm2 = fbm2(vec2(uv.x * 5.2 - uv.y * 1.0, uv.y * 8.0) + 3.8);
-  float fm = smoothstep(0.48, 0.84, fm1 * 0.62 + fm2 * 0.38);
-  float band = smoothstep(0.50, 0.02, uv.y) * (0.20 + 0.80 * fm);
-  vec3 mistCol = mix(vec3(0.038, 0.050, 0.045), vec3(0.108, 0.134, 0.119), fm1) * (0.65 + 0.45 * fm2);
-  mistCol *= 0.55 + 0.45 * smoothstep(0.08, 0.58, uv.x);
-  col = mix(col, mistCol, clamp(band * 0.34, 0.0, 0.54));
-
-  // a thin, higher veil drifting across the right half
-  float veil = smoothstep(0.56, 0.86, fm2) * smoothstep(0.78, 0.38, uv.y) * smoothstep(0.20, 0.42, uv.y) * smoothstep(0.42, 0.62, uv.x);
-  col = mix(col, vec3(0.090, 0.115, 0.102), veil * 0.085);
-
-  col = tonemap(col * 1.30);
-
-  // subtle editorial grade, gentle vignette and fine film grain
-  float lum = dot(col, vec3(0.299, 0.587, 0.114));
-  col = mix(vec3(lum), col, 1.06);
-  vec2 vp = (uv - 0.5) * vec2(asp * 0.86, 1.0);
-  col *= mix(0.60, 1.0, smoothstep(1.05, 0.28, length(vp) * 1.12));
-  col += (hash21(gl_FragCoord.xy + 7.0) - 0.5) * 0.018;
-  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+vec3 renderAt(vec2 fc) {
+  vec2 uv = fc / res;
+  return finish(scene(uv), uv);
+}
+void main() {
+  vec3 col = 0.5 * (renderAt(gl_FragCoord.xy + vec2(0.25, 0.25)) +
+                    renderAt(gl_FragCoord.xy + vec2(-0.25, -0.25)));
+  gl_FragColor = vec4(col, 1.0);
 }
 </script>
 <script>

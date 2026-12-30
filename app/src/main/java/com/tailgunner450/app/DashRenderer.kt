@@ -938,7 +938,7 @@ class DashRenderer {
     }
 
     /**
-     * One of the nine bespoke studio themes: a full-frame 1052x600 editorial studio still-life
+     * One of the nine colour-field studio themes: a full-frame 1052x600 abstract light field
      * baked from its own WebGL scene. [paintStageWithFx] streams it still on software canvases,
      * tests, or when the optional live wallpaper is off, and layers its theme-specific AGSL FX at
      * 6 fps on the hardware ride encoder surface.
@@ -989,7 +989,7 @@ class DashRenderer {
             bitmapPaint.alpha = 255
             c.drawBitmap(stage, srcI, dst, bitmapPaint)
         }
-        // Soft legibility scrims for the white clock/date/hint and status row; the sculpture on
+        // Soft legibility scrims for the white clock/date/hint and status row; the art on
         // the right stays clear while bright FX can never swallow the small copy.
         fill.shader = LinearGradient(
             0f, 0f, 0f, H * 0.50f, withAlpha(th.scrim, 0x8C), withAlpha(th.scrim, 0x00), Shader.TileMode.CLAMP

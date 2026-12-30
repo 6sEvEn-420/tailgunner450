@@ -19,7 +19,7 @@ import java.util.GregorianCalendar
  * Stage 5 focused native-graphics tests for the three dash home presentation modes. Full stays the
  * exact default renderer; for Blue Hour and the Heritage editions, City keeps only the sky gradient
  * behind the normal home content and Minimal keeps only the clock on a flat theme background.
- * The nine bespoke studio Guerrilla colours instead layer Full = studio still-life scene, City = the old
+ * The nine colour-field Guerrilla colours instead layer Full = procedural light field, City = the old
  * Full signature sky (lights, pattern, motif, horizon, rings) plus the info layer, and Minimal =
  * the old City gradient plus the full info layer. Navigation/maps/turns/calls/toasts are identical
  * in every mode. Also writes `app/build/theme-sheet/mode-*.png` review frames.
@@ -425,7 +425,7 @@ class DashModeRenderTest {
             val cityPx = pixels(city)
             val minPx = pixels(minimal)
 
-            // FULL is the new bespoke studio still-life scene, clearly different from both lower layers.
+            // FULL is the procedural colour field, clearly different from both lower layers.
             assertTrue("Studio FULL drops City sky on ${theme.id}", diffCount(full, city) > 10_000)
             assertTrue("Studio FULL drops Minimal layer on ${theme.id}", diffCount(full, minimal) > 10_000)
             // CITY is the old FULL signature sky: decorated, not the plain gradient Minimal uses.

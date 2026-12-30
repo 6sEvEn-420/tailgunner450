@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Relic Bronze — studio scene</title>
+<title>Relic Bronze — light field</title>
 <style>
   html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; }
@@ -13,403 +13,123 @@
 <canvas id="c"></canvas>
 <div id="err"></div>
 <script id="frag" type="x-shader/x-fragment">
+
 precision highp float;
 uniform vec2 res;
 uniform float t;
-mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+
+const float ASP = 1.753;
 
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
   p += dot(p, p + 45.32);
   return fract(p.x * p.y);
 }
-float hash31(vec3 p) {
-  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
-  p += dot(p, p.yxz + 33.33);
-  return fract((p.x + p.y) * p.z);
-}
-float vnoise2(vec2 p) {
+
+float vnoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-             mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-float fbm2(vec2 p) {
-  float s = 0.0, a = 0.5;
-  for (int i = 0; i < 4; i++) {
-    s += a * vnoise2(p);
-    p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.17;
-    a *= 0.5;
-  }
-  return s;
-}
-float vnoise3(vec3 p) {
-  vec3 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  float a = mix(mix(hash31(i), hash31(i + vec3(1.0, 0.0, 0.0)), f.x),
-                mix(hash31(i + vec3(0.0, 1.0, 0.0)), hash31(i + vec3(1.0, 1.0, 0.0)), f.x), f.y);
-  float b = mix(mix(hash31(i + vec3(0.0, 0.0, 1.0)), hash31(i + vec3(1.0, 0.0, 1.0)), f.x),
-                mix(hash31(i + vec3(0.0, 1.0, 1.0)), hash31(i + vec3(1.0, 1.0, 1.0)), f.x), f.y);
-  return mix(a, b, f.z);
-}
-float fbm3(vec3 p) {
-  float s = 0.0, a = 0.5;
-  for (int i = 0; i < 4; i++) {
-    s += a * vnoise3(p);
-    p = p * 2.03 + vec3(13.1, 7.7, 5.3);
-    a *= 0.5;
-  }
-  return s;
-}
-
-float sdRoundBox(vec3 p, vec3 b, float r) {
-  vec3 q = abs(p) - b;
-  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
-}
-float sdCyl(vec3 p, float r, float h, float round) {
-  vec2 d = vec2(length(p.xz) - r, abs(p.y) - h);
-  return min(max(d.x, d.y), 0.0) + length(max(d, 0.0)) - round;
-}
-float sdCapsule(vec3 p, vec3 a, vec3 b, float r) {
-  vec3 pa = p - a, ba = b - a;
-  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
-  return length(pa - ba * h) - r;
-}
-// ring band lying in local xz plane (axis local y)
-float sdBand(vec3 p, float R, float hw, float hh, float r) {
-  vec2 q = vec2(length(p.xz) - R, p.y);
-  vec2 d = abs(q) - vec2(hw, hh);
-  return min(max(d.x, d.y), 0.0) + length(max(d, 0.0)) - r;
-}
-float smin(float a, float b, float k) {
-  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
-  return mix(b, a, h) - k * h * (1.0 - h);
-}
-
-// ---------------------------------------------------------------- scene SDF
-const vec3 AC = vec3(1.04, 0.97, 0.02);
-
-vec2 map(vec3 p) {
-  vec2 res = vec2(p.y + 0.34, 4.0);
-  vec3 gc = p - vec3(1.04, 0.65, 0.02);
-  if (dot(gc, gc) > 4.6) return res;
-
-  // stepped dark travertine plinth
-  float pl = sdRoundBox(p - vec3(1.04, -0.16, 0.06), vec3(0.45, 0.18, 0.33), 0.025);
-  float cap = sdRoundBox(p - vec3(1.04, 0.035, 0.06), vec3(0.52, 0.04, 0.38), 0.015);
-  float plinth = min(pl, cap);
-  if (plinth < res.x) res = vec2(plinth, 5.0);
-
-  vec3 q = p - AC;
-
-  // turned bronze pedestal
-  float foot = sdCyl(p - vec3(1.04, 0.102, 0.02), 0.265, 0.028, 0.020);
-  float foot2 = sdCyl(p - vec3(1.04, 0.152, 0.02), 0.165, 0.024, 0.020);
-  float stem = sdCapsule(p, vec3(1.04, 0.17, 0.02), vec3(1.04, 0.70, 0.02), 0.050);
-  float col1 = sdCyl(p - vec3(1.04, 0.315, 0.02), 0.090, 0.022, 0.020);
-  float col2 = sdCyl(p - vec3(1.04, 0.705, 0.02), 0.108, 0.026, 0.022);
-  float pedestal = smin(smin(foot, foot2, 0.03), smin(stem, smin(col1, col2, 0.025), 0.03), 0.025);
-  float bronze = pedestal;
-
-  // armillary rings (band cross-section, local xz plane)
-  vec3 r = q;
-  r.xz = rot(0.22) * r.xz; r.yz = rot(1.48) * r.yz;
-  bronze = min(bronze, sdBand(r, 0.655, 0.025, 0.014, 0.010));
-
-  r = q;
-  r.xy = rot(-0.36) * r.xy; r.xz = rot(0.38) * r.xz;
-  bronze = min(bronze, sdBand(r, 0.620, 0.047, 0.018, 0.012));
-
-  r = q;
-  r.xz = rot(-0.58) * r.xz; r.yz = rot(1.28) * r.yz;
-  bronze = min(bronze, sdBand(r, 0.545, 0.026, 0.015, 0.010));
-
-  r = q;
-  r.xz = rot(0.95) * r.xz; r.yz = rot(1.08) * r.yz;
-  bronze = min(bronze, sdBand(r, 0.705, 0.018, 0.012, 0.008));
-
-  // central engraved orb with two raised bands
-  float orb = length(q) - 0.175;
-  vec3 qb = q;
-  qb.xy = rot(-0.36) * qb.xy; qb.xz = rot(0.38) * qb.xz;
-  orb = smin(orb, sdBand(qb, 0.170, 0.020, 0.013, 0.008), 0.010);
-  qb = q;
-  qb.xz = rot(0.22) * qb.xz; qb.yz = rot(1.48) * qb.yz;
-  orb = smin(orb, sdBand(qb, 0.170, 0.017, 0.012, 0.008), 0.010);
-  bronze = min(bronze, orb);
-
-  // polar axis rod with finials
-  vec3 ad = normalize(vec3(0.42, 0.86, 0.28));
-  vec3 e1 = AC + ad * 0.735;
-  vec3 e2 = AC - ad * 0.735;
-  float axis = sdCapsule(p, e2, e1, 0.015);
-  axis = min(axis, length(p - e1) - 0.050);
-  axis = min(axis, length(p - e2) - 0.042);
-  bronze = min(bronze, axis);
-
-  if (bronze < res.x) res = vec2(bronze, 1.0);
-  return res;
-}
-
-float mapD(vec3 p) { return map(p).x; }
-
-vec3 calcNormal(vec3 p) {
-  vec2 e = vec2(1.0, -1.0) * 0.0014;
-  return normalize(
-    e.xyy * mapD(p + e.xyy) + e.yyx * mapD(p + e.yyx) +
-    e.yxy * mapD(p + e.yxy) + e.xxx * mapD(p + e.xxx)
+  return mix(
+    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+    f.y
   );
 }
 
-vec2 march(vec3 ro, vec3 rd) {
-  float tt = 0.0;
-  for (int i = 0; i < 102; i++) {
-    vec3 p = ro + rd * tt;
-    vec2 h = map(p);
-    if (h.x < 0.0012) return vec2(tt, h.y);
-    tt += h.x * 0.86;
-    if (tt > 20.0) break;
-  }
-  return vec2(-1.0, -1.0);
-}
-
-float softShadow(vec3 ro, vec3 rd, float maxt) {
-  float res = 1.0, tt = 0.025;
-  for (int i = 0; i < 26; i++) {
-    float h = mapD(ro + rd * tt);
-    res = min(res, 10.0 * h / tt);
-    tt += clamp(h, 0.014, 0.24);
-    if (res < 0.004 || tt > maxt) break;
-  }
-  return clamp(res, 0.0, 1.0);
-}
-
-float calcAO(vec3 p, vec3 n) {
-  float occ = 0.0, sca = 1.0;
+float fbm(vec2 p) {
+  float s = 0.0, a = 0.5;
   for (int i = 0; i < 5; i++) {
-    float h = 0.014 + 0.062 * float(i);
-    float d = mapD(p + n * h);
-    occ += (h - d) * sca;
-    sca *= 0.76;
+    s += a * vnoise(p);
+    p = mat2(1.6, 1.2, -1.2, 1.6) * p + vec2(3.1, 7.7);
+    a *= 0.5;
   }
-  return clamp(1.0 - 1.75 * occ, 0.0, 1.0);
+  return s;
 }
 
-// ---------------------------------------------------------------- environment
-float softbox(vec3 d, vec3 c, vec2 hs, float soft) {
-  c = normalize(c);
-  float dc = dot(d, c);
-  vec3 up = abs(c.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
-  vec3 rx = normalize(cross(up, c));
-  vec3 ry = cross(c, rx);
-  vec2 q = vec2(dot(d, rx), dot(d, ry)) / max(dc, 0.0001);
-  vec2 e = vec2(1.0) - smoothstep(hs * (1.0 - soft), hs, abs(q));
-  return e.x * e.y * step(0.001, dc);
-}
-
-vec3 env(vec3 d) {
-  d = normalize(d);
-  vec3 c = mix(vec3(0.0018, 0.0013, 0.0010), vec3(0.018, 0.013, 0.008), smoothstep(-0.35, 0.75, d.y));
-  c += vec3(0.022, 0.013, 0.007) * smoothstep(0.15, 1.0, d.y);
-  // broad warm museum window facing the piece, with a soft left-to-right falloff
-  float win = softbox(d, vec3(0.02, 0.30, 0.95), vec2(0.50, 0.54), 0.50);
-  win *= 0.62 + 0.38 * smoothstep(-0.55, 0.50, d.x * 0.75 - (d.y - 0.30) * 0.70);
-  c += vec3(1.00, 0.66, 0.34) * win * 1.32;
-  // crisp vertical strip lights for hard liquid-gold highlights
-  c += vec3(1.00, 0.92, 0.78) * softbox(d, vec3(0.19, 0.38, 0.90), vec2(0.042, 0.58), 0.30) * 5.6;
-  c += vec3(1.00, 0.74, 0.44) * softbox(d, vec3(-0.30, 0.30, 0.90), vec2(0.022, 0.60), 0.30) * 2.8;
-  // top skylight band
-  c += vec3(0.95, 0.80, 0.58) * softbox(d, vec3(0.20, 0.86, 0.46), vec2(0.50, 0.10), 0.50) * 0.85;
-  // low warm bounce
-  c += vec3(0.85, 0.52, 0.24) * softbox(d, vec3(0.10, 0.10, 0.98), vec2(0.42, 0.045), 0.50) * 0.50;
-  // cool teal rim from behind right
-  c += vec3(0.10, 0.82, 0.74) * softbox(d, vec3(0.82, 0.34, -0.46), vec2(0.20, 0.46), 0.45) * 2.4;
-  c += vec3(0.42, 0.95, 0.86) * softbox(d, vec3(0.62, 0.22, -0.75), vec2(0.035, 0.48), 0.38) * 3.4;
-  return c;
-}
-
-vec3 backdrop(vec2 uv) {
-  float asp = res.x / res.y;
-  vec3 c = mix(vec3(0.0022, 0.0018, 0.0015), vec3(0.0085, 0.0062, 0.0046), smoothstep(0.0, 0.95, uv.y));
-
-  // dark warm limestone wall, very quiet
-  float wall = fbm2(vec2(uv.x * 3.0 + 0.4, uv.y * 6.0 + 1.3));
-  float strata = fbm2(vec2(uv.x * 2.0, uv.y * 22.0));
-  c *= 0.72 + 0.55 * wall;
-  c += vec3(0.011, 0.0075, 0.0050) * smoothstep(0.42, 0.80, wall) * smoothstep(0.05, 0.70, uv.y) * (0.35 + 0.65 * uv.x);
-  c *= 0.93 + 0.14 * strata;
-
-  // warm museum spotlight haze behind the instrument
-  vec2 gp = (uv - vec2(0.675, 0.59)) * vec2(asp, 1.0);
-  float g = exp(-dot(gp, gp) * 5.2);
-  c += vec3(0.085, 0.046, 0.018) * g * (0.62 + 0.38 * wall);
-  c += vec3(0.16, 0.090, 0.035) * exp(-dot(gp, gp) * 30.0) * 0.36;
-
-  // subtle cone of dusty light
-  float coneX = 0.675 - (uv.y - 0.62) * 0.14;
-  float beam = (1.0 - smoothstep(0.015, 0.22, abs(uv.x - coneX))) * smoothstep(0.15, 0.55, uv.y) * (1.0 - smoothstep(0.58, 1.06, uv.y));
-  c += vec3(0.055, 0.034, 0.016) * beam * (0.35 + 0.65 * fbm2(vec2(uv.x * 5.0, uv.y * 2.0))) * 0.50;
-
-  // patinated bronze wall panel on the far right, soft and architectural
-  float px = smoothstep(0.902, 0.910, uv.x) * (1.0 - smoothstep(0.982, 0.990, uv.x));
-  float py = smoothstep(0.030, 0.085, uv.y) * (1.0 - smoothstep(0.875, 0.955, uv.y));
-  float panel = px * py;
-  float pv = fbm2(vec2(uv.x * 16.0, uv.y * 2.6) + 1.7);
-  float wisp = fbm2(vec2(uv.x * 24.0 + 1.2 * uv.y, uv.y * 3.6) + 4.1);
-  vec3 pcol = mix(vec3(0.010, 0.008, 0.006), vec3(0.040, 0.028, 0.018), pv);
-  float patm = smoothstep(0.51, 0.70, wisp * 0.75 + 0.25 * uv.y);
-  pcol = mix(pcol, vec3(0.020, 0.110, 0.096) * (0.45 + 0.9 * pv), patm * 0.74);
-  pcol *= 0.54 + 0.56 * smoothstep(0.04, 0.66, uv.y);
-  pcol += vec3(0.11, 0.075, 0.035) * smoothstep(0.0038, 0.0, abs(uv.x - 0.9048)) * smoothstep(0.03, 0.10, uv.y) * (1.0 - smoothstep(0.88, 0.94, uv.y)) * 0.8;
-  c = mix(c, pcol, panel * 0.90);
-
-  // recessed shadow just left of the panel
-  float shade = smoothstep(0.878, 0.902, uv.x) * (1.0 - smoothstep(0.902, 0.906, uv.x));
-  c *= 1.0 - 0.35 * shade * py;
-
-  // faint teal patina glow bleeding from the right edge
-  vec2 tp = (uv - vec2(0.962, 0.50)) * vec2(asp, 1.0);
-  c += vec3(0.008, 0.100, 0.090) * exp(-dot(tp, tp) * 9.0) * 0.72;
-
-  // keep the left side quiet for UI
-  c *= 0.52 + 0.48 * smoothstep(0.08, 0.55, uv.x);
-  c *= mix(0.50, 1.0, smoothstep(0.0, 0.14, uv.y));
-  return c;
-}
-
-// ---------------------------------------------------------------- materials
-vec3 shadeScene(int mat, vec3 p, vec3 n, vec3 rd) {
-  vec3 v = -rd;
-  vec3 key = normalize(vec3(-1.35, 2.10, 1.55));
-  vec3 rimD = normalize(vec3(1.35, 0.85, -1.60));
-  vec3 keyCol = vec3(1.00, 0.76, 0.46);
-  vec3 rimCol = vec3(0.16, 0.84, 0.80);
-  float ao = calcAO(p, n);
-  float sh = softShadow(p + n * 0.004, key, 6.0);
-  vec3 R = reflect(rd, n);
-  float ndv = max(dot(n, v), 0.0);
-  float fres = pow(1.0 - ndv, 3.0);
-
-  if (mat == 1) {
-    // aged bronze with verdigris patina in recesses and fine vertical rivulets
-    float n1 = fbm3(p * 3.6 + vec3(1.3, 7.1, 2.2));
-    float n2 = fbm3(vec3(p.x * 27.0, p.y * 3.0, p.z * 27.0) + 4.7);
-    float n3 = fbm3(p * 11.0 + 6.0);
-    float crev = 1.0 - ao;
-    float field = n1 * 0.48 + n3 * 0.20 + n2 * 0.24 + crev * 0.46 + 0.17 * smoothstep(1.15, 0.42, p.y) - 0.06;
-    float pat = smoothstep(0.55, 0.67, field);
-    float riv = smoothstep(0.61, 0.66, n2) * smoothstep(0.44, 0.58, n1);
-    pat = clamp(max(pat, riv * 0.90), 0.0, 1.0);
-
-    float wear = clamp(smoothstep(0.42, 0.72, fbm3(p * 5.8 + 2.0)) + 0.26 * pow(1.0 - ndv, 2.0), 0.0, 1.0);
-    float fine = fbm3(p * vec3(34.0, 40.0, 34.0) + 9.0);
-    float mottle = fbm3(p * 2.4 + 5.0);
-    vec3 bronzeA = mix(vec3(0.055, 0.026, 0.010), vec3(0.40, 0.21, 0.078), wear);
-    bronzeA = mix(bronzeA, vec3(0.72, 0.44, 0.18), smoothstep(0.56, 0.82, n2) * 0.30);
-    bronzeA *= 0.80 + 0.36 * fine;
-
-    vec3 patA = mix(vec3(0.007, 0.066, 0.060), vec3(0.055, 0.325, 0.285), smoothstep(0.26, 0.72, n2));
-    patA = mix(patA, vec3(0.31, 0.62, 0.50), smoothstep(0.60, 0.85, n3) * 0.46);
-    patA *= 0.76 + 0.46 * fine;
-
-    vec3 er = env(R);
-    vec3 tint = mix(vec3(0.40, 0.22, 0.10), vec3(0.92, 0.58, 0.27), wear);
-    vec3 diff = keyCol * (max(dot(n, key), 0.0) * 0.72 + 0.28) * (0.35 + 0.65 * sh) * 1.45
-              + rimCol * (max(dot(n, rimD), 0.0) * 0.78 + 0.10) * 1.15
-              + vec3(0.040, 0.032, 0.026) * ao;
-    vec3 hk = normalize(key + v);
-    vec3 hr = normalize(rimD + v);
-
-    vec3 metal = er * tint * (0.80 + 0.50 * fres) * (0.60 + 0.40 * sh) * (0.78 + 0.36 * mottle);
-    metal += bronzeA * diff * 0.45;
-    metal += keyCol * pow(max(dot(n, hk), 0.0), 280.0) * sh * 5.5;
-    metal += keyCol * pow(max(dot(n, hk), 0.0), 30.0) * sh * 0.22;
-    metal += rimCol * pow(max(dot(n, hr), 0.0), 110.0) * 1.6;
-
-    vec3 patC = patA * (diff * 0.86 + vec3(0.030, 0.048, 0.046) * ao);
-    patC += er * vec3(0.050, 0.090, 0.080) * (0.5 + fres);
-    patC += keyCol * pow(max(dot(n, hk), 0.0), 10.0) * sh * 0.06 * (0.35 + 0.65 * patA.g);
-
-    vec3 c = mix(metal, patC, pat);
-    c += mix(vec3(0.34, 0.22, 0.09), vec3(0.06, 0.42, 0.38), pat * 0.6) * pow(1.0 - ndv, 4.0) * (0.25 + 0.75 * max(dot(n, rimD), 0.0)) * 1.35;
-    return c * mix(0.40, 1.0, ao);
+float fbm3(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 3; i++) {
+    s += a * vnoise(p);
+    p = mat2(1.6, 1.2, -1.2, 1.6) * p + vec2(3.1, 7.7);
+    a *= 0.5;
   }
-
-  if (mat == 5) {
-    // dark fossil travertine plinth
-    float strata = fbm2(vec2(p.x * 3.5 + p.z * 2.0, p.y * 28.0 + 0.5 * sin(p.x * 3.0)));
-    float cloud = fbm3(p * vec3(6.0, 10.0, 6.0));
-    vec3 base = mix(vec3(0.012, 0.010, 0.008), vec3(0.060, 0.047, 0.034), smoothstep(0.38, 0.62, strata));
-    base = mix(base, vec3(0.13, 0.10, 0.07), smoothstep(0.64, 0.78, strata) * 0.35);
-    base *= 0.78 + 0.40 * cloud;
-    float pits = smoothstep(0.76, 0.85, vnoise3(p * vec3(38.0, 60.0, 38.0)));
-    base *= 1.0 - 0.45 * pits;
-    float top = smoothstep(0.55, 0.95, n.y);
-    vec3 er = env(R);
-    float sh2 = softShadow(p + n * 0.004, key, 6.0);
-    vec3 L = keyCol * (max(dot(n, key), 0.0) * 0.66 + 0.34) * sh2 * 1.55
-           + rimCol * max(dot(n, rimD), 0.0) * 0.55
-           + vec3(0.060, 0.048, 0.038) * ao;
-    vec3 c = base * L;
-    c += er * (0.030 + 0.09 * fres + 0.27 * top) * vec3(1.0, 0.85, 0.68);
-    c += keyCol * pow(max(dot(n, normalize(key + v)), 0.0), 42.0) * sh2 * (0.10 + 0.50 * top);
-    c += keyCol * pow(max(dot(n, normalize(key + v)), 0.0), 130.0) * sh2 * (0.06 + 0.30 * top);
-    vec2 fp = p.xz - vec2(1.04, 0.02);
-    float wash = exp(-dot(fp, fp) * 4.5) * top;
-    c += vec3(0.010, 0.065, 0.056) * wash * 0.42 * (0.4 + 0.6 * cloud);
-    return c * mix(0.32, 1.0, ao);
-  }
-
-  // wet dark museum floor
-  vec3 er = env(vec3(R.x, abs(R.y), R.z));
-  vec3 c = mix(vec3(0.0018, 0.0015, 0.0013), er * 0.34, 0.16 + fres * 0.42);
-  float pool = exp(-length(p.xz - vec2(1.04, 0.08)) * 0.95);
-  c += vec3(0.050, 0.034, 0.019) * pool * 0.60;
-  vec2 tp = p.xz - vec2(2.0, 0.2);
-  c += vec3(0.008, 0.045, 0.042) * exp(-dot(tp, tp) * 1.7) * 0.85;
-  float rip = fbm2(p.xz * 4.0 + 2.0);
-  c += vec3(0.004, 0.013, 0.010) * smoothstep(0.52, 0.82, rip) * 0.55;
-  float shf = softShadow(p + vec3(0.0, 0.01, 0.0), key, 3.8);
-  c *= 0.42 + 0.58 * shf;
-  return c;
+  return s;
 }
 
-vec3 tonemap(vec3 x) {
-  x = x / (1.0 + x * 0.34);
-  return pow(max(x, 0.0), vec3(0.4545));
+float band(float x, float c, float w) {
+  float d = (x - c) / w;
+  return exp(-d * d);
 }
 
+float seg(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
+  return length(pa - ba * h);
+}
+
+float segA(vec2 uv, vec2 a, vec2 b) {
+  return seg(uv * vec2(ASP, 1.0), a * vec2(ASP, 1.0), b * vec2(ASP, 1.0));
+}
+
+// Shared finish: gentle vignette, quiet-left shield for the UI copy, and fine grain/dither.
+vec3 finish(vec3 c, vec2 uv) {
+  vec2 q = (uv - 0.5) * vec2(ASP, 1.0);
+  c *= mix(0.66, 1.0, smoothstep(1.02, 0.28, length(q) * 1.10));
+  c *= mix(0.74, 1.0, smoothstep(0.0, 0.44, uv.x));
+  // Keep the top-centre clock / date / hint zone calm.
+  vec2 tp = (uv - vec2(0.50, 0.215)) * vec2(1.05, 2.15);
+  c *= 1.0 - 0.62 * exp(-dot(tp, tp) * 5.2);
+  c += (hash21(gl_FragCoord.xy * 0.73) - 0.5) * 0.011;
+  return clamp(c, 0.0, 1.0);
+}
+
+vec3 scene(vec2 uv) {
+  vec2 q = uv * vec2(ASP, 1.0);
+  float n1 = fbm(q * 1.9 + vec2(0.6, 2.3));
+  float n2 = fbm(q * 3.1 - vec2(1.2, 0.4));
+  float n3 = fbm(q * 4.6 + vec2(2.4, 1.1));
+
+  vec3 ink = vec3(0.020, 0.027, 0.024);
+  vec3 bronze = vec3(0.470, 0.265, 0.110);
+  vec3 copper = vec3(0.860, 0.510, 0.230);
+  vec3 patina = vec3(0.090, 0.480, 0.420);
+  vec3 mint = vec3(0.560, 0.880, 0.780);
+
+  vec2 gp = (uv - vec2(0.74, 0.47)) * vec2(ASP, 1.0);
+
+  // Verdigris slab flowing in from the quiet left.
+  float pf = uv.y * 0.92 + uv.x * 0.46 + 0.20 * sin((uv.x - 0.1) * 4.4) + (n1 - 0.5) * 0.36;
+  float patinaMask = band(pf, 0.700, 0.190) * (1.0 - 0.60 * smoothstep(0.48, 0.86, uv.x));
+  patinaMask *= 0.62 + 0.38 * smoothstep(0.30, 0.75, n2);
+
+  // Warm bronze field on the right.
+  vec3 col = ink;
+  col += bronze * smoothstep(0.34, 0.95, uv.x) * (0.64 + 0.34 * n1);
+  col += copper * 0.46 * exp(-dot(gp, gp) * 3.6) * (0.72 + 0.28 * n3);
+
+  // Layer the patina over the bronze.
+  col = mix(col, patina * (0.52 + 0.46 * n2), patinaMask * 0.72);
+  col += mint * 0.16 * patinaMask * smoothstep(0.55, 0.86, n2 + 0.18 * uv.y);
+
+  // Brushed strata lines across the metal.
+  float strata = 0.5 + 0.5 * sin(uv.y * 95.0 + 4.0 * fbm(q * 2.2) + vnoise(q * 14.0) * 1.6);
+  col += copper * pow(strata, 4.0) * 0.07 * smoothstep(0.42, 0.95, uv.x);
+  col += mint * pow(strata, 5.0) * 0.035 * patinaMask;
+
+  // A soft diagonal museum light on the bronze.
+  float shaft = band(uv.y - 0.34 + uv.x * 0.34, 0.0, 0.16);
+  col += copper * shaft * 0.10 * smoothstep(0.45, 0.9, uv.x);
+  return col;
+}
+
+vec3 renderAt(vec2 fc) {
+  vec2 uv = fc / res;
+  return finish(scene(uv), uv);
+}
 void main() {
-  vec2 uv = gl_FragCoord.xy / res;
-  float asp = res.x / res.y;
-  vec3 bg = backdrop(uv);
-
-  vec3 ro = vec3(-0.48, 1.06, 3.78);
-  vec3 ta = vec3(0.30, 0.82, 0.00);
-  vec3 ww = normalize(ta - ro);
-  vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
-  vec3 vv = cross(uu, ww);
-  vec2 q = (gl_FragCoord.xy - 0.5 * res) / res.y;
-  vec3 rd = normalize(q.x * uu + q.y * vv + 1.44 * ww);
-
-  vec2 hit = march(ro, rd);
-  vec3 col = bg;
-  if (hit.x > 0.0) {
-    vec3 p = ro + rd * hit.x;
-    vec3 n = calcNormal(p);
-    int mat = int(hit.y + 0.5);
-    vec3 sc = shadeScene(mat, p, n, rd);
-    float fog = 1.0 - exp(-hit.x * (mat == 4 ? 0.26 : 0.020));
-    sc = mix(sc, bg, fog);
-    col = sc;
-  }
-
-  col = tonemap(col * 1.16);
-
-  vec2 vp = (uv - 0.5) * vec2(asp * 0.86, 1.0);
-  col *= mix(0.58, 1.0, smoothstep(1.05, 0.28, length(vp) * 1.12));
-  col += (hash21(gl_FragCoord.xy + 7.0) - 0.5) * 0.016;
-  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+  vec3 col = 0.5 * (renderAt(gl_FragCoord.xy + vec2(0.25, 0.25)) +
+                    renderAt(gl_FragCoord.xy + vec2(-0.25, -0.25)));
+  gl_FragColor = vec4(col, 1.0);
 }
 </script>
 <script>

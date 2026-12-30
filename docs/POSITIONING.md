@@ -18,11 +18,13 @@ An unofficial, local-first Android companion for the round Tripper Dash.
   and does not need the Royal Enfield app; **Ride Lock** switches the phone panel off while the stream
   keeps running; **album art on the dash** turns the home screen into a full-bleed record sleeve when
   music plays; a renderer built for a 526 × 300 stream seen through a 263 px circle; the original
-  40-glyph **TailGunner Line** manoeuvre set; sixteen studio themes with live AGSL and raymarched art;
+  40-glyph **TailGunner Line** manoeuvre set; sixteen studio themes with live AGSL and raymarched art, including nine code-drawn
+  colour-field studios, plus custom wallpapers for the home screen;
   media, cover art and calls on the glass; stick zoom, thermal ladder, a loopback simulator that needs
   no motorcycle; MIT source with no accounts or telemetry.
 - **Value:** the rider gets Google Maps, now playing and calls in one place on the round glass,
-  in a look they chose, without keeping the phone screen lit or the Royal Enfield app open.
+  in a look they chose (a procedural studio or their own photo), without keeping the phone
+  screen lit or the Royal Enfield app open.
 - **Best-fit users:** owners of a 2026 Royal Enfield Guerrilla 450 with the round Tripper Dash who use
   Android 14+, Shizuku, Google Maps and personal sideloading.
 - **Market category:** unofficial Android companion for the Royal Enfield Tripper Dash.
@@ -101,8 +103,11 @@ It is not for:
 Keep these consistent across the README, social preview, press kit and posts:
 
 - The original **Winged T Seal** app icon (oxblood roundel, gold bezel, ivory T, red feathers, `450`).
-- The **Roadside Seal** repository art: oxblood and ivory fields split by twin gold pinstripes, Barlow
-  Condensed italic type, and twin round gauges cut from real dash renders in machined bezels.
+- The **Broadside** repository art: ink on bone paper, one signal red, Archivo Black and Archivo
+  type, flat real dash frames with a hard red offset block.
+- **Colour-field studios:** nine code-drawn light fields for the Guerrilla 450 colours beside the
+  Twilight Wing and Liquid Chrome flagships; plus **custom wallpapers** so the rider can put their
+  own photo behind the glass in Full mode.
 - **Blue Hour · Twilight Wing** and **Liquid Chrome**, the two procedural studio flagships, and the
   full-bleed album art home mode.
 - **The dash that has your back.** — the sweep rider who guards the back of the pack.

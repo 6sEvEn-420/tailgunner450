@@ -115,202 +115,138 @@ float2 zoomAbout(float2 sp, float zoom) {
 }
 """
 
-    // ------------------------------------------------------------------ theme bodies
+    // ------------------------------------------------------------------ colour-field FX
+    // The nine light-field studios share one compact AGSL pass. Each colour carries its own
+    // palette, drift, band timing and mote field: a gentle breathing zoom, a travelling soft light
+    // band and theme-tinted drifting motes. It stays cheap enough for the 6 fps dash encoder and
+    // the ~12 fps UI hero; software canvases and reduced motion use the baked field.
 
+    private data class FieldFx(
+        val label: String,
+        val c1: String,
+        val c2: String,
+        val zoomPeriod: String,
+        val driftAmp: String,
+        val driftPeriod: String,
+        val driftFreq: String,
+        val flowX: String,
+        val flowY: String,
+        val bandX: String,
+        val bandY: String,
+        val bandFreq: String,
+        val bandSharp: String,
+        val bandOffset: String,
+        val bandPeriod: String,
+        val bandWidth: String,
+        val bandAmp: String,
+        val sweepPeriod: String,
+        val sweepAmp: String,
+        val spotX: String,
+        val spotY: String,
+        val spotRad: String,
+        val moteX0: String,
+        val moteXR: String,
+        val moteR0: String,
+        val moteR1: String,
+        val moteAmp: String,
+        val motePeriod: String,
+        val seed: String
+    )
 
+    private val FIELD_FX: Map<String, FieldFx> = linkedMapOf(
+        "cobaltcrest" to FieldFx(
+            "Ice Silk Drift", "float3(0.42, 0.68, 1.00)", "float3(0.78, 0.90, 1.00)",
+            "26.0", "0.004", "24.0", "5.0", "2.2", "2.0", "0.48", "1.04",
+            "7.0", "4.0", "0.115", "18.0", "0.090", "0.16", "9.0", "0.06",
+            "0.72", "0.47", "14.0", "0.46", "0.50", "0.0018", "0.0024", "0.30", "44.0", "3.1"
+        ),
+        "waspseason" to FieldFx(
+            "Arc Flicker", "float3(1.00, 0.80, 0.10)", "float3(0.58, 0.36, 1.00)",
+            "28.0", "0.003", "16.0", "6.0", "2.6", "2.4", "0.58", "1.00",
+            "9.0", "6.0", "0.775", "11.0", "0.070", "0.20", "6.0", "0.08",
+            "0.70", "0.50", "12.0", "0.44", "0.48", "0.0018", "0.0026", "0.28", "30.0", "4.7"
+        ),
+        "playanoir" to FieldFx(
+            "Ember Veins", "float3(1.00, 0.34, 0.10)", "float3(1.00, 0.66, 0.28)",
+            "25.0", "0.005", "22.0", "4.5", "2.4", "2.2", "0.28", "1.00",
+            "5.5", "5.0", "0.540", "21.0", "0.110", "0.10", "10.0", "0.05",
+            "0.73", "0.56", "15.0", "0.46", "0.46", "0.0018", "0.0028", "0.34", "36.0", "1.9"
+        ),
+        "gildedember" to FieldFx(
+            "Molten Flow", "float3(1.00, 0.74, 0.26)", "float3(1.00, 0.90, 0.66)",
+            "24.0", "0.004", "21.0", "4.0", "2.1", "2.0", "0.36", "1.02",
+            "6.2", "4.0", "0.300", "19.0", "0.120", "0.15", "8.5", "0.06",
+            "0.72", "0.52", "13.0", "0.54", "0.36", "0.0018", "0.0026", "0.32", "40.0", "2.7"
+        ),
+        "bronzepatina" to FieldFx(
+            "Patina Shimmer", "float3(0.86, 0.52, 0.24)", "float3(0.52, 0.82, 0.72)",
+            "30.0", "0.003", "26.0", "3.5", "2.0", "1.9", "0.34", "0.90",
+            "5.0", "5.0", "0.360", "24.0", "0.130", "0.10", "12.0", "0.045",
+            "0.73", "0.48", "16.0", "0.40", "0.55", "0.0018", "0.0024", "0.16", "48.0", "6.4"
+        ),
+        "ashfall" to FieldFx(
+            "Ash Fog Drift", "float3(0.42, 0.58, 0.40)", "float3(0.70, 0.72, 0.64)",
+            "32.0", "0.007", "34.0", "2.6", "1.7", "1.5", "0.28", "0.90",
+            "3.6", "3.0", "0.620", "28.0", "0.160", "0.09", "16.0", "0.035",
+            "0.72", "0.60", "10.0", "0.40", "0.50", "0.0018", "0.0024", "0.20", "52.0", "8.3"
+        ),
+        "acidcanopy" to FieldFx(
+            "Acid Pulse", "float3(0.74, 1.00, 0.28)", "float3(0.30, 0.86, 0.92)",
+            "24.0", "0.003", "18.0", "5.0", "2.3", "2.1", "0.56", "1.00",
+            "8.0", "7.0", "0.875", "12.0", "0.060", "0.16", "7.0", "0.06",
+            "0.68", "0.52", "15.0", "0.48", "0.46", "0.0017", "0.0025", "0.30", "26.0", "2.2"
+        ),
+        "scarletapex" to FieldFx(
+            "Redline Shimmer", "float3(1.00, 0.28, 0.12)", "float3(1.00, 0.72, 0.46)",
+            "22.0", "0.004", "9.0", "6.0", "2.4", "2.2", "0.42", "1.00",
+            "7.5", "6.0", "0.765", "7.5", "0.055", "0.15", "5.5", "0.06",
+            "0.72", "0.53", "13.0", "0.46", "0.48", "0.0017", "0.0025", "0.26", "22.0", "7.1"
+        ),
+        "apexnoir" to FieldFx(
+            "Pulse Glint", "float3(1.00, 0.20, 0.12)", "float3(1.00, 0.70, 0.56)",
+            "26.0", "0.0015", "20.0", "3.0", "2.0", "2.0", "0.00", "1.00",
+            "4.0", "5.0", "0.540", "10.0", "0.060", "0.05", "7.0", "0.05",
+            "0.672", "0.540", "26.0", "0.54", "0.20", "0.0016", "0.0022", "0.12", "32.0", "9.4"
+        )
+    )
 
-
-
-
-    private const val ACID_BODY = """
+    private fun fieldBody(themeId: String, f: FieldFx): String = """
+// TailGunner live FX — $themeId
 half4 main(float2 fragCoord) {
     float2 stage = coverStage(fragCoord, iResolution);
-    float2 uv0 = stage / uStageRes;
     float t = iTime;
-    float zoom = 1.010 + 0.0040 * sin(t * TAU / 24.0);
+    float zoom = 1.010 + 0.004 * sin(t * TAU / ${f.zoomPeriod});
     float2 sp = zoomAbout(stage, zoom);
-    // swaying projected leaf shadows on the glasshouse wall
-    sp.x += sin(t * TAU / 12.0 + uv0.y * 7.0) * 1.5 * smoothstep(0.42, 0.62, uv0.x);
+    float2 uv0 = sp / uStageRes;
+    sp.x += ${f.driftAmp} * sin(t * TAU / ${f.driftPeriod} + uv0.y * ${f.driftFreq});
+    sp.y += ${f.driftAmp} * 0.7 * cos(t * TAU / ${f.driftPeriod} + uv0.x * ${f.driftFreq});
     float4 src = baseAt(sp);
     float3 c = src.rgb;
     float2 uv = sp / uStageRes;
-
-    float lime = smoothstep(0.56, 0.86, c.g) * smoothstep(0.46, 0.80, c.r) * (1.0 - smoothstep(0.22, 0.46, c.b));
-    float leaf = smoothstep(0.10, 0.34, c.g - c.r) * smoothstep(0.16, 0.42, c.g);
-    float blue = smoothstep(0.10, 0.34, c.b - c.g * 0.8) * smoothstep(0.22, 0.52, c.b);
-
-    // lime blade carries a moving energy pulse
-    float along = uv.x - uv.y * 0.9;
-    float pulse = pow(0.5 + 0.5 * sin(along * 13.0 - t * TAU / 2.4), 5.0);
-    float breathe = 0.78 + 0.22 * sin(t * TAU / 4.0);
-    c += lime * float3(0.68, 1.0, 0.34) * (0.32 + 0.70 * pulse) * breathe;
-    c += lime * float3(0.95, 1.0, 0.76) * pow(pulse, 2.0) * 0.55;
-
-    // travelling halo packet along the slash segment
-    float sd = segDist(uv * float2(1.753, 1.0), float2(0.575, 0.625) * float2(1.753, 1.0), float2(0.795, 0.325) * float2(1.753, 1.0));
-    float halo = exp(-sd * sd / 0.0016);
-    float packet = exp(-pow((along - (0.16 + 0.50 * fract(t / 3.6))) / 0.080, 2.0));
-    c += float3(0.55, 1.0, 0.25) * halo * (0.18 + 0.55 * packet) * breathe;
-
-    // cool caustics sliding over the blown emerald fronds
-    float caustN = fbm(float2(uv.x * 7.0 + t * 0.11, uv.y * 6.0 - t * 0.085) + float2(5.0, 2.0));
-    float caust = pow(0.5 + 0.5 * sin(uv.x * 13.0 + uv.y * 10.0 + t * TAU / 4.8 + caustN * 4.0), 6.0);
-    c += leaf * float3(0.22, 0.70, 0.32) * caust * 0.50;
-    c += leaf * float3(0.35, 0.95, 0.55) * pow(caust, 2.0) * 0.18;
-
-    // cobalt crystal base breathes
-    float bp = 0.55 + 0.45 * sin(t * TAU / 3.6 + uv.y * 14.0);
-    c += blue * float3(0.14, 0.44, 1.0) * bp * 0.48;
-    c += blue * float3(0.45, 0.72, 1.0) * pow(bp, 3.0) * 0.22;
-
-    // greenhouse wall mist
-    float wall = smoothstep(0.40, 0.55, uv.x) * (1.0 - smoothstep(0.10, 0.34, c.g - c.r));
-    float hazeN = fbm(float2(uv.x * 2.6 - t * 0.05, uv.y * 2.2 + t * 0.03) + 7.0);
-    c += float3(0.06, 0.20, 0.12) * smoothstep(0.45, 0.82, hazeN) * wall * 0.35 * (0.75 + 0.25 * sin(t * TAU / 8.0));
-
-    // floating glowing spores
-    for (int i = 0; i < 16; i++) {
-        float fi = float(i);
-        float sx = 0.44 + 0.48 * hash21(float2(fi, 2.1));
-        float ph = fract(hash21(float2(fi, 6.7)) + t / 24.0);
-        float sy = 0.88 - 0.74 * ph;
-        float2 dp = (uv - float2(sx + 0.03 * sin(t * TAU / 8.0 + fi * 2.2), sy)) * float2(1.753, 1.0);
-        float rr = 0.0028 + 0.0042 * hash21(float2(fi, 4.6));
-        float glow = exp(-dot(dp, dp) / (rr * rr * 2.0));
-        float tw = 0.45 + 0.55 * sin(t * (1.6 + hash21(float2(fi, 3.5)) * 2.4) + fi * 3.1);
-        float3 tint = mix(float3(0.62, 1.0, 0.30), float3(0.25, 0.62, 1.0), step(0.55, hash21(float2(fi, 1.1))));
-        c += tint * glow * smoothstep(0.0, 0.12, ph) * smoothstep(1.0, 0.84, ph) * tw * 0.55;
-    }
-    return half4(clamp(c, 0.0, 1.0), 1.0);
-}
-"""
-
-    private const val SCARLET_BODY = """
-half4 main(float2 fragCoord) {
-    float2 stage = coverStage(fragCoord, iResolution);
-    float2 uv0 = stage / uStageRes;
-    float t = iTime;
-    float zoom = 1.010 + 0.0040 * sin(t * TAU / 20.0);
-    float2 sp = zoomAbout(stage, zoom);
-    // heat shimmer over the right half / below the wing
-    float heat = smoothstep(0.38, 0.58, uv0.x) * smoothstep(0.24, 0.50, uv0.y) * (1.0 - smoothstep(0.86, 0.98, uv0.x));
-    float wob = sin(uv0.y * 96.0 - t * TAU / 1.8 + uv0.x * 34.0) * 1.35 * heat;
-    sp.x += wob;
-    sp.y += sin(uv0.x * 62.0 + t * TAU / 2.4) * 0.70 * heat * smoothstep(0.36, 0.85, uv0.y);
-    float4 src = baseAt(sp);
-    float3 c = src.rgb;
-    float2 uv = sp / uStageRes;
-
-    float redMask = smoothstep(0.18, 0.48, c.r - max(c.g * 0.86, c.b * 0.90)) * smoothstep(0.18, 0.52, c.r);
-    // diagonal redline streak: passes ~(0.238,0.667) -> (0.950,0.300)
-    float ly = 0.667 - 0.515 * (uv.x - 0.238);
-    float ld = abs(uv.y - ly);
-    float lineMask = exp(-ld * ld / 0.00042) * smoothstep(0.20, 0.30, uv.x) * (1.0 - smoothstep(0.94, 1.02, uv.x));
-
-    // a hot red pulse runs left to right along the line every 6 s
-    float tt = fract(t / 6.0);
-    float px = mix(0.24, 1.04, tt);
-    float packet = exp(-pow((uv.x - px) / 0.065, 2.0));
-    float packetSharp = exp(-pow((uv.x - px) / 0.024, 2.0));
-    c += (redMask * 0.78 + lineMask * 0.55) * float3(1.0, 0.24, 0.11) * packet * 0.72;
-    c += lineMask * float3(1.0, 0.82, 0.70) * packetSharp * 1.15;
-    c += redMask * float3(1.0, 0.22, 0.12) * (0.16 + 0.15 * sin(t * TAU / 4.0));
-
-    // specular sweep across the carbon aero vane and titanium lip
-    float sweepPos = 0.50 + 0.26 * sin(t * TAU / 12.0);
-    float coord = uv.x * 0.9 - uv.y * 0.7;
-    float sweep = exp(-pow((coord - (sweepPos * 0.9 - 0.35 * 0.7)) / 0.13, 2.0));
-    float wingRegion = smoothstep(0.44, 0.54, uv.x) * smoothstep(0.20, 0.30, uv.y) * (1.0 - smoothstep(0.62, 0.74, uv.y));
-    float bright = smoothstep(0.16, 0.62, luma(c));
-    c += bright * wingRegion * float3(0.86, 0.93, 1.0) * sweep * 0.38;
-
-    // red bay glow breathes behind the wing
-    float2 hp = (uv - float2(0.84, 0.64)) * float2(1.20, 1.0);
-    float halo = exp(-dot(hp, hp) * 3.2);
-    c += float3(0.54, 0.05, 0.05) * halo * (0.07 + 0.08 * sin(t * TAU / 6.0));
-    c *= 1.0 + 0.03 * sin(t * TAU / 6.0) * smoothstep(0.35, 0.95, uv.x);
-
-    // sparks trailing off the hot streak
+    float n1 = fbm(uv * float2(${f.flowX}, ${f.flowY}) + float2(t * 0.013, -t * 0.009));
+    float n2 = fbm(uv * float2(${f.flowX} * 2.1, ${f.flowY} * 1.8) - float2(t * 0.017, t * 0.011));
+    float along = uv.y * ${f.bandY} + uv.x * ${f.bandX} + 0.16 * (n1 - 0.5);
+    float pos = ${f.bandOffset} + 0.16 * sin(t * TAU / ${f.bandPeriod});
+    float band = exp(-pow((along - pos) / ${f.bandWidth}, 2.0));
+    float sweep = 0.5 + 0.5 * sin(along * ${f.bandFreq} - t * TAU / ${f.sweepPeriod} + n2 * 2.0);
+    sweep = pow(sweep, ${f.bandSharp});
+    c += ${f.c1} * band * ${f.bandAmp} * (0.72 + 0.28 * sweep);
+    float2 spot = (uv - float2(${f.spotX}, ${f.spotY})) * float2(1.753, 1.0);
+    c += ${f.c2} * ${f.sweepAmp} * exp(-dot(spot, spot) * ${f.spotRad}) * (0.55 + 0.45 * sweep);
     for (int i = 0; i < 10; i++) {
         float fi = float(i);
-        float bx = 0.34 + 0.56 * hash21(float2(fi, 2.9));
-        float ph = fract(hash21(float2(fi, 6.1)) + t / 18.0);
-        float sx = bx + 0.06 * (ph - 0.5) + 0.02 * sin(t * TAU / 7.0 + fi * 2.0);
-        float sy = 0.667 - 0.515 * (bx - 0.238) - 0.10 * ph - 0.02 * sin(fi * 3.0);
-        float2 dp = (uv - float2(sx, sy)) * float2(1.753, 1.0);
-        float rr = 0.0024 + 0.0034 * hash21(float2(fi, 4.2));
-        float glow = exp(-dot(dp, dp) / (rr * rr * 2.0));
-        float tw = 0.45 + 0.55 * sin(t * (1.5 + hash21(float2(fi, 3.1)) * 2.0) + fi * 3.4);
-        c += mix(float3(1.0, 0.30, 0.18), float3(1.0, 0.78, 0.62), hash21(float2(fi, 8.8)))
-           * glow * smoothstep(0.0, 0.12, ph) * smoothstep(1.0, 0.80, ph) * tw * 0.52;
+        float sx = ${f.moteX0} + ${f.moteXR} * hash21(float2(fi, ${f.seed}));
+        float ph = fract(hash21(float2(fi, ${f.seed} + 2.7)) + t / ${f.motePeriod});
+        float sy = 0.08 + 0.84 * ph;
+        float2 dp = (uv - float2(sx + 0.018 * sin(t * TAU / 11.0 + fi * 2.1), sy)) * float2(1.753, 1.0);
+        float rr = ${f.moteR0} + ${f.moteR1} * hash21(float2(fi, ${f.seed} + 5.1));
+        float tw = 0.45 + 0.55 * sin(t * (0.8 + hash21(float2(fi, ${f.seed} + 3.3)) * 1.8) + fi * 2.4);
+        c += ${f.c2} * exp(-dot(dp, dp) / (rr * rr)) * tw * smoothstep(0.0, 0.10, ph) * smoothstep(1.0, 0.88, ph) * ${f.moteAmp};
     }
     return half4(clamp(c, 0.0, 1.0), 1.0);
 }
 """
 
-    private const val GRAPHITE_BODY = """
-half4 main(float2 fragCoord) {
-    float2 stage = coverStage(fragCoord, iResolution);
-    float t = iTime;
-    float zoom = 1.008 + 0.0030 * sin(t * TAU / 30.0);
-    float2 sp = zoomAbout(stage, zoom);
-    float4 src = baseAt(sp);
-    float3 c = src.rgb;
-    float2 uv = sp / uStageRes;
-
-    float redMask = smoothstep(0.08, 0.34, c.r - max(c.g, c.b)) * smoothstep(0.12, 0.40, c.r);
-
-    // travelling ECG packet moves across the monolith every 7.2 s
-    float prog = fract(t / 7.2);
-    float centerX = 0.50 + 0.32 * prog;
-    float packet = exp(-pow((uv.x - centerX) / 0.055, 2.0));
-    float corePack = exp(-pow((uv.x - centerX) / 0.020, 2.0));
-    c += redMask * float3(1.0, 0.16, 0.12) * (0.26 + 0.85 * packet);
-    c += redMask * float3(1.0, 0.82, 0.78) * corePack * 0.95;
-
-    // double-thump heartbeat glow across all red geometry
-    float beatPhase = fract(t / 1.2);
-    float beat = exp(-pow((beatPhase - 0.12) / 0.045, 2.0)) + 0.62 * exp(-pow((beatPhase - 0.30) / 0.052, 2.0));
-    c += redMask * float3(1.0, 0.20, 0.15) * beat * 0.34;
-
-    // dial running lights around the machined centre
-    float2 dp = (uv - float2(0.677, 0.525)) * float2(1.753, 1.0);
-    float rad = length(dp);
-    float ang = atan(dp.y, dp.x);
-    float dial = exp(-pow((rad - 0.088) / 0.030, 2.0));
-    float dialLights = pow(0.5 + 0.5 * sin(ang * 2.0 - t * TAU / 4.0), 6.0) * dial;
-    c += float3(1.0, 0.20, 0.15) * dialLights * 0.48;
-    c += float3(1.0, 0.62, 0.55) * pow(dialLights, 3.0) * 0.35;
-
-    // faint red scanner descending over the graphite block
-    float monMask = smoothstep(0.545, 0.575, uv.x) * (1.0 - smoothstep(0.745, 0.775, uv.x))
-                  * smoothstep(0.24, 0.30, uv.y) * (1.0 - smoothstep(0.90, 0.94, uv.y));
-    float scanY = 0.29 + 0.58 * fract(t / 12.0);
-    float scan = exp(-pow((uv.y - scanY) / 0.006, 2.0));
-    c += monMask * float3(1.0, 0.24, 0.18) * scan * 0.11;
-
-    // sparse telemetry blips blinking on the blueprint grid
-    float2 gc = floor(uv * float2(14.0, 8.0));
-    float2 gf = fract(uv * float2(14.0, 8.0));
-    float pick = step(0.80, hash21(gc + 3.7));
-    float ph = hash21(gc + 11.3);
-    float tw = pow(0.5 + 0.5 * sin(t * TAU / 3.6 + ph * TAU), 10.0);
-    float point = exp(-dot(gf - 0.5, gf - 0.5) * 900.0);
-    float wall = smoothstep(0.40, 0.52, uv.x) * (1.0 - monMask);
-    c += float3(1.0, 0.28, 0.20) * pick * tw * point * wall * 0.40;
-
-    // cold light strips breathe softly
-    float cool = smoothstep(0.30, 0.70, luma(c)) * (1.0 - smoothstep(0.04, 0.22, c.r - c.b));
-    c += float3(0.40, 0.62, 1.0) * cool * (0.035 + 0.035 * sin(t * TAU / 6.0));
-    return half4(clamp(c, 0.0, 1.0), 1.0);
-}
-"""
-
-    // Blue Hour — original Twilight Wing stage: glossy twilight-blue lacquer wing on a gunmetal
-    // plinth, warm golden projector optic, carbon keel, gold strakes and a wet mirror floor.
-    // Flagship live overlay shared by the 1052x600 stage (hero/preview) and the 526x300 6 fps dash
-    // stream. Anchors (u,v top-down): optic (0.593, 0.587), wing centroid ~(0.76, 0.42),
-    // plinth (0.650, 0.805), floor pool ~(0.62, 0.90).
     private const val BLUEHOUR_BODY = """
 half4 main(float2 fragCoord) {
     float2 stage = coverStage(fragCoord, iResolution);
@@ -451,134 +387,18 @@ half4 main(float2 fragCoord) {
 }
 """
 
-    // Porcelain Ice body (written after the scene rework; placeholder uses color-driven icy shimmer)
-    private const val COBALT_BODY = """
-half4 main(float2 fragCoord) {
-    float2 stage = coverStage(fragCoord, iResolution);
-    float t = iTime;
-    float zoom = 1.010 + 0.0040 * sin(t * TAU / 24.0);
-    float2 sp = zoomAbout(stage, zoom);
-    float2 uv0 = sp / uStageRes;
-
-    // first tap derives the cobalt-glass mask; glass pixels are then resampled with a gentle
-    // animated refraction wobble so the frozen wave feels liquid without softening porcelain.
-    float4 s0 = baseAt(sp);
-    float blue0 = smoothstep(0.06, 0.26, s0.b - s0.g * 0.45) * smoothstep(0.16, 0.42, s0.b);
-    float2 wc = (uv0 - float2(0.70, 0.46)) * float2(1.753, 1.0);
-    float waveRegion = smoothstep(0.47, 0.56, uv0.x) * exp(-dot(wc, wc) * 4.6);
-    float2 wobble = float2(
-        sin(uv0.y * 42.0 - t * TAU / 4.0 + uv0.x * 18.0),
-        cos(uv0.x * 36.0 + t * TAU / 5.0 - uv0.y * 22.0)
-    ) * 1.25 * blue0 * waveRegion;
-    float4 src = baseAt(sp + wobble);
-    float3 c = src.rgb;
-    float2 uv = sp / uStageRes;
-
-    float blue = smoothstep(0.06, 0.26, c.b - c.g * 0.45) * smoothstep(0.16, 0.42, c.b);
-    float white = smoothstep(0.42, 0.80, luma(c));
-    float2 cc = (uv - float2(0.69, 0.47)) * float2(1.753, 1.0);
-    float cluster = exp(-dot(cc, cc) * 9.0);
-
-    // flowing UV-scrolled caustics sliding around the cobalt spiral wave
-    float flow = fbm(float2(uv.x * 4.8 + t * 0.14, uv.y * 5.6 - t * 0.11) + float2(2.3, 1.1));
-    float band = pow(0.5 + 0.5 * sin(uv.x * 10.0 + uv.y * 7.0 - t * TAU / 3.6 + flow * 4.5), 5.0);
-    float band2 = pow(0.5 + 0.5 * sin(uv.y * 9.0 - uv.x * 5.0 + t * TAU / 4.8 + flow * 3.0), 8.0);
-    c += blue * float3(0.32, 0.70, 1.0) * band * 0.52;
-    c += blue * float3(0.72, 0.92, 1.0) * pow(band, 3.0) * 0.34;
-    c += blue * float3(0.50, 0.84, 1.0) * band2 * 0.34;
-
-    // drifting specular sweep across the suspended porcelain shards
-    float sweepPos = 0.50 + 0.24 * sin(t * TAU / 10.0);
-    float sweep = exp(-pow((uv.x * 0.8 - uv.y * 0.6 - (sweepPos * 0.8 - 0.35 * 0.6)) / 0.14, 2.0));
-    c += white * (0.35 + 0.65 * cluster) * float3(0.86, 0.95, 1.0) * sweep * 0.38;
-
-    // breathe the two baked ice flares gently instead of stacking new flares on them
-    float2 f1p = (uv - float2(0.612, 0.198)) * float2(1.753, 1.0);
-    float2 f2p = (uv - float2(0.634, 0.302)) * float2(1.753, 1.0);
-    float tw1 = 0.5 + 0.5 * sin(t * TAU / 4.0);
-    float tw2 = 0.5 + 0.5 * sin(t * TAU / 3.0 + 1.7);
-    c += float3(0.70, 0.90, 1.0) * (exp(-dot(f1p, f1p) * 4200.0) * tw1 + exp(-dot(f2p, f2p) * 4200.0) * tw2) * 0.75;
-
-    // glacial halo breathes behind the curl
-    float2 hp = (uv - float2(0.69, 0.44)) * float2(1.35, 1.0);
-    float halo = exp(-dot(hp, hp) * 4.5);
-    c *= 1.0 + 0.055 * sin(t * TAU / 8.0) * halo;
-    c += float3(0.05, 0.21, 0.46) * halo * (0.055 + 0.045 * sin(t * TAU / 8.0 + 1.0));
-
-    // icy rim-light chasing around the plinth's frosted ring
-    float2 ep = (uv - float2(0.735, 0.725)) * float2(1.753, 1.0);
-    float2 en = ep / float2(0.205, 0.082);
-    float er = length(en);
-    float ea = atan(en.y, en.x);
-    float rim = exp(-pow((er - 1.0) / 0.075, 2.0));
-    float chase = pow(0.5 + 0.5 * sin(ea * 2.0 - t * TAU / 4.0), 6.0);
-    c += blue * rim * float3(0.42, 0.76, 1.0) * (0.20 + 0.50 * chase) * 0.55;
-
-    // cold aurora haze drifting behind the wave on the right
-    float aur = fbm(float2(uv.x * 2.7 + t * 0.055, uv.y * 4.2 - t * 0.08) + float2(5.0, 2.0));
-    c += float3(0.014, 0.070, 0.165) * smoothstep(0.52, 0.84, aur)
-       * smoothstep(0.38, 0.62, uv.x) * (0.55 + 0.45 * sin(t * TAU / 12.0 + aur * 3.0));
-
-    // drifting frost / ice dust, some rising, some falling slowly
-    for (int i = 0; i < 18; i++) {
-        float fi = float(i);
-        float seed = hash21(float2(fi, 7.1));
-        float sx = 0.42 + 0.55 * hash21(float2(fi, 2.3));
-        float ph = fract(hash21(float2(fi, 6.4)) + t / 30.0);
-        float sy = hash21(float2(fi, 4.1)) > 0.35 ? 0.94 - 0.90 * ph : 0.06 + 0.88 * ph;
-        float2 dp = (uv - float2(sx + 0.032 * sin(t * TAU / 10.0 + fi * 2.0), sy)) * float2(1.753, 1.0);
-        float rr = 0.0022 + 0.0034 * hash21(float2(fi, 4.8));
-        float glow = exp(-dot(dp, dp) / (rr * rr * 2.0));
-        float tw = 0.45 + 0.55 * sin(t * (1.3 + hash21(float2(fi, 3.2)) * 2.2) + fi * 2.9);
-        c += float3(0.68, 0.86, 1.0) * glow * smoothstep(0.0, 0.12, ph) * smoothstep(1.0, 0.86, ph) * tw * 0.5;
-    }
-    return half4(clamp(c, 0.0, 1.0), 1.0);
-}
-"""
-
-    private val bodies: Map<String, String> by lazy {
-        linkedMapOf(
-            "cobaltcrest" to COBALT_BODY,
-            "acidcanopy" to ACID_BODY,
-            "scarletapex" to SCARLET_BODY,
-            "apexnoir" to GRAPHITE_BODY,
-            "bluehour" to BLUEHOUR_BODY
-        )
-    }
-
-    fun supports(themeId: String): Boolean =
-        themeId in bodies || themeId == "waspseason" || themeId == "playanoir" ||
-            themeId == "gildedember" || themeId == "bronzepatina" || themeId == "ashfall"
+    fun supports(themeId: String): Boolean = themeId == "bluehour" || themeId in FIELD_FX
 
     /** One-line motion descriptor shown as the live-FX chip on the hero. */
     fun motionLabel(themeId: String): String = when (themeId) {
-        "cobaltcrest" -> "Aurora Caustics"
-        "waspseason" -> "Live Arc Flicker"
-        "playanoir" -> "Ember Drift"
-        "gildedember" -> "Molten Flow"
-        "bronzepatina" -> "Rotary Glints"
-        "ashfall" -> "Mist Drift"
-        "acidcanopy" -> "Spore Bloom"
-        "scarletapex" -> "Heat Shimmer"
-        "apexnoir" -> "Pulse Sweep"
         "bluehour" -> "Midnight Sheen"
-        else -> "Still"
+        else -> FIELD_FX[themeId]?.label ?: "Still"
     }
 
     internal fun programFor(themeId: String): String {
-        // These three have full bespoke AGSL programs drafted by the FX subagent; they carry their
-        // own prelude and use the same uniform interface as StudioFx.
-        val full = when (themeId) {
-            "waspseason" -> StudioFxDrafts.FX_WASPSEASON
-            "playanoir" -> StudioFxDrafts.FX_PLAYANOIR
-            "gildedember" -> StudioFxDrafts.FX_GILDEDEMBER
-            "bronzepatina" -> StudioFxDrafts.FX_BRONZEPATINA
-            "ashfall" -> StudioFxDrafts.FX_ASHFALL
-            else -> null
-        }
-        if (full != null) return full
-        val body = bodies[themeId] ?: error("No Studio FX program for theme: $themeId")
-        return PRELUDE + body
+        if (themeId == "bluehour") return PRELUDE + BLUEHOUR_BODY
+        val fx = FIELD_FX[themeId] ?: error("No Studio FX program for theme: $themeId")
+        return PRELUDE + fieldBody(themeId, fx)
     }
 
     /**

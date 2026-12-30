@@ -47,7 +47,7 @@ def bake(theme_id: str) -> tuple[int, int]:
         if im.size != (STAGE_W, STAGE_H):
             im = im.resize((STAGE_W, STAGE_H), Image.Resampling.LANCZOS)
         stage_path = RES / f"{theme_id}_stage.webp"
-        im.save(stage_path, "WEBP", quality=84, method=6)
+        im.save(stage_path, "WEBP", quality=88, method=6)
         stage_bytes = stage_path.stat().st_size
 
         cx = fx * STAGE_W

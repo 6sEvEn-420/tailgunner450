@@ -5,166 +5,145 @@
 <title>TailGunner — how the signal travels</title>
 <link rel="stylesheet" href="brand.css">
 <style>
-  .card { width: 1600px; height: 900px; background: var(--paper); }
-  .bg {
-    position: absolute; inset: 0;
-    background:
-      radial-gradient(700px 460px at 82% 12%, #f9efdc 0%, transparent 70%),
-      radial-gradient(560px 420px at 8% 88%, #e5d2ad 0%, transparent 72%),
-      linear-gradient(155deg, #f2e6cf 0%, #ecd9b8 100%);
-  }
-  .tick { position: absolute; top: 0; width: 3px; height: 74px; background: var(--oxblood); opacity: .9; }
-  .mast { position: absolute; left: 72px; top: 44px; display: flex; align-items: center; gap: 16px; }
-  .mast img { width: 54px; height: 54px; border-radius: 50%; box-shadow: 0 4px 10px rgba(40,20,8,.28); }
-  .mast .name { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 800; font-style: italic; font-size: 40px; line-height: .9; color: var(--ink); }
-  .mast .what { font-weight: 700; font-size: 14.5px; letter-spacing: .19em; text-transform: uppercase; color: var(--oxblood); margin-top: 5px; }
-  .metal { position: absolute; right: 68px; top: 62px; text-align: right; font-weight: 600; font-size: 12.5px; letter-spacing: .17em; text-transform: uppercase; color: var(--ink-muted); line-height: 1.7; }
+  .card { width: 1600px; height: 900px; }
 
-  .stage-label {
-    position: absolute; top: 156px;
-    font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
-    font-weight: 700; font-size: 23px; letter-spacing: .15em; text-transform: uppercase; color: var(--oxblood);
-    white-space: nowrap;
-  }
-  .desc { position: absolute; color: var(--ink); font-size: 16px; line-height: 1.45; font-weight: 500; }
-  .desc strong { font-weight: 700; }
-  .desc small { display: block; color: var(--ink-muted); font-weight: 500; font-size: 14px; margin-top: 3px; }
+  .mast { position: absolute; left: 72px; top: 44px; display: flex; align-items: center; gap: 14px; }
+  .mast .sq { width: 15px; height: 15px; }
+  .mast .name { font-size: 40px; letter-spacing: -0.04em; }
+  .mast .what { margin-left: 12px; font-size: 12.5px; color: var(--ink-soft); letter-spacing: 0.15em; }
+  .bike { position: absolute; right: 72px; top: 52px; text-align: right; font-size: 11.5px; line-height: 1.8; color: var(--ink-soft); }
 
+  .stage {
+    position: absolute; top: 154px; margin: 0; display: flex; align-items: center; gap: 9px;
+    font-weight: 700; font-size: 13px; letter-spacing: 0.15em; text-transform: uppercase; white-space: nowrap;
+  }
+  .stage .sq { width: 8px; height: 8px; }
+
+  /* Phone */
   .phone {
-    position: absolute; left: 96px; top: 206px; width: 204px; height: 388px;
-    border-radius: 30px; background: #17100d;
-    box-shadow: 0 20px 34px rgba(48, 22, 7, 0.3), inset 0 0 0 2px rgba(255, 232, 190, 0.16);
-    padding: 11px;
+    position: absolute; left: 96px; top: 206px; width: 190px; height: 380px;
+    border: 6px solid var(--ink); border-radius: 28px; background: #141414; overflow: hidden;
   }
-  .phone .screen { position: relative; width: 100%; height: 100%; border-radius: 21px; overflow: hidden; background: linear-gradient(170deg, #0a1b3d 0%, #0f2e5e 45%, #0b1730 100%); }
-
-  .display {
-    position: absolute; left: 430px; top: 214px; width: 372px; height: 232px;
-    border-radius: 16px; background: #17100d; padding: 10px;
-    box-shadow: 0 20px 34px rgba(48, 22, 7, 0.3), inset 0 0 0 2px rgba(255, 232, 190, 0.16);
+  .phone svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .pill {
+    position: absolute; left: 10px; top: 12px; display: flex; align-items: center; gap: 6px;
+    background: var(--paper); color: var(--ink); border-radius: 12px; padding: 5px 9px;
+    font-weight: 700; font-size: 10.5px; letter-spacing: 0.01em;
   }
-  .display .screen { position: relative; width: 100%; height: 100%; border-radius: 9px; overflow: hidden; background: linear-gradient(165deg, #0b1d3f 0%, #11305f 60%, #0a1529 100%); }
-  .map { position: absolute; inset: 0; }
+  .pill .sq { width: 6px; height: 6px; }
+  .np {
+    position: absolute; left: 10px; right: 10px; bottom: 12px; display: flex; align-items: center; gap: 8px;
+    background: #000; color: var(--paper); border-radius: 10px; padding: 8px 9px;
+  }
+  .np .art { width: 24px; height: 24px; background: var(--red); flex: none; }
+  .np .k { font-size: 7.5px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: rgba(242, 239, 230, 0.62); }
+  .np .t { font-size: 11px; font-weight: 600; margin-top: 2px; white-space: nowrap; }
 
+  /* Hidden display */
+  .vdisplay {
+    position: absolute; left: 430px; top: 230px; width: 372px; height: 232px;
+    border: 6px solid var(--ink); border-radius: 8px; background: #141414; overflow: hidden;
+  }
+  .vdisplay svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .crop {
-    position: absolute; left: 40px; top: 38px; width: 162px; height: 92px;
-    border: 2.5px dashed #f1d59c; border-radius: 8px;
-    box-shadow: 0 0 0 999px rgba(6, 8, 14, 0.34);
+    position: absolute; left: 54px; top: 56px; width: 168px; height: 94px;
+    border: 2.5px solid #ff3d2e; border-radius: 3px; background: rgba(225, 38, 28, 0.06);
   }
   .crop-tag {
-    position: absolute; left: 40px; top: 14px;
-    font-weight: 700; font-size: 12px; letter-spacing: .12em; color: #f1d59c; text-transform: uppercase;
+    position: absolute; left: 54px; top: 25px; background: var(--red); color: var(--paper);
+    font-weight: 700; font-size: 10px; letter-spacing: 0.09em; text-transform: uppercase;
+    padding: 4px 8px; white-space: nowrap;
   }
 
+  /* Encode */
   .encode {
-    position: absolute; left: 888px; top: 236px; width: 206px; height: 176px;
-    border-radius: 22px; color: var(--ivory); text-align: center;
-    background:
-      radial-gradient(220px 130px at 20% 0%, rgba(214, 78, 52, 0.45), transparent 70%),
-      linear-gradient(140deg, #8c1e19 0%, #651211 62%, #480c0b 100%);
-    box-shadow: 0 20px 34px rgba(48, 22, 7, 0.28), inset 0 0 0 1.5px rgba(241, 213, 156, 0.55);
-    padding-top: 26px;
+    position: absolute; left: 888px; top: 240px; width: 222px; height: 180px;
+    background: var(--red); color: var(--paper); padding: 22px 20px 0;
   }
-  .encode .k { font-weight: 700; font-size: 12.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold-bright); }
-  .encode .num { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 800; font-style: italic; font-size: 46px; line-height: 1.02; margin-top: 6px; }
-  .encode .fmt { font-weight: 600; font-size: 15px; color: rgba(243, 232, 210, .92); margin-top: 6px; letter-spacing: .02em; }
+  .encode .k { font-weight: 700; font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(242, 239, 230, 0.9); }
+  .encode .num { font-family: var(--font-display); font-weight: 400; font-size: 35px; line-height: 1; letter-spacing: -0.035em; margin-top: 11px; white-space: nowrap; }
+  .encode .fmt { font-weight: 600; font-size: 14.5px; margin-top: 10px; letter-spacing: 0.01em; }
+  .encode .fmt.small { font-weight: 700; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 5px; color: rgba(242, 239, 230, 0.88); }
 
-  .g-blue { left: 1216px; top: 188px; width: 312px; height: 312px; }
+  /* Round glass */
+  .glass { left: 1206px; top: 184px; width: 330px; height: 330px; }
 
+  .desc { position: absolute; top: 604px; margin: 0; font-size: 15px; line-height: 1.46; font-weight: 500; color: var(--ink-soft); }
+  .desc strong { display: block; color: var(--ink); font-weight: 700; font-size: 16px; letter-spacing: -0.012em; margin-bottom: 2px; }
+
+  /* Flow arrows + labels (drawn above the paper, beneath nothing) */
   .flow { position: absolute; inset: 0; pointer-events: none; }
-  .flow text { font-family: "Barlow", sans-serif; font-size: 13.5px; font-weight: 600; fill: #5d1411; letter-spacing: .02em; }
-  .flow text.small { font-size: 12px; font-weight: 500; fill: rgba(35, 20, 15, .64); letter-spacing: .01em; }
+  .flabel { position: absolute; margin: 0; font-weight: 600; font-size: 12.5px; line-height: 1.35; color: var(--ink); white-space: nowrap; }
+  .flabel small { display: block; font-weight: 500; font-size: 11px; color: var(--ink-soft); }
 
+  .notes {
+    position: absolute; left: 72px; right: 72px; top: 704px; padding-top: 16px;
+    border-top: 2px solid var(--ink); display: flex; gap: 52px;
+  }
+  .note { flex: 1; display: grid; grid-template-columns: 9px 1fr; column-gap: 10px; }
+  .note .sq { width: 8px; height: 8px; margin-top: 6px; }
+  .note strong { display: block; font-weight: 700; font-size: 17px; letter-spacing: -0.015em; margin-bottom: 2px; }
+  .note span { font-size: 14px; line-height: 1.44; color: var(--ink-soft); font-weight: 500; }
 
-  .notes { position: absolute; left: 96px; right: 96px; top: 680px; display: flex; gap: 60px; border-top: 1px solid rgba(108, 21, 19, 0.22); padding-top: 22px; }
-  .notes p { margin: 0; flex: 1; font-size: 15px; line-height: 1.5; color: rgba(35, 20, 15, 0.7); font-weight: 500; }
-  .notes strong { display: block; font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 700; font-size: 22px; letter-spacing: .02em; color: var(--oxblood); margin-bottom: 2px; }
-
-  .footbar { position: absolute; left: 0; right: 0; bottom: 0; height: 86px; background: linear-gradient(105deg, #7c1815 0%, #5c1110 62%, #450c0b 100%); display: flex; align-items: center; justify-content: space-between; padding: 0 68px; }
-  .footbar .say { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 700; font-style: italic; font-size: 31px; color: var(--gold-bright); }
-  .footbar .meta { font-weight: 600; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: rgba(243, 232, 210, .8); }
+  .footbar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 92px; background: var(--ink); color: var(--paper);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 72px;
+  }
+  .footbar .say { font-family: var(--font-display); font-size: 29px; letter-spacing: -0.035em; }
+  .footbar .meta { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 11.5px; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(242, 239, 230, 0.82); }
+  .footbar .meta .slash { color: var(--red); }
 </style>
 </head>
 <body>
 <div class="card">
-  <div class="bg"></div>
-
   <div class="mast">
-    <img src="../icon/tailgunner-icon-512.png" alt="">
-    <div>
-      <div class="name">TailGunner</div>
-      <div class="what">How the signal travels</div>
-    </div>
+    <span class="sq"></span>
+    <span class="name display">TailGunner</span>
+    <span class="what kicker">How the signal travels</span>
   </div>
-  <div class="metal">Royal Enfield Guerrilla 450<br>Round Tripper Dash</div>
+  <div class="bike kicker">Royal Enfield Guerrilla 450<br>Round Tripper Dash</div>
 
-  <div class="stage-label" style="left: 96px;">Phone</div>
-  <div class="stage-label" style="left: 430px;">Hidden display</div>
-  <div class="stage-label" style="left: 888px;">Encode</div>
-  <div class="stage-label" style="left: 1216px;">Round glass</div>
+  <p class="stage" style="left: 96px;"><span class="sq"></span>Phone</p>
+  <p class="stage" style="left: 430px;"><span class="sq"></span>Hidden display</p>
+  <p class="stage" style="left: 888px;"><span class="sq"></span>Encode</p>
+  <p class="stage" style="left: 1206px;"><span class="sq"></span>Round glass</p>
 
   <!-- Phone -->
   <div class="phone">
-    <div class="screen">
-      <svg class="map" viewBox="0 0 182 366" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#0a1b3d"/><stop offset=".5" stop-color="#113467"/><stop offset="1" stop-color="#081226"/>
-          </linearGradient>
-        </defs>
-        <rect width="182" height="366" fill="url(#pg)"/>
-        <g stroke="#dfe9ff" stroke-opacity=".13" stroke-width="2" fill="none">
-          <path d="M-10 70 H192"/><path d="M-10 168 H192"/><path d="M-10 262 H192"/>
-          <path d="M-10 322 H192"/><path d="M42 -10 V376"/><path d="M114 -10 V376"/><path d="M160 -10 V376"/>
-        </g>
-        <g stroke="#dfe9ff" stroke-opacity=".07" stroke-width="6" fill="none">
-          <path d="M-10 118 H192"/><path d="M78 -10 V376"/>
-        </g>
-        <path d="M80 372 C 78 300, 112 268, 104 214 S 64 156, 88 112 S 138 76, 128 20" fill="none" stroke="#e8bf77" stroke-width="7" stroke-linecap="round"/>
-        <path d="M80 372 C 78 300, 112 268, 104 214 S 64 156, 88 112 S 138 76, 128 20" fill="none" stroke="#fff3d6" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 10"/>
-        <circle cx="115" cy="211" r="9" fill="#f1d59c" stroke="#23140f" stroke-width="3"/>
-        <path d="M115 203 L121 218 L115 215 L109 218 Z" fill="#23140f" transform="rotate(38 115 211)"/>
-        <rect x="10" y="10" width="162" height="38" rx="12" fill="#061024" fill-opacity=".78"/>
-        <circle cx="28" cy="29" r="5" fill="#8fd8f2"/>
-        <text x="40" y="34" font-family="Barlow, sans-serif" font-size="13" font-weight="600" fill="#f3e8d2">Google Maps</text>
-        <rect x="10" y="314" width="162" height="42" rx="12" fill="#061024" fill-opacity=".78"/>
-        <rect x="20" y="323" width="24" height="24" rx="6" fill="#db4a3c"/>
-        <text x="52" y="333" font-family="Barlow, sans-serif" font-size="10.5" font-weight="500" fill="#c6d3ea">NOW PLAYING</text>
-        <text x="52" y="347" font-family="Barlow, sans-serif" font-size="11.5" font-weight="600" fill="#f3e8d2">Twilight Run</text>
-      </svg>
-    </div>
-  </div>
-  <div class="desc" style="left: 96px; top: 612px; width: 230px;">
-    <strong>Maps, media and calls.</strong>
-    <small>Your Google account, starred places and voice stay in Google Maps.</small>
+    <svg viewBox="0 0 178 368" preserveAspectRatio="none" aria-hidden="true">
+      <rect width="178" height="368" fill="#141414"/>
+      <g stroke="#f2efe6" stroke-opacity=".17" stroke-width="2" fill="none">
+        <path d="M-10 76 H188"/><path d="M-10 168 H188"/><path d="M-10 262 H188"/><path d="M-10 322 H188"/>
+        <path d="M38 -10 V378"/><path d="M118 -10 V378"/><path d="M160 -10 V378"/>
+      </g>
+      <g stroke="#f2efe6" stroke-opacity=".08" stroke-width="8" fill="none">
+        <path d="M-10 122 H188"/><path d="M84 -10 V378"/>
+      </g>
+      <path d="M82 378 C 80 318, 122 290, 120 238 S 76 174, 96 120 S 138 62, 126 8" fill="none" stroke="#ff3d2e" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="112" cy="226" r="9" fill="#f2efe6" stroke="#111111" stroke-width="3"/>
+      <path d="M112 217 L119 234 L112 230 L105 234 Z" fill="#111111" transform="rotate(28 112 226)"/>
+    </svg>
+    <div class="pill"><span class="sq"></span>Google Maps</div>
+    <div class="np"><div class="art"></div><div><div class="k">Now playing</div><div class="t">Twilight Run</div></div></div>
   </div>
 
   <!-- Hidden display -->
-  <div class="display">
-    <div class="screen">
-      <svg class="map" viewBox="0 0 352 212" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="dg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#0a1b3d"/><stop offset=".55" stop-color="#123a70"/><stop offset="1" stop-color="#081226"/>
-          </linearGradient>
-        </defs>
-        <rect width="352" height="212" fill="url(#dg)"/>
-        <g stroke="#dfe9ff" stroke-opacity=".13" stroke-width="2" fill="none">
-          <path d="M-10 42 H362"/><path d="M-10 128 H362"/><path d="M-10 180 H362"/><path d="M78 -10 V222"/><path d="M190 -10 V222"/><path d="M292 -10 V222"/>
-        </g>
-        <g stroke="#dfe9ff" stroke-opacity=".07" stroke-width="9" fill="none"><path d="M-10 86 H362"/><path d="M134 -10 V222"/></g>
-        <path d="M121 214 C 128 182, 168 160, 162 128 S 128 92, 148 58 S 196 24, 204 -8" fill="none" stroke="#e8bf77" stroke-width="8" stroke-linecap="round"/>
-        <path d="M121 214 C 128 182, 168 160, 162 128 S 128 92, 148 58 S 196 24, 204 -8" fill="none" stroke="#fff3d6" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="3 11"/>
-        <circle cx="160" cy="131" r="10" fill="#f1d59c" stroke="#23140f" stroke-width="3"/>
-        <path d="M160 121 L168 140 L160 136 L152 140 Z" fill="#23140f" transform="rotate(32 160 131)"/>
-      </svg>
-      <div class="crop"></div>
-      <div class="crop-tag">Crop 789 × 450 · follows the rider arrow</div>
-    </div>
-  </div>
-  <div class="desc" style="left: 430px; top: 472px; width: 372px;">
-    <strong>2400 × 1140 at 210 dpi.</strong> A 1.5× supersample of Maps' 1600 × 760 dp layout, so the crop stays sharp when it becomes the round stream.
-    <small>Shizuku helper · Google Maps keeps running on the phone as usual.</small>
+  <div class="vdisplay">
+    <svg viewBox="0 0 360 220" preserveAspectRatio="none" aria-hidden="true">
+      <rect width="360" height="220" fill="#141414"/>
+      <g stroke="#f2efe6" stroke-opacity=".17" stroke-width="2" fill="none">
+        <path d="M-10 58 H370"/><path d="M-10 140 H370"/><path d="M-10 194 H370"/>
+        <path d="M62 -10 V230"/><path d="M214 -10 V230"/><path d="M312 -10 V230"/>
+      </g>
+      <g stroke="#f2efe6" stroke-opacity=".08" stroke-width="9" fill="none">
+        <path d="M-10 96 H370"/><path d="M128 -10 V230"/>
+      </g>
+      <path d="M132 224 C 142 188, 190 170, 182 136 S 118 112, 140 76 S 198 44, 216 14 S 250 -6, 262 -12" fill="none" stroke="#ff3d2e" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="138" cy="103" r="10" fill="#f2efe6" stroke="#111111" stroke-width="3"/>
+      <path d="M138 92 L146 112 L138 108 L130 112 Z" fill="#111111" transform="rotate(30 138 103)"/>
+    </svg>
+    <div class="crop"></div>
+    <div class="crop-tag">Crop 789 × 450 · follows the rider arrow</div>
   </div>
 
   <!-- Encode -->
@@ -172,49 +151,46 @@
     <div class="k">GPU downscale</div>
     <div class="num">526 × 300</div>
     <div class="fmt">H.264 over RTP</div>
-    <div class="fmt" style="margin-top:2px;color:#f1d59c;font-size:13.5px;letter-spacing:.08em;">≤ 6 FPS · LAN ONLY</div>
-  </div>
-  <div class="desc" style="left: 888px; top: 434px; width: 210px;">
-    <strong>One pass per frame.</strong>
-    <small>Steady pacing; the thermal ladder steps frame rate down as the battery warms on a long ride.</small>
+    <div class="fmt small">≤ 6 fps · LAN only</div>
   </div>
 
   <!-- Round glass -->
-  <div class="gauge g-blue" aria-label="Blue Hour on the round Tripper Dash">
-    <div class="bezel"><div class="glass"><img src="../../assets/screenshots/dash-blue-hour.png" alt=""></div></div>
-  </div>
-  <div class="desc" style="left: 1216px; top: 522px; width: 312px;">
-    <strong>Tripper Dash · Blue Hour, Twilight Wing.</strong>
-    <small>The 526 × 300 stream is shown inside a 263 px circle on the bike, with the real action buttons handled by the dash.</small>
+  <div class="round-shot glass" aria-label="Blue Hour on the round Tripper Dash">
+    <img src="../../assets/screenshots/dash-blue-hour.png" alt="">
   </div>
 
-  <!-- Connectors -->
+  <!-- Flow -->
   <svg class="flow" viewBox="0 0 1600 900" aria-hidden="true">
     <defs>
-      <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-        <path d="M0 0 L10 5 L0 10 z" fill="#6c1513"/>
+      <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#111111"/>
       </marker>
     </defs>
-    <g fill="none" stroke="#6c1513" stroke-width="3" stroke-linecap="round">
-      <path d="M300 330 H416" marker-end="url(#ah)"/>
-      <path d="M802 330 H874" marker-end="url(#ah)"/>
-      <path d="M1094 360 H1204" marker-end="url(#ah)"/>
+    <g fill="none" stroke="#111111" stroke-width="3" stroke-linecap="square">
+      <path d="M294 346 H418" marker-end="url(#ah)"/>
+      <path d="M806 346 H878" marker-end="url(#ah)"/>
+      <path d="M1114 342 H1194" marker-end="url(#ah)"/>
     </g>
-    <text x="318" y="311">Shizuku helper</text>
-    <text x="848" y="311" text-anchor="middle">crop + scale</text>
-    <text x="1100" y="316">K1G over RTP</text>
-    <text x="1100" y="333" class="small">bike Wi-Fi (RE_*)</text>
   </svg>
+  <p class="flabel" style="left: 300px; top: 322px;">Shizuku helper</p>
+  <p class="flabel" style="left: 810px; top: 322px;">crop + scale</p>
+  <p class="flabel" style="left: 1116px; top: 304px;">K1G over RTP<small>bike Wi-Fi</small></p>
+
+  <!-- Descriptions -->
+  <p class="desc" style="left: 96px; width: 246px;"><strong>Maps, media and calls.</strong>Google Maps runs in its own hidden display; your account, places and voice stay there.</p>
+  <p class="desc" style="left: 430px; width: 372px;"><strong>2400 × 1140 at 210 dpi.</strong>A 789 × 450 crop follows the rider arrow, then one GPU pass scales it to the dash stream.</p>
+  <p class="desc" style="left: 888px; width: 230px;"><strong>One pass per frame.</strong>The thermal ladder steps frame rate down as the battery warms on a long ride.</p>
+  <p class="desc" style="left: 1206px; width: 330px;"><strong>Round Tripper Dash.</strong>The 526 × 300 stream sits in a 263 px circle; the bike's stick drives zoom, media and calls.</p>
 
   <div class="notes">
-    <p><strong>Read-only K1G control.</strong> The same standard packets the stock companion sends: no firmware flashing, no ECU or vehicle-setting writes.</p>
-    <p><strong>A simulator for the bench.</strong> A fake dash on loopback exercises the handshake, video, stick buttons, themes, calls and media with no motorcycle.</p>
-    <p><strong>Local-first by design.</strong> No accounts, telemetry or cloud sync. The only outside request is the Open-Meteo temperature lookup.</p>
+    <div class="note"><span class="sq"></span><div><strong>Read-only K1G control</strong><span>Standard control and video packets only: no firmware flashing, no ECU or vehicle-setting writes.</span></div></div>
+    <div class="note"><span class="sq"></span><div><strong>A simulator for the bench</strong><span>A fake dash on loopback exercises handshake, video, stick codes, themes, calls and media with no motorcycle.</span></div></div>
+    <div class="note"><span class="sq"></span><div><strong>Local-first by design</strong><span>No accounts, telemetry or cloud sync. The only outside request is the Open-Meteo temperature lookup.</span></div></div>
   </div>
 
   <div class="footbar">
     <div class="say">The dash that has your back.</div>
-    <div class="meta">No accounts &nbsp;·&nbsp; No cloud &nbsp;·&nbsp; One weather request</div>
+    <div class="meta">No accounts <span class="slash">/</span> No cloud <span class="slash">/</span> One weather request</div>
   </div>
 </div>
 </body>

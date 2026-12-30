@@ -21,15 +21,15 @@ enum class StreamMode(val label: String, val blurb: String, val fps: Int, val bi
 
 /**
  * Presentation detail for the dash home frame only; navigation, calls and toasts are unaffected.
- * For the nine bespoke studio colours and Liquid Chrome each mode steps down one layer: FULL is
- * the studio still-life or live studio, CITY the previous layered sky (lights, texture, motif,
+ * For the nine colour-field themes and Liquid Chrome each mode steps down one layer: FULL is
+ * the procedural colour field or live studio, CITY the previous layered sky (lights, texture, motif,
  * horizon, rings) and MINIMAL the plain sky gradient, all with the full info layer. Blue Hour and
  * the Heritage palettes keep the earlier cheaper steps: plain gradient with info in CITY and flat
  * theme colour with only the clock in MINIMAL. Stored as its enum name in the same lightweight
  * preferences as every other rider setting; unknown values fall back to [FULL].
  */
 enum class DashMode(val label: String, val blurb: String) {
-    FULL("Full", "Theme home: wallpaper, bespoke studio scenes for nine colours, Liquid Chrome's live procedural studio, Blue Hour's Twilight Wing or a Heritage sky"),
+    FULL("Full", "Theme home: your wallpaper or a procedural colour field for nine colours, Liquid Chrome's live procedural studio, Blue Hour's Twilight Wing or a Heritage sky"),
     CITY("City", "The ten studio themes keep their layered sky; Blue Hour and Heritage show a plain gradient. Info layer always on"),
     MINIMAL("Minimal", "The ten studio themes keep the plain sky gradient with full info; Blue Hour and Heritage show only the clock")
 }
