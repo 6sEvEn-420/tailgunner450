@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scoped to Google Maps only: the platform delivers no other app's events to this service,
+     and the code only ever reads or clicks nodes whose package is Google Maps. Used solely for
+     the browse-screen Layers toggles (Traffic, Raised buildings); the interactive-window flag
+     lets it find Google Maps' window when the active-window lookup returns nothing (window
+     transition) and close a Layers sheet it opened even when another window is in front. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault|flagIncludeNotImportantViews|flagRetrieveInteractiveWindows"
+    android:canPerformGestures="true"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/maps_layers_accessibility_description"
+    android:notificationTimeout="50"
+    android:packageNames="com.google.android.apps.maps" />

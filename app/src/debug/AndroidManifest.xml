@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Debug builds only: lets adb drive the simulated-call and fake media-session paths without
+         touching the UI. Never merged into release builds. It is exported so `adb shell am
+         broadcast` can reach it (shell broadcasts carry no sender identity), and guarded in code:
+         every broadcast must carry the per-install token from the app's private files/debug.token
+         (readable over adb only with `run-as` on a debug build), unless it comes from our own uid. -->
+    <application>
+        <receiver
+            android:name=".DebugActions"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="com.tailgunner450.app.debug.RING" />
+                <action android:name="com.tailgunner450.app.debug.END_RING" />
+                <action android:name="com.tailgunner450.app.debug.MEDIA_START" />
+                <action android:name="com.tailgunner450.app.debug.MEDIA_STOP" />
+                <action android:name="com.tailgunner450.app.debug.DUMP_FRAME" />
+                <action android:name="com.tailgunner450.app.debug.THEME" />
+                <action android:name="com.tailgunner450.app.debug.BUTTON" />
+            </intent-filter>
+        </receiver>
+        <!-- Debug-only preview of every Shizuku onboarding card state. -->
+        <activity
+            android:name=".DebugShizukuPreview"
+            android:exported="true"
+            tools:ignore="ExportedActivity" />
+        <!-- Debug-only gallery of every TailGunner Line manoeuvre glyph, trigger phrase, turn-card
+             sample and theme accent. Start with `adb shell am start -n
+             com.tailgunner450.app/.DebugManeuverGallery`. -->
+        <activity
+            android:name=".DebugManeuverGallery"
+            android:exported="true"
+            tools:ignore="ExportedActivity" />
+    </application>
+</manifest>

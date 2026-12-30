@@ -1,0 +1,59 @@
+name: Feature request
+description: Suggest a focused improvement for TailGunner
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        TailGunner is a personal, local-first companion for the round Tripper Dash. Small, focused ideas
+        that fit that scope are easiest to evaluate. Please do not include personal data or secrets.
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Preflight
+      options:
+        - label: I checked the docs and existing issues for this idea.
+          required: true
+        - label: This request is for TailGunner itself, not Royal Enfield firmware, ECU tuning or a third-party app.
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the ride or setup moment where you miss it.
+      placeholder: "When I ..., I want ... so that ..."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behaviour
+      description: What should happen? Note anything the round 263 px visor or 526×300 stream would need to respect.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Optional. Other ways to solve it, or what you do today.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Navigation projection / turn card
+        - Themes / studio art / icon
+        - Media / calls / stick controls
+        - Setup / Shizuku / reliability
+        - Docs / build / tests
+        - Something else
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Project fit
+      options:
+        - label: I understand this is an unofficial personal project with no support SLA, and on-bike behaviour needs a motorcycle to verify.
+          required: false

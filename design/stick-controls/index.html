@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stick Controls — Nine Directions</title>
+<style>
+  :root {
+    --bg: #03050a;
+    --panel: #0a0f18;
+    --panel-2: #0e1522;
+    --line: #1c2738;
+    --ink: #eef3fb;
+    --muted: #92a4bd;
+    --dim: #5f7189;
+    --gold: #d9b56d;
+    --blue: #82b6ff;
+    --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1100px 600px at 85% -5%, rgba(130, 182, 255, 0.13), transparent 60%),
+      radial-gradient(900px 500px at -10% 35%, rgba(217, 181, 109, 0.07), transparent 55%),
+      var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.55;
+  }
+  a { color: inherit; }
+  .shell { max-width: 1500px; margin: 0 auto; padding: 44px 34px 90px; }
+
+  .masthead {
+    display: flex; justify-content: space-between; gap: 24px; align-items: baseline;
+    border-bottom: 1px solid var(--line); padding-bottom: 16px;
+  }
+  .masthead .brand {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--blue);
+  }
+  .masthead .meta {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--dim);
+  }
+  .hero { padding: 54px 0 34px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr); gap: 48px; align-items: end; }
+  .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin: 0 0 16px; }
+  h1 {
+    font-family: var(--serif); font-weight: 500; font-size: clamp(46px, 6vw, 86px);
+    line-height: 0.98; letter-spacing: -0.025em; margin: 0;
+  }
+  h1 em { font-style: italic; color: var(--gold); }
+  .lede { font-size: 16px; color: var(--muted); max-width: 62ch; margin: 0 0 22px; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+  .stats { display: flex; flex-wrap: wrap; gap: 10px 26px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--dim); text-transform: uppercase; }
+  .stats span b { color: var(--ink); font-weight: 600; }
+  .verdict {
+    border: 1px solid var(--line); border-radius: 18px; padding: 22px 22px 20px;
+    background: linear-gradient(180deg, rgba(130, 182, 255, 0.08), rgba(10, 15, 24, 0.65));
+  }
+  .chosen {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+    margin: 0 0 14px; padding: 13px 16px; border-radius: 14px;
+    border: 1px solid rgba(130, 182, 255, 0.45);
+    background: rgba(130, 182, 255, 0.12);
+    font-size: 13.5px; color: var(--ink);
+  }
+  .chosen b { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--blue); }
+  .chosen span { color: var(--muted); }
+  .verdict h2 { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); margin: 0 0 12px; font-family: var(--mono); font-weight: 600; }
+  .verdict p { margin: 0 0 11px; font-size: 13.5px; color: var(--muted); }
+  .verdict p:last-child { margin-bottom: 0; }
+  .verdict b { color: var(--ink); font-weight: 600; }
+
+  .section-rule { display: flex; align-items: center; gap: 16px; margin: 46px 0 20px; }
+  .section-rule .n { font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; color: var(--gold); text-transform: uppercase; white-space: nowrap; }
+  .section-rule .line { height: 1px; background: var(--line); flex: 1; }
+  .section-rule .hint { font-family: var(--mono); font-size: 10px; color: var(--dim); letter-spacing: 0.08em; white-space: nowrap; }
+
+  .overview {
+    border: 1px solid var(--line); border-radius: 22px; overflow: hidden;
+    background: #03050a; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+  }
+  .overview a { display: block; }
+  .overview img { width: 100%; height: auto; display: block; }
+
+  .jump {
+    position: sticky; top: 0; z-index: 20; margin: 18px -34px 0; padding: 12px 34px;
+    background: rgba(3, 5, 10, 0.86); backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+    display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  }
+  .jump::-webkit-scrollbar { display: none; }
+  .jump a {
+    flex: none; text-decoration: none; font-family: var(--mono); font-size: 10.5px;
+    letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 999px; padding: 6px 11px;
+    transition: all 160ms ease;
+  }
+  .jump a:hover { color: var(--ink); border-color: var(--blue); background: rgba(130, 182, 255, 0.1); }
+
+  .concept {
+    display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(290px, 0.72fr);
+    gap: 34px; padding: 46px 0 42px; border-bottom: 1px solid var(--line); align-items: start;
+  }
+  .concept:last-of-type { border-bottom: 0; }
+  .shot { margin: 0; }
+  .shot > a { display: block; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: #03050a; }
+  .shot img { width: 100%; height: auto; display: block; transition: transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .shot > a:hover img { transform: scale(1.012); }
+  .shot figcaption { display: flex; justify-content: space-between; gap: 14px; margin-top: 10px; font-family: var(--mono); font-size: 10.5px; color: var(--dim); letter-spacing: 0.05em; }
+  .shot figcaption a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+  .shot figcaption a:hover { color: var(--blue); border-color: var(--blue); }
+
+  .copy { position: sticky; top: 74px; padding-top: 4px; }
+  .copy .num { font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; color: var(--gold); margin-bottom: 10px; }
+  .copy h3 { font-family: var(--serif); font-weight: 500; font-size: clamp(30px, 3vw, 42px); line-height: 1.03; letter-spacing: -0.02em; margin: 0 0 6px; }
+  .copy .tag { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin-bottom: 18px; }
+  .copy p { font-size: 14px; color: var(--muted); margin: 0 0 14px; }
+  .copy p b { color: var(--ink); font-weight: 600; }
+  .copy .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 18px; }
+  .chip { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 9px; }
+  .copy details { border-top: 1px solid var(--line); padding-top: 13px; margin-top: 15px; }
+  .copy summary { cursor: pointer; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--blue); list-style: none; display: flex; align-items: center; gap: 8px; }
+  .copy summary::-webkit-details-marker { display: none; }
+  .copy summary::before { content: "+"; display: inline-grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--line); border-radius: 50%; color: var(--muted); font-size: 12px; line-height: 1; }
+  .copy details[open] summary::before { content: "–"; }
+  .copy details img { width: 100%; height: auto; margin-top: 13px; border: 1px solid var(--line); border-radius: 12px; display: block; }
+
+  .kicker-note { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .kicker-note .swatch { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+
+  .lightbox {
+    position: fixed; inset: 0; z-index: 100; display: none;
+    place-items: center; padding: 26px;
+    background: rgba(2, 4, 9, 0.93); backdrop-filter: blur(10px);
+  }
+  .lightbox.open { display: grid; }
+  .lightbox img { max-width: 100%; max-height: calc(100vh - 92px); width: auto; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65); }
+  .lightbox .lb-bar { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 7px 8px 7px 16px; border: 1px solid var(--line); border-radius: 999px; background: rgba(8, 12, 20, 0.92); font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lightbox .lb-bar button { border: 1px solid var(--line); background: rgba(130, 182, 255, 0.12); color: var(--ink); font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 999px; padding: 6px 11px; cursor: pointer; }
+  .lightbox .lb-bar button:hover { border-color: var(--blue); color: var(--blue); }
+
+  footer { border-top: 1px solid var(--line); padding-top: 22px; margin-top: 18px; display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.05em; color: var(--dim); }
+  footer b { color: var(--muted); font-weight: 500; }
+
+  @media (max-width: 1000px) {
+    .hero { grid-template-columns: 1fr; gap: 28px; }
+    .concept { grid-template-columns: 1fr; gap: 22px; }
+    .copy { position: static; }
+    .shell { padding: 28px 20px 60px; }
+    .jump { margin: 16px -20px 0; padding: 10px 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .shot img { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="masthead">
+    <div class="brand">TailGunner &nbsp;/&nbsp; Media → On the dash</div>
+    <div class="meta">Design exploration &nbsp;·&nbsp; 29 Dec 2026</div>
+  </div>
+
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Stick controls, reimagined</p>
+      <h1>Nine ways to<br><em>know your stick.</em></h1>
+    </div>
+    <div>
+      <p class="lede">The current Stick controls card is a five-section table with 18 rows. Every direction below replaces it with a <strong>four-mode card</strong> — Map, Media, Volume, Calls — where only the active screen's gestures are shown. <strong>Each direction is a real Compose concept</strong>: the mode tabs were clicked through in Robolectric for every screenshot, all four modes per concept.</p>
+      <div class="stats">
+        <span><b>9</b> directions</span>
+        <span><b>4</b> modes each</span>
+        <span><b>36</b> card renders</span>
+        <span><b>0</b> production files changed</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="chosen">
+    <b>Chosen → 01 Liquid Glass</b>
+    <span>Implemented in the production Media tab as the four-mode Stick controls card. Everything below stays as the design archive.</span>
+  </div>
+  <div class="verdict">
+    <h2>Shortlist, if you want my read</h2>
+    <p><b>Ship the native one → 01 Liquid Glass.</b> It already belongs in Blue Hour and will theme cleanly across every palette.</p>
+    <p><b>Make a statement → 02 Machined Stick or 04 Field Stick.</b> Hardware theatre and tactile colour without losing clarity.</p>
+    <p><b>Break the dark UI → 03 Werkstatt or 05 Owner's Handbook.</b> Paper, ink and industrial rigour; the card becomes an object.</p>
+    <p><b>Stay dark, go technical → 07 Night Flight or 09 Blueprint.</b> Avionics and drafting-sheet energy for people who like instruments.</p>
+  </div>
+
+  <div class="section-rule">
+    <span class="n">All nine / Map mode</span>
+    <span class="line"></span>
+    <span class="hint">click to open full resolution</span>
+  </div>
+  <div class="overview">
+    <a href="overview-all.png" data-lightbox><img src="overview-all.png" alt="Contact sheet of all nine stick-controls design directions in Map mode"></a>
+  </div>
+
+  <nav class="jump" aria-label="Jump to a direction">
+    <a href="#d01">01 · Liquid Glass</a>
+    <a href="#d02">02 · Machined Stick</a>
+    <a href="#d03">03 · Werkstatt</a>
+    <a href="#d04">04 · Field Stick</a>
+    <a href="#d05">05 · Owner's Handbook</a>
+    <a href="#d06">06 · Amber Terminal</a>
+    <a href="#d07">07 · Night Flight</a>
+    <a href="#d08">08 · Field Guide</a>
+    <a href="#d09">09 · Blueprint</a>
+  </nav>
+
+  <main>
+    <section class="concept" id="d01">
+      <figure class="shot">
+        <a href="01-glass.png" data-lightbox><img src="01-glass.png" alt="01 Liquid Glass — Map and Media cards"></a>
+        <figcaption><span>MAP + MEDIA · full-resolution pair sheet</span><a href="01-glass-modes.png" data-lightbox>open all four modes ↗</a></figcaption>
+      </figure>
+      <div class="copy">
+        <div class="num">01 / 09</div>
+        <h3>Liquid Glass</h3>
+        <div class="tag">The native evolution</div>
+        <div class="chips"><span class="chip">Blue Hour</span><span class="chip">safe ship</span><span class="chip">all 16 themes</span></div>
+        <p><b>The idea.</b> Keep the app's liquid-glass language and give it a proper instrument panel: frosted mode rail, nested glass stage, directional glyph badges, live Spotify mark on Down.</p>
+        <p><b>Why it works.</b> Four short rows, no repeated hint text, every gesture scannable at a glance. It looks like it was always meant to sit under Quick launch.</p>
+        <p><b>Watch for.</b> It is the least surprising of the nine — which is exactly why it is the safe shipping pick.</p>
+        <details>
+          <summary>All four modes</summary>
+          <img src="01-glass-modes.png" alt="Liquid Glass in Map, Media, Volume and Calls modes">
+        </details>
+      </div>
+    </section>
+
+    <section class="concept" id="d02">
+      <figure class="shot">
+        <a href="02-machined.png" data-lightbox><img src="02-machined.png" alt="02 Machined Stick — Map and Media cards"></a>
+        <figcaption><span>MAP + MEDIA · full-resolution pair sheet</span><a href="02-machined-modes.png" data-lightbox>open all four modes ↗</a></figcaption>
+      </figure>
+      <div class="copy">
+        <div class="num">02 / 09</div>
+        <h3>Machined Stick</h3>
+        <div class="tag">The joystick as hero object</div>
+        <div class="chips"><span class="chip">3D puck</span><span class="chip">spatial labels</span><span class="chip">socket LEDs</span></div>
+        <p><b>The idea.</b> A lit, machined Tripper joystick sits in the middle of the card. Labels live where the gestures happen — Up above, Left and Right on the sides, Down below, press-in on a metal strip. Socket LEDs show which directions are live for the current mode.</p>
+        <p><b>Why it works.</b> It turns documentation into a product render. You learn the stick by looking at the stick, not a table.</p>
+        <p><b>Watch for.</b> The dark machined metal is tuned for Blue Hour; other themes would need their own lighting pass.</p>
+        <details>
+          <summary>All four modes</summary>
+          <img src="02-machined-modes.png" alt="Machined Stick in Map, Media, Volume and Calls modes">
+        </details>
+      </div>
+    </section>
+
+    <section class="concept" id="d03">
+      <figure class="shot">
+        <a href="03-werkstatt.png" data-lightbox><img src="03-werkstatt.png" alt="03 Werkstatt — Map and Media cards"></a>
+        <figcaption><span>MAP + MEDIA · full-resolution pair sheet</span><a href="03-werkstatt-modes.png" data-lightbox>open all four modes ↗</a></figcaption>
+      </figure>
+      <div class="copy">
+        <div class="num">03 / 09</div>
+        <h3>Werkstatt</h3>
+        <div class="tag">Braun / Nordic technical sheet</div>
+        <div class="chips"><span class="chip">warm matte paper</span><span class="chip">signal orange</span><span class="chip">top-view plot</span></div>
+        <p><b>The idea.</b> A Dieter Rams specification sheet: warm light-grey stock, graphite ink, one signal orange, monospaced micro-labels and a precise top-view drawing of the stick module with active axes in orange.</p>
+        <p><b>Why it works.</b> The light card lands like a physical object dropped into the dark app. The diagram is functional, not decorative — active directions are literally lit in the drawing.</p>
+        <p><b>Watch for.</b> It deliberately breaks the app's dark surface. Best as a single hero card, not a system-wide pattern.</p>
+        <details>
+          <summary>All four modes</summary>
+          <img src="03-werkstatt-modes.png" alt="Werkstatt in Map, Media, Volume and Calls modes">
+        </details>
+      </div>
+    </section>
+
+    <section class="concept" id="d04">
+      <figure class="shot">
+        <a href="04-field-stick.png" data-lightbox><img src="04-field-stick.png" alt="04 Field Stick — Map and Media cards"></a>
+        <figcaption><span>MAP + MEDIA · full-resolution pair sheet</span><a href="04-field-stick-modes.png" data-lightbox>open all four modes ↗</a></figcaption>
+      </figure>
+      <div class="copy">
+        <div class="num">04 / 09</div>
+        <h3>Field Stick</h3>
+        <div class="tag">Teenage Engineering pocket instrument</div>
+        <div class="chips"><span class="chip">moulded keys</span><span class="chip">mode colours</span><span class="chip">LCD readout</span></div>
+        <p><b>The idea.</b> The stick becomes a tiny field synth: physical colour-keyed D-pad, moulded mode keys, a green LCD strip and an exposed screw. Map is orange, Media sky, Volume yellow, Calls mint — and the D-pad only lights the keys that do something.</p>
+        <p><b>Why it works.</b> It is the most playful direction and the most immediately tactile. The colour coding gives each mode its own personality without adding a single extra word.</p>
+        <p><b>Watch for.</b> Four saturated mode colours are a strong injection into a restrained app; keep them contained to this card.</p>
+        <details>
+          <summary>All four modes</summary>
+          <img src="04-field-stick-modes.png" alt="Field Stick in Map, Media, Volume and Calls modes">
+        </details>
+      </div>
+    </section>
+
+    <section class="concept" id="d05">
+      <figure class="shot">
+        <a href="05-handbook.png" data-lightbox><img src="05-handbook.png" alt="05 Owner's Handbook — Map and Media cards"></a>
+        <figcaption><span>MAP + MEDIA · full-resolution pair sheet</span><a href="05-handbook-modes.png" data-lightbox>open all four modes ↗</a></figcaption>
+      </figure>
+      <div class="copy">
+        <div class="num">05 / 09</div>
+        <h3>Owner's Handbook</h3>
+        <div class="tag">1970s cream paper &amp; red-orange ink</div>
+        <div class="chips"><span class="chip">heritage</span><span class="chip">serif</span><span class="chip">engraved medallion</span></div>
+        <p><b>The idea.</b> A page pulled from a Royal Enfield owner's manual: double-rule border, cream stock, serif headings, dotted leaders, an engraved top-view medallion and practical <i>N.B.</i> footnotes.</p>
+        <p><b>Why it works.</b> It is the only direction that feels like heritage rather than technology. The printed-sheet composition is warm, confident and completely unlike the current card.</p>
+        <p><b>Watch for.</b> Serif copy needs more room; Map mode is the tallest card of the nine. It is also the furthest from the app's dark glass.</p>
+        <details>
+          <summary>All four modes</summary>
+          <img src="05-handbook-modes.png" alt="Owner's Handbook in Map, Media, Volume and Calls modes">
+        </details>
+      </div>
+    </section>
+
+    <section class="concept" id="d06">
+      <figure class="shot">
+        <a href="06-amber-crt.png" data-lightbox><img src="06-amber-crt.png" alt="06 Amber Terminal — Map and Media cards"></a>
+        <figcaption><span>MAP + MEDIA · full-resolution pair sheet</span><a href="06-amber-crt-modes.png" data-lightbox>open all four modes ↗</a></figcaption>
+      </figure>
+      <div class="copy">
+        <div class="num">06 / 09</div>
+        <h3>Amber Terminal</h3>
+        <div class="tag">1980s monochrome CRT</div>
+        <div class="chips"><span class="chip">amber phosphor</span><span class="chip">scanlines</span><span class="chip">dot-matrix stick</span></div>
+        <p><b>The idea.</b> A warm phosphor terminal buried in the dark: scanline overlay, monospaced command schedule, an amber cursor block and a 15×15 dot-matrix joystick that lights the live directions in the dot field.</p>
+        <p><b>Why it works.</b> It has the most cult-object potential of the nine. The dot-matrix diagram is genuinely functional — active chevrons and press halo glow brighter than idle ones.</p>
+        <p><b>Watch for.</b> Scanlines and all-monospace copy lower reading comfort slightly, especially in bright daylight on a phone.</p>
+        <details>
+          <summary>All four modes</summary>
+          <img src="06-amber-crt-modes.png" alt="Amber Terminal in Map, Media, Volume and Calls modes">
+        </details>
+      </div>
+    </section>
+
+    <section class="concept" id="d07">
+      <figure class="shot">
+        <a href="07-avionics.png" data-lightbox><img src="07-avionics.png" alt="07 Night Flight — Map and Media cards"></a>
+        <figcaption><span>MAP + MEDIA · full-resolution pair sheet</span><a href="07-avionics-modes.png" data-lightbox>open all four modes ↗</a></figcaption>
+      </figure>
+      <div class="copy">
+        <div class="num">07 / 09</div>
+        <h3>Night Flight</h3>
+        <div class="tag">Avionics multi-function display</div>
+        <div class="chips"><span class="chip">phosphor green</span><span class="chip">reticle</span><span class="chip">bezel soft keys</span></div>
+        <p><b>The idea.</b> A cockpit MFD: corner brackets, a heading tape, phosphor-green reticle whose arrows and press ring light for the active mode, and four bezel soft keys as the mode selector at the bottom.</p>
+        <p><b>Why it works.</b> Moving the tabs to the bottom changes the whole rhythm — the card reads as an instrument first and a settings card second. The reticle is a compact, unmistakable control legend.</p>
+        <p><b>Watch for.</b> The green-on-green palette is a committed look; it suits night riding more than daylight.</p>
+        <details>
+          <summary>All four modes</summary>
+          <img src="07-avionics-modes.png" alt="Night Flight in Map, Media, Volume and Calls modes">
+        </details>
+      </div>
+    </section>
+
+    <section class="concept" id="d08">
+      <figure class="shot">
+        <a href="08-editorial.png" data-lightbox><img src="08-editorial.png" alt="08 Field Guide — Map and Media cards"></a>
+        <figcaption><span>MAP + MEDIA · full-resolution pair sheet</span><a href="08-editorial-modes.png" data-lightbox>open all four modes ↗</a></figcaption>
+      </figure>
+      <div class="copy">
+        <div class="num">08 / 09</div>
+        <h3>Field Guide</h3>
+        <div class="tag">Dark editorial spread</div>
+        <div class="chips"><span class="chip">oversized serif</span><span class="chip">gilded rose</span><span class="chip">hairline rules</span></div>
+        <p><b>The idea.</b> A magazine feature rather than a widget. The current mode becomes a 44sp serif headline — <i>Map</i>, <i>Media</i>, <i>Volume</i>, <i>Calls</i> — with a gilded rose, hairline-divided schedule and italic marginal notes.</p>
+        <p><b>Why it works.</b> Typography carries the whole card, so it feels calm and expensive. The oversized mode word makes the state change feel like turning a page.</p>
+        <p><b>Watch for.</b> The mode selector sits at the very bottom below the footnote; first-time discoverability deserves a quick user test.</p>
+        <details>
+          <summary>All four modes</summary>
+          <img src="08-editorial-modes.png" alt="Field Guide in Map, Media, Volume and Calls modes">
+        </details>
+      </div>
+    </section>
+
+    <section class="concept" id="d09">
+      <figure class="shot">
+        <a href="09-blueprint.png" data-lightbox><img src="09-blueprint.png" alt="09 Blueprint — Map and Media cards"></a>
+        <figcaption><span>MAP + MEDIA · full-resolution pair sheet</span><a href="09-blueprint-modes.png" data-lightbox>open all four modes ↗</a></figcaption>
+      </figure>
+      <div class="copy">
+        <div class="num">09 / 09</div>
+        <h3>Blueprint</h3>
+        <div class="tag">Cobalt drafting sheet</div>
+        <div class="chips"><span class="chip">grid paper</span><span class="chip">dimension line</span><span class="chip">signal yellow</span></div>
+        <p><b>The idea.</b> A drawing-office sheet: cobalt grid, sheet border, orthographic joystick module with centre-lines, a dimension line and registration marks. Active axes glow drafting-pencil yellow; revision tabs switch modes.</p>
+        <p><b>Why it works.</b> It keeps the card dark and technical while feeling hand-made. The FIG. 1 schematic is the most explicit "this is a mechanism" statement of the nine.</p>
+        <p><b>Watch for.</b> Blueprint blue is close to Blue Hour, so it fits now — other palettes would need the sheet recoloured or kept as a fixed brand surface.</p>
+        <details>
+          <summary>All four modes</summary>
+          <img src="09-blueprint-modes.png" alt="Blueprint in Map, Media, Volume and Calls modes">
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div><b>Sources:</b> app/src/test/java/com/tailgunner450/app/StickControlsConcept*.kt · renders in app/build/theme-sheet/stick-*.png · copy in design/stick-controls/</div>
+    <div><b>Shipped:</b> 01 Liquid Glass is live in `StickControls.kt`; this gallery remains the design archive.</div>
+  </footer>
+</div>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged sheet">
+  <div class="lb-bar"><span id="lbTitle">Sheet</span><button type="button" id="lbClose">Close ×</button></div>
+  <img id="lbImg" src="" alt="">
+</div>
+<script>
+  (function () {
+    var box = document.getElementById("lightbox");
+    var img = document.getElementById("lbImg");
+    var title = document.getElementById("lbTitle");
+    function close() { box.classList.remove("open"); img.removeAttribute("src"); document.body.style.overflow = ""; }
+    document.querySelectorAll("a[data-lightbox]").forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        img.src = a.getAttribute("href");
+        img.alt = a.querySelector("img") ? a.querySelector("img").alt : a.textContent.trim();
+        title.textContent = a.textContent.trim() && a.textContent.trim().length < 40 ? a.textContent.trim() : (a.querySelector("img") ? a.querySelector("img").alt : "Sheet");
+        box.classList.add("open");
+        document.body.style.overflow = "hidden";
+      });
+    });
+    document.getElementById("lbClose").addEventListener("click", close);
+    box.addEventListener("click", function (e) { if (e.target === box) close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

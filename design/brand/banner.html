@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TailGunner banner</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 1280px; height: 420px; overflow: hidden; }
+  body {
+    position: relative;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    color: #f4eee2;
+    background:
+      radial-gradient(900px 500px at 83% 45%, #262a38 0%, #121622 42%, #080a10 100%);
+  }
+  .pinstripe {
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(122deg, rgba(226,188,114,.055) 0 1px, transparent 1px 26px);
+    opacity: .55; pointer-events: none;
+  }
+  .ember {
+    position: absolute; left: -140px; bottom: -230px; width: 560px; height: 420px;
+    background: radial-gradient(closest-side, rgba(194,42,33,.42), rgba(124,20,20,.12) 55%, transparent 100%);
+    filter: blur(8px); pointer-events: none;
+  }
+  .wrap {
+    position: relative; z-index: 2; width: 100%; height: 100%;
+    padding: 42px 64px; display: flex; align-items: center; justify-content: space-between; gap: 28px;
+  }
+  .left { width: 620px; flex: 0 0 620px; }
+  .brandline { display: flex; align-items: center; gap: 16px; margin-bottom: 6px; }
+  .icon { width: 78px; height: 78px; filter: drop-shadow(0 10px 20px rgba(0,0,0,.55)); }
+  .kicker { font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #c9a96a; }
+  .kicker strong { display: block; margin-top: 5px; color: #aeb6c6; font-weight: 600; letter-spacing: .1em; }
+  h1 {
+    margin: 0; font-family: Georgia, "Times New Roman", serif; font-weight: 700;
+    font-size: 94px; line-height: .96; letter-spacing: -2.4px; color: #faf5ea;
+    text-shadow: 0 12px 34px rgba(0,0,0,.45);
+  }
+  .rule { width: 100%; height: 1px; margin: 14px 0 11px; background: linear-gradient(90deg, rgba(226,188,114,.85), rgba(226,188,114,.12)); }
+  .tagline { font-size: 29px; line-height: 1.12; font-weight: 650; color: #e2bc72; letter-spacing: -.2px; }
+  .sub { margin-top: 8px; font-size: 16px; line-height: 1.35; color: #b7bfce; max-width: 570px; }
+  .chips { margin-top: 15px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    padding: 6px 11px; border-radius: 999px; border: 1px solid rgba(226,188,114,.34);
+    background: rgba(5,7,11,.35); color: #ead9b7; font-size: 11px; font-weight: 650;
+    letter-spacing: .1em; text-transform: uppercase; white-space: nowrap;
+  }
+  .visual { position: relative; width: 500px; height: 330px; flex: 0 0 500px; }
+  .halo {
+    position: absolute; right: -110px; top: -150px; width: 520px; height: 520px; border-radius: 50%;
+    border: 1px solid rgba(226,188,114,.16); pointer-events: none;
+  }
+  .halo.two { right: -40px; top: -86px; width: 380px; height: 380px; border-color: rgba(226,188,114,.10); }
+  .shot {
+    position: absolute; display: block; object-fit: cover; background: #06080d;
+    border: 1px solid rgba(240,227,202,.26); box-shadow: 0 24px 54px rgba(0,0,0,.62);
+  }
+  .shot.main { top: 26px; right: 0; width: 456px; height: 260px; border-radius: 22px; z-index: 2; }
+  .shot.second {
+    left: 0; bottom: 0; width: 292px; height: 166px; border-radius: 17px; z-index: 3;
+    border-color: rgba(226,188,114,.42); box-shadow: 0 20px 44px rgba(0,0,0,.72);
+  }
+  .shot-label {
+    position: absolute; z-index: 4; padding: 5px 10px; border-radius: 999px;
+    background: rgba(7,9,14,.82); border: 1px solid rgba(226,188,114,.28);
+    font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #ead9b7;
+    white-space: nowrap;
+  }
+  .shot-label.main { top: 42px; right: 18px; }
+  .shot-label.second { left: 22px; bottom: 142px; }
+</style>
+</head>
+<body>
+  <div class="pinstripe"></div>
+  <div class="ember"></div>
+  <div class="wrap">
+    <div class="left">
+      <div class="brandline">
+        <img class="icon" src="../../assets/screenshots/icon-512.png" alt="">
+        <div class="kicker">Tripper Dash companion<strong>Android · Google Maps · Media · Calls</strong></div>
+      </div>
+      <h1>TailGunner</h1>
+      <div class="rule"></div>
+      <div class="tagline">The dash that has your back.</div>
+      <div class="sub">Navigation, media and calls on the round glass — with 16 original studio themes for the 2026 Royal Enfield Guerrilla 450.</div>
+      <div class="chips">
+        <span class="chip">Android 14+</span>
+        <span class="chip">Unofficial</span>
+        <span class="chip">MIT</span>
+      </div>
+    </div>
+    <div class="visual">
+      <div class="halo"></div>
+      <div class="halo two"></div>
+      <img class="shot main" src="../../assets/screenshots/dash-blue-hour.png" alt="">
+      <span class="shot-label main">Blue Hour · Twilight Wing</span>
+      <img class="shot second" src="../../assets/screenshots/dash-liquid-chrome.png" alt="">
+      <span class="shot-label second">Live Liquid Chrome</span>
+    </div>
+  </div>
+</body>
+</html>

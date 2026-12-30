@@ -1,0 +1,42 @@
+version: 2
+updates:
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      androidx:
+        patterns:
+          - "androidx.*"
+      test:
+        patterns:
+          - "junit:*"
+          - "org.robolectric:*"
+          - "androidx.test*"
+          - "androidx.compose.ui:ui-test*"
+    ignore:
+      # Deliberate toolchain: the newest AndroidX releases require AGP 9.1+ and compileSdk 37.
+      # Remove this group only together with a tested AGP/compileSdk upgrade (see app/build.gradle.kts).
+      - dependency-name: "androidx.core:core-ktx"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "androidx.activity:activity-compose"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "androidx.lifecycle:lifecycle-runtime-ktx"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "androidx.lifecycle:lifecycle-runtime-compose"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "androidx.compose:compose-bom"
+        update-types: ["version-update:semver-minor"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns:
+          - "*"

@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hornet Voltage — studio scene</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #err { position: fixed; left: 8px; top: 8px; color: #ff8a8a; font: 12px/1.4 monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="err"></div>
+<script id="frag" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2 res;
+uniform float t;
+
+mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+    f.y
+  );
+}
+
+float fbm(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; }
+  return s;
+}
+
+float sdCylinder(vec3 p, float r, float h, float round) {
+  vec2 d = vec2(length(p.xz) - r, abs(p.y) - h);
+  return min(max(d.x, d.y), 0.0) + length(max(d, 0.0)) - round;
+}
+
+float sdTorusZ(vec3 p, float R, float r) {
+  return length(vec2(length(p.xy) - R, p.z)) - r;
+}
+
+vec3 bez(float s) {
+  float k = 1.0 - s;
+  return k*k*k*vec3(0.47, -0.20, 0.30)
+       + 3.0*k*k*s*vec3(0.02, 2.45, -0.15)
+       + 3.0*k*s*s*vec3(2.62, 1.58, 0.10)
+       + s*s*s*vec3(1.86, 0.44, 0.52);
+}
+
+float hornR(float s) {
+  return 0.006 + 0.114 * pow(1.0 - s, 1.12) + 0.032 * sin(3.14159 * s);
+}
+
+vec3 ribbonLocal(vec3 p) {
+  vec3 q = p - vec3(1.05, 0.60, 0.02);
+  q.xy = rot(-0.24) * q.xy;
+  q.xz = rot(0.46) * q.xz;
+  return q;
+}
+
+vec3 arcLocal(vec3 p) {
+  vec3 q = p - vec3(1.05, 0.74, -0.42);
+  q.xy = rot(-0.28) * q.xy;
+  q.xz = rot(0.34) * q.xz;
+  return q;
+}
+
+float sdVoltageArc(vec3 q, float R, float tube, float a0, float a1) {
+  float a = atan(q.y, q.x);
+  float mid = length(vec2(length(q.xy) - R, q.z)) - tube;
+  float d0 = length(q - vec3(cos(a0) * R, sin(a0) * R, 0.0)) - tube;
+  float d1 = length(q - vec3(cos(a1) * R, sin(a1) * R, 0.0)) - tube;
+  if (a > a0 && a < a1) return mid;
+  return min(d0, d1);
+}
+
+// ---------------------------------------------------------------- scene SDF
+vec2 map(vec3 p) {
+  vec2 outD = vec2(1e5, 0.0);
+
+  // black mirror floor
+  outD = vec2(p.y + 0.42, 4.0);
+
+  // anodised violet-black plinth
+  float dp = sdCylinder(p - vec3(1.04, -0.335, 0.08), 0.64, 0.085, 0.028);
+  if (dp < outD.x) outD = vec2(dp, 5.0);
+
+  // violet emissive trim ring at the plinth lip
+  float dtr = length(vec2(length(p.xz - vec2(1.04, 0.08)) - 0.615, p.y + 0.212)) - 0.009;
+  if (dtr < outD.x) outD = vec2(dtr, 8.0);
+
+  // twisted wasp-yellow enamel ribbon (three-half-twist Mobius band, standing)
+  vec3 q = ribbonLocal(p);
+  float rho = length(q.xy) - 0.585;
+  float ang = atan(q.y, q.x);
+  float tw = 1.5 * ang + 0.55;
+  vec2 w = rot(tw) * vec2(rho, q.z);
+  vec2 b = vec2(0.030, 0.142);
+  vec2 dd = abs(w) - b;
+  float dRib = (length(max(dd, 0.0)) + min(max(dd.x, dd.y), 0.0) - 0.024) * 0.72;
+  if (dRib < outD.x) outD = vec2(dRib, 1.0);
+
+  // banded hornet-stinger arch: glossy carbon + yellow enamel + violet needle
+  for (int i = 0; i < 18; i++) {
+    float fi = float(i);
+    float s0 = fi / 18.0, s1 = (fi + 1.0) / 18.0;
+    vec3 a = bez(s0), bb = bez(s1);
+    vec3 pa = p - a, ba = bb - a;
+    float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+    float d = length(pa - ba * h) - mix(hornR(s0), hornR(s1), h);
+    if (d < outD.x) {
+      float id = (mod(fi, 2.0) < 0.5) ? 2.0 : 6.0;
+      if (i >= 16) id = 7.0;
+      outD = vec2(d, id);
+    }
+  }
+
+  // restrained electric-violet voltage arc behind the sculpture
+  vec3 qa = arcLocal(p);
+  float darc = sdVoltageArc(qa, 1.04, 0.015, 0.46, 2.42) * 0.9;
+  if (darc < outD.x) outD = vec2(darc, 3.0);
+
+  return outD;
+}
+
+float mapD(vec3 p) { return map(p).x; }
+
+vec3 calcNormal(vec3 p) {
+  vec2 e = vec2(1.0, -1.0) * 0.0014;
+  return normalize(
+    e.xyy * mapD(p + e.xyy) + e.yyx * mapD(p + e.yyx) +
+    e.yxy * mapD(p + e.yxy) + e.xxx * mapD(p + e.xxx)
+  );
+}
+
+vec2 march(vec3 ro, vec3 rd) {
+  float tt = 0.0;
+  for (int i = 0; i < 108; i++) {
+    vec3 p = ro + rd * tt;
+    vec2 h = map(p);
+    if (h.x < 0.0012) return vec2(tt, h.y);
+    tt += h.x * 0.82;
+    if (tt > 16.0) break;
+  }
+  return vec2(-1.0, -1.0);
+}
+
+float softShadow(vec3 ro, vec3 rd, float maxt) {
+  float res = 1.0, tt = 0.025;
+  for (int i = 0; i < 30; i++) {
+    float h = mapD(ro + rd * tt);
+    res = min(res, 9.0 * h / tt);
+    tt += clamp(h, 0.016, 0.24);
+    if (res < 0.004 || tt > maxt) break;
+  }
+  return clamp(res, 0.0, 1.0);
+}
+
+float calcAO(vec3 p, vec3 n) {
+  float occ = 0.0, sca = 1.0;
+  for (int i = 0; i < 5; i++) {
+    float h = 0.016 + 0.078 * float(i);
+    float d = mapD(p + n * h);
+    occ += (h - d) * sca;
+    sca *= 0.78;
+  }
+  return clamp(1.0 - 1.6 * occ, 0.0, 1.0);
+}
+
+// ---------------------------------------------------------------- studio environment
+float panel(vec3 d, vec3 c, vec3 u, vec3 v, vec2 hs) {
+  return smoothstep(0.25, 0.70, dot(d, c)) *
+         smoothstep(hs.x, hs.x * 0.72, abs(dot(d, u))) *
+         smoothstep(hs.y, hs.y * 0.72, abs(dot(d, v)));
+}
+
+vec3 env(vec3 d) {
+  float y = d.y * 0.5 + 0.5;
+  vec3 c = mix(vec3(0.0012, 0.0007, 0.0040), vec3(0.011, 0.005, 0.026), smoothstep(0.10, 0.95, y));
+  // big warm key softbox (front-left-high)
+  vec3 c1 = normalize(vec3(-0.28, 0.52, 0.81));
+  vec3 u1 = normalize(cross(vec3(0.0, 1.0, 0.0), c1));
+  vec3 v1 = cross(c1, u1);
+  c += vec3(1.0, 0.94, 0.80) * panel(d, c1, u1, v1, vec2(0.32, 0.26)) * 4.2;
+  // long high strip
+  vec3 c2 = normalize(vec3(0.18, 0.94, 0.28));
+  vec3 u2 = normalize(cross(vec3(0.0, 1.0, 0.0), c2));
+  vec3 v2 = cross(c2, u2);
+  c += vec3(1.0, 0.96, 0.86) * panel(d, c2, u2, v2, vec2(0.50, 0.065)) * 3.4;
+  // cool violet strip on the left
+  vec3 c3 = normalize(vec3(-0.78, 0.22, 0.58));
+  vec3 u3 = normalize(cross(vec3(0.0, 1.0, 0.0), c3));
+  vec3 v3 = cross(c3, u3);
+  c += vec3(0.32, 0.10, 1.0) * panel(d, c3, u3, v3, vec2(0.05, 0.42)) * 2.0;
+  // hot amber kicker from back-right
+  vec3 c4 = normalize(vec3(0.82, 0.26, -0.50));
+  vec3 u4 = normalize(cross(vec3(0.0, 1.0, 0.0), c4));
+  vec3 v4 = cross(c4, u4);
+  c += vec3(1.0, 0.56, 0.07) * panel(d, c4, u4, v4, vec2(0.26, 0.15)) * 1.35;
+  // narrow front glint
+  vec3 c5 = normalize(vec3(0.04, 0.14, 0.99));
+  vec3 u5 = normalize(cross(vec3(0.0, 1.0, 0.0), c5));
+  vec3 v5 = cross(c5, u5);
+  c += vec3(1.0, 0.98, 0.92) * panel(d, c5, u5, v5, vec2(0.030, 0.50)) * 2.3;
+  return c;
+}
+
+// ---------------------------------------------------------------- backdrop
+vec3 backdrop(vec2 uv) {
+  float asp = res.x / res.y;
+  vec3 c = mix(vec3(0.0008, 0.0004, 0.0026), vec3(0.0038, 0.0016, 0.0105), smoothstep(0.0, 0.95, uv.y));
+  c += vec3(0.0030, 0.0012, 0.0085) * smoothstep(0.30, 0.95, uv.x) * 0.90;
+
+  // deep violet chamber haze behind the sculpture (kept low and rich)
+  vec2 gp = (uv - vec2(0.685, 0.52)) * vec2(asp, 1.0);
+  c += vec3(0.014, 0.0045, 0.046) * exp(-dot(gp, gp) * 5.2);
+  c += vec3(0.026, 0.010, 0.085) * exp(-dot(gp, gp) * 26.0) * 0.75;
+
+  // warm wasp-yellow bounce low at right
+  vec2 yp = (uv - vec2(0.78, 0.26)) * vec2(asp, 1.0);
+  c += vec3(0.045, 0.028, 0.002) * exp(-dot(yp, yp) * 11.0) * 0.55;
+
+  // architectural dark ribbing on the right wall
+  float ribs = 0.5 + 0.5 * sin((uv.x * 1.0 + uv.y * 0.10) * 150.0);
+  c += vec3(0.0036, 0.0018, 0.0085) * smoothstep(0.55, 0.95, ribs) * smoothstep(0.46, 0.70, uv.x) * smoothstep(0.02, 0.30, uv.y);
+
+  // subtle hazard-yellow light slashes cut into the chamber wall
+  vec2 sp = uv - vec2(0.75, 0.58);
+  vec2 sd = vec2(0.82, 0.57);
+  vec2 sn = vec2(-sd.y, sd.x);
+  float al = dot(sp, sd);
+  float ac = dot(sp, sn);
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i);
+    float off = -0.125 + fi * 0.105;
+    float len = 0.24 - fi * 0.035;
+    float wid = 0.0060 - fi * 0.0011;
+    float along = smoothstep(len, len - 0.050, abs(al - 0.02 + fi * 0.02));
+    float core = smoothstep(wid, wid * 0.30, abs(ac - off));
+    float glow = exp(-abs(ac - off) * 56.0);
+    float b = (0.34 - fi * 0.060);
+    c += vec3(1.0, 0.64, 0.035) * along * (core * b + glow * b * 0.26);
+  }
+
+  // electric violet spill high-right from the arc
+  vec2 np = (uv - vec2(0.72, 0.65)) * vec2(asp, 1.0);
+  c += vec3(0.030, 0.008, 0.105) * exp(-dot(np, np) * 15.0) * 0.75;
+
+  // left side stays deep and calm
+  vec2 lp = (uv - vec2(0.20, 0.42)) * vec2(asp, 1.0);
+  c += vec3(0.0030, 0.0012, 0.0090) * exp(-dot(lp, lp) * 6.0) * 0.8;
+
+  // sparse dust motes
+  for (int i = 0; i < 18; i++) {
+    float fi = float(i);
+    vec2 pos = vec2(
+      0.48 + 0.48 * fract(sin(fi * 12.9898 + 2.1) * 43758.5453),
+      0.13 + 0.74 * fract(sin(fi * 78.233 + 4.7) * 43758.5453)
+    );
+    float r = 0.0012 + 0.0030 * fract(sin(fi * 3.17 + 0.3) * 913.7);
+    float d = length((uv - pos) * vec2(asp, 1.0));
+    float a = exp(-d * d / (r * r * 1.8));
+    float tw = 0.025 + 0.075 * fract(sin(fi * 9.1 + 5.3) * 771.3);
+    c += mix(vec3(1.0, 0.72, 0.14), vec3(0.55, 0.34, 1.0), fract(fi * 0.37)) * a * tw;
+  }
+  return c;
+}
+
+// ---------------------------------------------------------------- shading
+vec3 shadeObject(int mat, vec3 p, vec3 n, vec3 rd, float detail) {
+  vec3 v = -rd;
+  vec3 key = normalize(vec3(-0.70, 1.85, 2.20));
+  vec3 rimL = normalize(vec3(1.65, 0.78, -1.05));
+  vec3 sideV = normalize(vec3(1.30, 0.25, 0.55));
+  float ao = mix(1.0, calcAO(p, n), detail);
+  float sh = mix(1.0, softShadow(p + n * 0.005, key, 5.5), detail);
+  vec3 r = reflect(rd, n);
+  vec3 er = env(r);
+  float ndv = max(dot(n, v), 0.0);
+  float fres = pow(1.0 - ndv, 5.0);
+  float F = 0.04 + 0.96 * fres;
+  vec3 hv = normalize(key + v);
+  float ndh = max(dot(n, hv), 0.0);
+  float spec = pow(ndh, 170.0) * sh;
+  float specSoft = pow(ndh, 24.0) * sh;
+  float ndk = max(dot(n, key), 0.0);
+  float ndr = max(dot(n, rimL), 0.0);
+  float nds = max(dot(n, sideV), 0.0);
+
+  if (mat == 1 || mat == 6) {
+    // wasp-yellow gloss enamel
+    float stripe = 0.0;
+    if (mat == 1) {
+      vec3 q = ribbonLocal(p);
+      float rho = length(q.xy) - 0.585;
+      float ang = atan(q.y, q.x);
+      float tw = 1.5 * ang + 0.55;
+      vec2 w = rot(tw) * vec2(rho, q.z);
+      stripe = smoothstep(0.010, 0.0025, abs(abs(w.y) - 0.092));
+    }
+    vec3 enamel = vec3(1.0, 0.775, 0.012);
+    vec3 amber = vec3(0.95, 0.53, 0.006);
+    vec3 base = mix(enamel, amber, 0.10 + 0.17 * smoothstep(-0.1, 0.1, n.y));
+    base = mix(base, vec3(0.006, 0.007, 0.010), stripe * 0.97);
+    float wrap = clamp(dot(n, key) * 0.86 + 0.14, 0.0, 1.0);
+    vec3 light = vec3(1.0, 0.985, 0.945) * wrap * sh * 1.62;
+    light += vec3(0.026, 0.014, 0.062) * (n.y * 0.5 + 0.5) * 0.42;
+    light += vec3(0.028, 0.011, 0.065) * nds * 0.38;
+    vec3 c = base * light;
+    // violet wrap rim + hot amber kicker
+    float rim = pow(1.0 - ndv, 2.6);
+    c += vec3(0.36, 0.11, 1.0) * rim * (0.16 + 0.84 * ndr) * 1.12;
+    c += vec3(1.0, 0.50, 0.06) * rim * nds * 0.40;
+    // crisp clearcoat highlights
+    float pin = pow(max(dot(n, normalize(key + v)), 0.0), 520.0) * sh;
+    c += vec3(1.0, 0.985, 0.94) * (pin * 5.2 + spec * 2.8 + specSoft * 0.085) * (1.0 - stripe * 0.55);
+    c += er * (0.11 + 0.92 * F) * (1.0 - stripe * 0.35) * vec3(1.0, 0.96, 0.92);
+    c += vec3(0.42, 0.11, 1.0) * F * (0.26 + 0.74 * ndr) * 1.45;
+    return c * mix(0.20, 1.0, ao);
+  }
+
+  if (mat == 2) {
+    // glossy carbon-fibre hornet bands: visible twill cross-hatch under clearcoat
+    vec2 g = vec2(p.x * 1.20 + p.y * 0.38 + p.z * 0.22, p.y * 0.95 + p.z * 1.0) * 38.0;
+    vec2 id = floor(g);
+    vec2 f = fract(g);
+    float flip = step(0.5, fract((id.x + id.y) * 0.5));
+    float rA = 0.5 + 0.5 * sin(f.x * 12.566 + 0.5);
+    float rB = 0.5 + 0.5 * sin(f.y * 12.566 + 0.5);
+    float ridge = mix(rA, rB, flip);
+    float seam = smoothstep(0.02, 0.16, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+    float weave = mix(0.18, 1.0, ridge) * mix(0.50, 1.0, seam);
+    float twill = 0.5 + 0.5 * sin((g.x + g.y) * 0.45);
+    vec3 base = vec3(0.010, 0.010, 0.013) * mix(0.35, 1.65, weave);
+    base += vec3(0.005, 0.003, 0.013) * twill;
+    float wrap = clamp(ndk * 0.75 + 0.25, 0.0, 1.0);
+    vec3 c = base * (0.50 + 1.05 * wrap * sh);
+    c += base * vec3(0.26, 0.10, 0.52) * (0.30 + 0.70 * (n.y * 0.5 + 0.5)) * 1.10;
+    // carbon clearcoat, split by the weave for authentic cross-hatch glints
+    float ccw = mix(0.25, 1.45, weave * weave);
+    c += er * (0.10 + 0.66 * F) * vec3(0.72, 0.66, 1.05) * ccw;
+    c += vec3(0.88, 0.80, 1.0) * (spec * 3.2 + specSoft * 0.10) * mix(0.30, 1.15, weave);
+    float rim = pow(1.0 - ndv, 2.3);
+    c += vec3(0.36, 0.10, 1.0) * rim * (0.16 + 0.84 * ndr) * 1.55;
+    c += vec3(1.0, 0.55, 0.08) * rim * nds * 0.32;
+    return c * mix(0.24, 1.0, ao);
+  }
+
+  if (mat == 7) {
+    // violet anodised metal stinger
+    vec3 base = vec3(0.22, 0.075, 0.55);
+    float wrap = clamp(ndk * 0.7 + 0.3, 0.0, 1.0);
+    vec3 c = base * (0.35 + 1.0 * wrap * sh);
+    c += er * vec3(0.78, 0.52, 1.22) * (0.40 + 0.66 * F);
+    c += vec3(0.94, 0.84, 1.0) * (spec * 3.8 + specSoft * 0.24);
+    c += vec3(0.46, 0.12, 1.0) * (0.30 + 0.70 * pow(1.0 - ndv, 1.8)) * (0.45 + 0.55 * ndr) * 2.1;
+    return c * mix(0.55, 1.0, ao);
+  }
+
+  if (mat == 5) {
+    // dark anodised plinth with brushed violet top
+    float top = smoothstep(0.45, 0.95, n.y);
+    vec3 low = vec3(0.006, 0.004, 0.011);
+    vec3 high = vec3(0.018, 0.009, 0.042);
+    vec3 base = mix(low, high, smoothstep(-0.38, -0.215, p.y));
+    vec2 pc = p.xz - vec2(1.04, 0.08);
+    float ang = atan(pc.y, pc.x);
+    float brush = 0.58 + 0.42 * sin(ang * 190.0 + sin(p.y * 60.0) * 0.5);
+    base *= mix(1.0, brush, top * 0.90);
+    float wrap = clamp(ndk * 0.75 + 0.25, 0.0, 1.0);
+    vec3 c = base * (0.55 + 0.85 * wrap * sh);
+    c += base * vec3(0.28, 0.12, 0.55) * 0.95;
+    c += er * vec3(0.64, 0.48, 1.0) * (0.18 + 0.72 * F) * mix(0.65, 1.35, top);
+    c += vec3(0.86, 0.78, 1.0) * (spec * 2.4 + specSoft * 0.10) * (0.50 + 0.85 * top);
+    float rim = pow(1.0 - ndv, 2.5);
+    c += vec3(0.38, 0.11, 1.0) * rim * (0.28 + 0.72 * ndr) * 1.05;
+    // violet light from the trim ring
+    c += vec3(0.34, 0.11, 0.88) * exp(-abs(p.y + 0.225) * 24.0) * 0.32;
+    return c * mix(0.28, 1.0, ao);
+  }
+
+  if (mat == 8) {
+    // emissive violet trim
+    float ang = atan(p.z - 0.08, p.x - 1.04);
+    float pulse = 0.86 + 0.14 * sin(ang * 3.0 + 1.0);
+    return vec3(0.36, 0.085, 1.0) * 2.2 * pulse + vec3(0.40, 0.24, 0.62) * pow(1.0 - ndv, 2.0) * 0.35;
+  }
+
+  // mat 3 : electric violet arc (open arc, cut away cleanly at both ends)
+  vec3 c = vec3(0.30, 0.040, 1.0) * 1.55;
+  c += vec3(0.62, 0.34, 1.0) * 0.55 * pow(max(dot(n, v), 0.0), 3.0);
+  return c;
+}
+
+vec3 shadeFloor(vec3 p, vec3 rd) {
+  float ndv0 = max(-rd.y, 0.0);
+  // wet, subtly rippled mirror slate
+  float e = 0.018;
+  vec2 fq = p.xz * 2.1 + 2.7;
+  float h0 = fbm(fq);
+  float hx = fbm(fq + vec2(e, 0.0));
+  float hz = fbm(fq + vec2(0.0, e));
+  vec3 n = normalize(vec3(-(hx - h0) / e * 0.020, 1.0, -(hz - h0) / e * 0.020));
+  rd = -rd;
+  vec3 r = reflect(-rd, n);
+  r.y = abs(r.y) + 0.015;
+  r = normalize(r);
+  float F = 0.04 + 0.96 * pow(1.0 - ndv0, 5.0);
+  vec3 refl = env(r);
+  float rt = 0.025;
+  for (int i = 0; i < 58; i++) {
+    vec3 rp = p + vec3(0.0, 0.012, 0.0) + r * rt;
+    vec2 h = map(rp);
+    if (h.x < 0.0016) {
+      vec3 rn = calcNormal(rp);
+      refl = shadeObject(int(h.y + 0.5), rp, rn, -r, 0.0);
+      break;
+    }
+    rt += max(h.x * 0.88, 0.01);
+    if (rt > 9.0) break;
+  }
+  // haze the mirror slightly with distance and ripples
+  refl = mix(refl, env(r) * 0.55, 0.10);
+
+  vec3 base = vec3(0.0032, 0.0020, 0.0062);
+  vec2 dp = p.xz - vec2(1.02, 0.10);
+  float dpl = length(dp);
+  base += vec3(0.030, 0.010, 0.075) * exp(-dpl * dpl * 2.2) * 0.60;
+  base += vec3(0.045, 0.028, 0.003) * exp(-dot(p.xz - vec2(0.86, 0.42), p.xz - vec2(0.86, 0.42)) * 2.6) * 0.42;
+  float ripple = smoothstep(0.45, 0.85, fbm(p.xz * 3.6 + 1.0));
+  base += vec3(0.0040, 0.0022, 0.0080) * ripple;
+
+  float shf = softShadow(p + vec3(0.0, 0.012, 0.0), normalize(vec3(-0.70, 1.85, 2.20)), 4.5);
+  vec3 c = base * (0.50 + 0.50 * shf) + refl * (0.22 + 0.68 * F) * vec3(0.90, 0.86, 1.0) * mix(0.74, 1.0, shf);
+  return c;
+}
+
+vec3 tonemap(vec3 x) {
+  x = x / (1.0 + x * 0.31);
+  return pow(max(x * 1.10, 0.0), vec3(0.4545));
+}
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / res;
+  float asp = res.x / res.y;
+
+  vec3 bg = backdrop(uv);
+
+  vec3 ro = vec3(-0.50, 1.48, 4.10);
+  vec3 ta = vec3(0.32, 0.70, 0.0);
+  vec3 ww = normalize(ta - ro);
+  vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
+  vec3 vv = cross(uu, ww);
+  vec2 q = (gl_FragCoord.xy - 0.5 * res) / res.y;
+  vec3 rd = normalize(q.x * uu + q.y * vv + 1.36 * ww);
+
+  vec2 hit = march(ro, rd);
+  vec3 col = bg;
+  if (hit.x > 0.0) {
+    vec3 p = ro + rd * hit.x;
+    vec3 n = calcNormal(p);
+    int mat = int(hit.y + 0.5);
+    if (mat == 4) {
+      vec3 fc = shadeFloor(p, rd);
+      float farFade = smoothstep(3.4, 10.5, hit.x);
+      col = mix(fc, bg, farFade);
+    } else {
+      vec3 sc = shadeObject(mat, p, n, rd, 1.0);
+      float fog = 1.0 - exp(-hit.x * 0.022);
+      col = mix(sc, bg, fog);
+    }
+  }
+
+  col = tonemap(col);
+
+  // vignette and fine film grain
+  vec2 vp = (uv - 0.5) * vec2(asp * 0.84, 1.0);
+  col *= mix(0.42, 1.0, smoothstep(1.08, 0.24, length(vp) * 1.10));
+  col *= vec3(1.0, 0.985, 0.97);
+  col += (hash21(gl_FragCoord.xy + 7.0) - 0.5) * 0.014;
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+</script>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const W = +(params.get('w') || 1052), H = +(params.get('h') || 600);
+  const c = document.getElementById('c');
+  c.width = W; c.height = H;
+  const gl = c.getContext('webgl', { antialias: false, preserveDrawingBuffer: true });
+  const err = document.getElementById('err');
+  function fail(msg) { err.textContent = msg; window.__shaderError = msg; }
+  if (!gl) { fail('WebGL unavailable'); return; }
+  function shader(type, src, name) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      const m = name + ': ' + gl.getShaderInfoLog(s);
+      fail(m); throw new Error(m);
+    }
+    return s;
+  }
+  try {
+    const prog = gl.createProgram();
+    gl.attachShader(prog, shader(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}', 'vs'));
+    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, document.getElementById('frag').textContent, 'frag'));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'a');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.viewport(0, 0, W, H);
+    gl.uniform2f(gl.getUniformLocation(prog, 'res'), W, H);
+    gl.uniform1f(gl.getUniformLocation(prog, 't'), +(params.get('t') || 0));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.finish();
+    window.__ready = true;
+  } catch (e) {
+    if (!window.__shaderError) fail(String(e));
+  }
+})();
+</script>
+</body>
+</html>

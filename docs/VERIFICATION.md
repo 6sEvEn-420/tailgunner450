@@ -1,0 +1,187 @@
+# Verification and on-bike test plan
+
+## First test on the actual Guerrilla
+
+Do this over a few short sessions, not on a ride. Nothing here writes firmware, ECU or vehicle
+settings; worst case the dash ignores packets or shows its loading screen, and the ignition cycle
+resets it. Close any other dash projection app (REau, TripperDash++ etc.) first — only one app
+should talk to the dash at a time.
+
+### Stage 0 — before the bike
+
+1. Install the debug APK, finish the Setup checklist, and in Google Maps set **Color scheme →
+   Automatic** (or **Night** if you keep the dash on Dark). Leave the Layers toggles at their
+   defaults — Traffic and Raised buildings are switched on automatically at ride start (see
+   Real ride step 3).
+2. Shizuku must show *Running* and TailGunner *Allowed* (restart Shizuku after every reboot).
+   In TailGunner the **Set up Shizuku** card on the Ride tab should be gone and Setup's
+   **Shizuku helper** card should show **Ready**.
+3. Do a **Simulator** ride to confirm the build: preview goes live, SPS `42 00 29` shows green,
+   panel shows fps ≤ 6 and bitrate, stick chips produce the expected toasts, Auto/Dark chips
+   switch the fake dash theme.
+
+### Stage 1 — phone only, bike off (already done on this phone, repeat if unsure)
+
+With the phone on Wi-Fi/mobile data, start a **real-mode** ride, let the one-time Layers check
+finish (Maps returns to its browse screen), then start Google Maps two-wheeler navigation to a
+nearby point. Maps moves to the hidden display and the app preview shows the live 3D map with
+traffic colours and raised buildings. Check:
+
+- Stick down / recentre brings back 3D if you force 2D (tap the hidden display's compass).
+- Zoom in/out (only meaningful on the real dash) — the helper log shows `hidden pinch … ok`.
+- `adb shell am broadcast -a com.tailgunner450.app.debug.THEME --es theme dark --es token <token> -n com.tailgunner450.app/.DebugActions`
+  (debug builds only; read the token with `adb shell run-as com.tailgunner450.app cat files/debug.token`)
+  turns phone night mode on (`cmd uimode night` flips); `--es theme auto` follows
+  sunrise/sunset; `--es theme day` forces the daylight branch. This changes the phone and Maps'
+  app / browsing theme, not Maps' navigation colours (those follow Maps' own Color scheme
+  setting); the phone's original night mode comes back when the ride ends.
+- End ride hands Maps back to the phone.
+
+### Stage 2 — first contact with the dash (ignition on, engine off, phone mounted where you can see both)
+
+1. Start the ride **before** starting navigation, so the dash shows TailGunner's own home
+   screen first. Pick the `RE_…` Wi-Fi network once if Android asks.
+2. Watch for **Handshake ✓**, **Projection**, **SPS 42 00 29 ✓** in the app and the dash leaving
+   its loading screen within a few seconds. Let it sit for **3–5 minutes** and confirm the dash
+   stays on our screen and keeps acknowledging frames (app: Keyframes and frame acks rising; the
+   logcat lines `TailGunnerLink` show no repeated reconnects).
+3. Check the dash's own clock/status icons behave, and that the dash is responsive to its normal
+   buttons. If the dash reboots, freezes or drops Wi-Fi: **turn the ignition off for about 20 s**
+   and back on. Do not flash or "fix" anything on the dash. Note what you saw and stop for today.
+
+### Stage 3 — navigation on the dash (still stationary, engine off)
+
+1. After the one-time Layers check has closed its menu, start two-wheeler navigation in Google
+   Maps. The map should appear on the dash glass within a few seconds; the preview on the phone
+   mirrors it, with live traffic colours and raised 3D buildings.
+2. Check the crop on the round glass: the rider arrow should sit slightly above centre, road
+   ahead visible, turn pill legible, ETA chip inside the visor. Compare the phone preview with
+   the glass.
+3. Leave it running 5–10 minutes; check the phone's battery temperature in the Ride tab (should
+   stay near "Cool"/"Mild" in a stationary test; if it climbs, use Eco or Balanced).
+4. Try **live view**: stick **down** should return to 3D heading-up if the view ever slips to 2D.
+
+### Stage 4 — stick, zoom, theme, media and calls (stationary, engine off, helmet optional)
+
+1. **Zoom**: stick left zooms in, right zooms out; the map should visibly change zoom after each
+   nudge. If the toast says "Zoom didn't work", the ROM refused the injected pinch — the rest
+   still works, tell me and I'll switch to a crop-zoom fallback.
+2. **Stick in** (one press, no hold): the dash switches to its own media screen and the song
+   must keep playing — opening the media screen never pauses it (a centre code `05` from the same
+   press is inert). Left/right = previous/next, **Up** = play/pause (the only play/pause control;
+   pressed in only shows "Play/pause: press stick Up" in our preview and never pauses). **Down**
+   enters Volume mode: left = volume down, right = volume up; **Up** returns to Media mode (where
+   it is play/pause again). Pressed in never plays or pauses in either mode. Watch the phone
+   preview or `adb logcat` for the mode toasts/`stick:` lines (`stick: play/pause`, `stick: volume
+   mode`, `stick: media mode`) — the dash's own media screen does not draw them. Back returns the
+   dash to its map screen, and the next entry starts in Media mode again.
+3. **Back on the map screen**: the dash should ask "Exit navigation?" first; confirming with the
+   stick matches `0x12`, the app returns Maps to the phone and the dash stops showing the map.
+   Projecting again (Start navigation) should put the map back on the dash.
+4. **Calls**: ring the phone from another phone (or use the app's test call). Answer with stick up
+   (on the media screen) or pressed in (on the map screen), end with stick down. On the real dash
+   the answer/end key injection is used.
+5. **Dash theme**: change the dash's own theme between Auto and Dark in the dash's settings (or
+   set it before starting). The app logcat line `dash theme: …` confirms what the dash reported;
+   phone night mode (and Maps' app / browsing theme) should follow after a moment, and `cmd uimode
+   night` should return to your own setting when you end the ride. Maps' navigation colours follow
+   Maps' own **Color scheme** setting, so check the map with Maps set to match (Automatic with
+   Dash Auto, Night with Dash Dark).
+
+### Stage 5 — short ride (5–10 minutes, daytime, familiar road, phone mounted with Ride Lock off first)
+
+1. Keep Ride Lock **off** for the first moving test so you can see the phone.
+2. Ride normally; glance at the dash as you would at any instrument. Confirm the map tracks
+   smoothly, turns stay legible, and the dash does not reset over 3–5 minutes of moving with
+   keyframes flowing.
+3. Afterwards check the phone temperature and battery in the app and the logcat for reconnects.
+4. Only then turn on **Ride Lock** and test its power-button behaviour, then try a longer ride.
+
+### Recovery / abort
+
+- **End ride** in the app (or the notification action) stops streaming, sends the standard
+  projection-stop packets, returns Maps to the phone, releases the hidden display and restores
+  the phone's night mode and Maps' PiP permission.
+- If the app is unresponsive: press **End ride** in the notification, or `adb shell am force-stop
+  com.tailgunner450.app` (the Shizuku helper restores the panel, Maps and night mode when its
+  client dies).
+- If the dash seems stuck or unresponsive: **ignition off for about 20 seconds** (it reboots its
+  dash), then back on. Nothing in this app writes to the dash, so an ignition cycle is always safe.
+- If phone night mode is left changed after a force-stop mid-ride: Quick Settings dark theme
+  toggle, or `adb shell cmd uimode night auto` (or `yes`/`no` to match your own setting).
+
+## Debug build helpers
+
+These exist only in debuggable builds. Release APKs have no debug receiver and no token file.
+
+- **Token:** `adb shell run-as com.tailgunner450.app cat files/debug.token` (a random per-install
+  token; never post it publicly).
+- **Theme report:** `adb shell am broadcast -a com.tailgunner450.app.debug.THEME --es theme dark|auto|day --es token <token> -n com.tailgunner450.app/.DebugActions`
+  drives the same theme path as the dash's report. The receiver also handles the ring, media,
+  frame-dump and stick-code test actions used during development.
+- **Manoeuvre gallery:** `adb shell am start -n com.tailgunner450.app/.DebugManeuverGallery` renders all
+  40 TailGunner Line glyphs, roundabout exits 1–19 and the theme accents. See [ICONS.md](ICONS.md).
+
+## Verification
+
+The latest automated pass was run for **TailGunner 1.1.0** on 30 Dec 2026:
+
+- **Build and tests:** `testDebugUnitTest lintDebug assembleDebug assembleRelease --console=plain`
+  passed on Windows with JDK 21 and Android SDK 36: **338 tests in 48 suites, 0 failures, 0 errors,
+  0 skipped; lint `No issues found.`**; debug APK 26,087,540 bytes, release APK 21,106,051 bytes.
+  Sizes, hashes and the full command log summary are recorded in [PERF.md](PERF.md). Tests also write
+  Robolectric native-graphics sheets for every palette, the three dash home modes, phone chrome,
+  Media, Setup, landscape two-pane, 320 dp / 200% font accessibility and the Stick controls deck into
+  `app/build/theme-sheet/`.
+- **On the phone:** verified on a Nothing Phone (A069P, Android 17 / Nothing OS) without the
+  motorcycle on the v1.0.0 build before the rename: Shizuku helper and real/simulator rides, Google
+  Maps projection, stick zoom / media / volume / back, quick launch, the any-app picker and the
+  Liquid Glass Stick controls deck. **The 1.1.0 build has not yet been installed on the phone** —
+  install it, run Stage 0 (simulator) and check the new Winged T launcher/splash icon, then repeat the
+  phone checks when convenient.
+- **Still unverified:** the bike-only checks are listed under
+  [Still needs the motorcycle](#still-needs-the-motorcycle).
+
+Every dated pass, review note, APK hash and on-device check is kept in [DEV_LOG.md](DEV_LOG.md);
+performance measurements and the latest verification record live in [PERF.md](PERF.md).
+
+## Still needs the motorcycle
+
+1. Joining the real `RE_*` dash Wi-Fi access point and completing the K1G handshake with the dash
+   firmware.
+2. The dash accepting the H.264 stream and SPS (`42 00 29`), real decode acks, latency and picture
+   quality on the Tripper Dash — including whether 320/380 kbps looks sharp on the round glass
+   and stays within the dash's decode comfort zone (REau's proven reference is 400 kbps).
+3. Crop alignment around the rider arrow on the round glass; turn pill and ETA chip inside the
+   visor; the dash's own turn bubble suppression (`0xFF` glyph); how the TailGunner Line icons read
+   on the round glass in daylight (all 40 glyphs checked in the on-phone debug gallery and at true
+   52 px in the prototype sheet; what the round glass does to them at arm's length in daylight is
+   untested).
+4. Real stick-button codes from the physical joystick (the mapping has been exercised with the
+   fake dash and with injected debug codes in a real-mode ride, not yet with the stick itself) and
+   the dash's own music widget / call card rendering; the real `03 05` theme report (Auto / Dark),
+   how the dash's Auto theme actually decides day vs night on the road (ambient light vs clock),
+   and that the dash accepts the `06 0C 30` zoom-label reply.
+5. Real incoming-call answer/end through the helper's HEADSETHOOK / ENDCALL keys.
+6. Real third-party media apps on the dash (the debug MediaSession and Spotify's metadata/cover
+   have been observed on the phone only; the dash's own music widget, its firmware media screen
+   and how our album-art tile reads on the round glass at 320 kbps still need the bike).
+7. Phone temperature, battery drain and link stability over a full ride; tune stream mode and the
+   adaptive thermal ladder if needed. The hidden display's lock-proof behaviour is verified on the
+   phone, but needs a real ride with the phone actually locking in a pocket/mount while streaming
+   to the dash (including the phone locking itself by timeout rather than a power-key press).
+8. Pinch zoom seen on the real dash glass (the injected pinch already zooms Google Maps on the
+   hidden display on this phone), and the dash's own settings/exit boxes during real use.
+9. How Blue Hour and the other 15 studio palettes — their motifs, sky patterns, ring styles,
+   display faces and horizon treatments — read on the real round glass in daylight and at night.
+   All 16 are rendered off-device at 526×300 (`ThemeRenderTest`) and in the phone preview; the
+   real round glass is untested.
+10. The real-ride start routine on the bike: the first ride in a fresh Google Maps process runs the
+    one-time Layers check on the phone screen before navigation starts (about 2 s with the Maps
+    Layers shortcut, 11–17 s with the helper fallback; bench-phone only so far, nothing in it
+    touches the dash or motorcycle). Check it on a mounted phone with the screen unlocked, then
+    start navigation; later rides in the same Maps process skip it.
+11. The dash's own temperature readout following the heartbeat's `06 10` byte from real local
+    weather (fetched at ride start and refreshed every 15 min / 25 km), and that the phone's
+    background weather refresh behaves on the move (switching networks, screen off). Offline or
+    before the first fetch the old 28 °C fallback is shown, and the Ride tab says so.

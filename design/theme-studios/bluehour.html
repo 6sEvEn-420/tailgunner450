@@ -1,0 +1,859 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blue Hour - Twilight Wing</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #err { position: fixed; left: 8px; top: 8px; color: #ff8a8a; font: 12px/1.4 monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="err"></div>
+<script id="frag" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2 res;
+uniform float t;
+
+// ============================================================================
+//  BLUE HOUR - "Twilight Wing"
+//  A cantilevered, layered Twilight Blue lacquer aero-sculpture with a recessed
+//  warm-gold headlamp optic, brushed-gold strakes, forged carbon keel and a
+//  mirrored wet stage under a blue-hour cyclorama. Fully procedural (WebGL1).
+// ============================================================================
+
+float hash11(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
+float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float hash31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+             mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm3(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 3; i++) { s += a * vnoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; }
+  return s;
+}
+float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
+float fall(float x, float h, float k) { return 1.0 - smoothstep(h * k, h, x); }
+
+float sdCylinder(vec3 p, float r, float h, float round) {
+  vec2 d = vec2(length(p.xz) - r, abs(p.y) - h);
+  return min(max(d.x, d.y), 0.0) + length(max(d, 0.0)) - round;
+}
+float sdEll(vec3 p, vec3 c, vec3 r) {
+  vec3 q = (p - c) / r;
+  float k0 = length(q), k1 = length(q / r);
+  return k0 * (k0 - 1.0) / max(k1, 1e-5);
+}
+float sdCapsule(vec3 p, vec3 a, vec3 b, float ra, float rb) {
+  vec3 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+  return length(pa - ba * h) - mix(ra, rb, h);
+}
+float raySphere(vec3 ro, vec3 rd, vec3 c, float R) {
+  vec3 oc = ro - c; float b = dot(oc, rd); float h = b * b - (dot(oc, oc) - R * R);
+  if (h < 0.0) return -1.0;
+  h = sqrt(h);
+  float t0 = -b - h;
+  return t0 > 0.0 ? t0 : -1.0;
+}
+
+// ------------------------------------------------------------------ optic frame
+vec3 optO()  { return vec3(0.820, 0.610, 0.480); }
+vec3 optD()  { return vec3(-0.4227, 0.0302, 0.9058); }
+vec3 optE1() { return vec3(0.9062, 0.0, 0.4228); }
+vec3 optE2() { return cross(optD(), optE1()); }
+vec3 warmP() { return optO() + optD() * 0.18; }
+
+// ------------------------------------------------------------------ wing frame
+// q.x : span (nose -> tail), q.y : normal (thickness), q.z : chord (toward viewer)
+vec3 toWing(vec3 p) {
+  vec3 d = p - vec3(1.77, 1.07, -0.05);
+  return vec3(
+    dot(d, vec3(0.852, 0.414, -0.320)),
+    dot(d, vec3(-0.1909, 0.8155, 0.5462)),
+    dot(d, vec3(0.4875, -0.4041, 0.7741))
+  );
+}
+
+// span closure: keeps the section full, then closes to a point at the tips
+float ecap(float s) { float s2 = s * s; float s4 = s2 * s2; return pow(max(1.0 - s4 * s4, 0.0), 0.3333); }
+// crowned section with a soft spine ridge (no transcendental calls)
+float ridge(float u) {
+  float a = abs(u);
+  float r1 = max(1.0 - a, 0.0);
+  return 0.45 * (1.0 - u * u) + 0.55 * r1 * (0.45 + 0.55 * r1);
+}
+
+// primary fairing wing: thick lacquered prow, waist, haunch, sweeping upswept tail
+float bodySDF(vec3 q) {
+  float L = 1.36;
+  float s = clamp(q.x / L, -1.0, 1.0);
+  float dcap = abs(q.x) - L;
+  float tail = smoothstep(0.02, 1.0, s);
+  float nose = smoothstep(0.10, 1.0, -s);
+  float tq = tail * sqrt(sqrt(tail));               // ~ tail^1.25
+  float nq = nose * sqrt(sqrt(nose));               // ~ nose^1.25
+  float cf = (1.0 - 0.72 * tq) * (1.0 - 0.32 * nose * nose);
+  float tf = (1.0 - 0.70 * tq) * (1.0 - 0.34 * nose * nose);
+  float b1 = (q.x + 0.62) / 0.34, b2 = (q.x - 0.02) / 0.30, b3 = (q.x - 0.42) / 0.32;
+  float bulge = 1.0 + 0.20 * exp(-b1 * b1) - 0.14 * exp(-b2 * b2) + 0.14 * exp(-b3 * b3);
+  float e = ecap(s);
+  float c = 0.335 * cf * e + 1e-4;
+  float t = 0.082 * tf * bulge * e + 1e-4;
+  float zc = 0.075 - 0.22 * q.x - 0.085 * q.x * q.x;
+  float yc = 0.020 + 0.040 * q.x + 0.030 * q.x * q.x;
+  float zr = q.z - zc;
+  float u = clamp(zr / c, -1.0, 1.0);
+  float ycr = 0.048 * (0.35 + 0.65 * e) * ridge(u);
+  float dz = max(abs(zr) - max(c - t, 0.0), 0.0);
+  float d = length(vec2(dz, q.y - yc - ycr)) - t;
+  return max(d, dcap) * 0.85;
+}
+
+// chord coordinate of the body (for the gold coachline)
+float bodyU(vec3 q) {
+  float L = 1.36;
+  float s = clamp(q.x / L, -1.0, 1.0);
+  float tail = smoothstep(0.02, 1.0, s);
+  float nose = smoothstep(0.10, 1.0, -s);
+  float cf = (1.0 - 0.72 * tail * sqrt(sqrt(tail))) * (1.0 - 0.32 * nose * nose);
+  float cw = 0.335 * cf * ecap(s) + 1e-4;
+  float zc = 0.075 - 0.22 * q.x - 0.085 * q.x * q.x;
+  return (q.z - zc) / cw;
+}
+
+// chord coordinate of the vane (for its matching gold hairline)
+float vaneU(vec3 q) {
+  float xw = q.x - 0.28;
+  float s = clamp(xw / 1.30, -1.0, 1.0);
+  float tail = smoothstep(0.05, 1.0, s);
+  float nose = smoothstep(0.15, 1.0, -s);
+  float cf = (1.0 - 0.78 * tail * sqrt(sqrt(tail))) * (1.0 - 0.46 * nose * sqrt(sqrt(nose)));
+  float cw = 0.195 * cf * ecap(s) + 1e-4;
+  float zc = -0.010 - 0.155 * xw - 0.050 * xw * xw;
+  return (q.z - zc) / cw;
+}
+
+// dorsal vane: slim swept blade floating clearly above the body, sailing past the tail
+float vaneSDF(vec3 q) {
+  float L = 1.30;
+  float xw = q.x - 0.28;
+  float s = clamp(xw / L, -1.0, 1.0);
+  float dcap = abs(xw) - L;
+  float tail = smoothstep(0.05, 1.0, s);
+  float nose = smoothstep(0.15, 1.0, -s);
+  float tq = tail * sqrt(sqrt(tail));
+  float cf = (1.0 - 0.78 * tq) * (1.0 - 0.46 * nose * sqrt(sqrt(nose)));
+  float tf = (1.0 - 0.72 * tq) * (1.0 - 0.42 * nose * nose);
+  float e = ecap(s);
+  float c = 0.195 * cf * e + 1e-4;
+  float t = 0.040 * tf * e + 1e-4;
+  float zc = -0.010 - 0.155 * xw - 0.050 * xw * xw;
+  float xp = q.x + 0.40;
+  float yc = 0.215 + 0.045 * xp - 0.012 * xp * xp + 0.042;
+  float zr = q.z - zc;
+  float u = clamp(zr / c, -1.0, 1.0);
+  float ycr = 0.024 * (0.35 + 0.65 * e) * ridge(u);
+  float dz = max(abs(zr) - max(c - t, 0.0), 0.0);
+  float d = length(vec2(dz, q.y - yc - ycr)) - t;
+  return max(d, dcap) * 0.85;
+}
+
+// slim brushed-gold aero strakes emerging from the vane tip and trailing right
+float strakeA(vec3 q) {
+  float d = sdEll(q, vec3(1.74, 0.246, -0.232), vec3(0.34, 0.0230, 0.0340));
+  d = smin(d, sdEll(q, vec3(2.00, 0.195, -0.140), vec3(0.26, 0.0155, 0.0230)), 0.10);
+  return d * 0.55;
+}
+float strakeB(vec3 q) {
+  float d = sdEll(q, vec3(1.62, 0.186, -0.300), vec3(0.30, 0.0185, 0.0280));
+  d = smin(d, sdEll(q, vec3(1.86, 0.131, -0.205), vec3(0.23, 0.0125, 0.0190)), 0.09);
+  return d * 0.55;
+}
+
+// ------------------------------------------------------------------ scene SDF
+// ids: 1 body lacquer, 11 vane lacquer, 2 gold, 3 carbon, 4 floor, 5 plinth, 6 lens, 7 bronze
+vec2 map(vec3 p) {
+  vec2 res = vec2(p.y + 0.42, 4.0);                       // wet mirror floor
+
+  // ---- atelier plinth: dark machined two-tier turntable ----
+  vec3 pc = p - vec3(1.42, 0.0, -0.24);
+  float dLo = sdCylinder(vec3(pc.x, pc.y + 0.362, pc.z), 0.640, 0.055, 0.012);
+  if (dLo < res.x) res = vec2(dLo, 5.0);
+  float dUp = sdCylinder(vec3(pc.x, pc.y + 0.298, pc.z), 0.592, 0.021, 0.008);
+  if (dUp < res.x) res = vec2(dUp, 5.0);
+  float dInl = length(vec2(length(pc.xz) - 0.622, pc.y + 0.291)) - 0.0058;
+  if (dInl < res.x) res = vec2(dInl, 2.0);
+
+  // ---- Twilight Wing ----
+  vec3 q = toWing(p);
+  float dBody = bodySDF(q);
+  float dVane = vaneSDF(q);
+  float mHero = dVane < dBody ? 11.0 : 1.0;
+
+  // recessed socket carved into the prow for the headlamp optic
+  vec3 rel = p - optO();
+  vec3 D = optD();
+  float rlen = length(rel);
+  if (rlen < 0.36) {
+    float dCut = length(rel + D * 0.075) - 0.146;
+    float dHero = max(min(dBody, dVane), -dCut);
+    if (dHero < res.x) res = vec2(dHero, mHero);
+  } else {
+    if (dBody < res.x) res = vec2(dBody, 1.0);
+    if (dVane < res.x) res = vec2(dVane, 11.0);
+  }
+
+  // ---- headlamp optic (bounded around the socket) ----
+  if (rlen < 0.33) {
+    float a = dot(rel, D);
+    float rr = length(rel - D * a);
+    // bronze projector barrel
+    vec2 bd = vec2(rr - 0.127, abs(a + 0.058) - 0.064);
+    float dBarrel = min(max(bd.x, bd.y), 0.0) + length(max(bd, 0.0)) - 0.008;
+    if (dBarrel < res.x) res = vec2(dBarrel, 7.0);
+    // gold bezel
+    float dBez = length(vec2(rr - 0.123, a - 0.020)) - 0.0175;
+    if (dBez < res.x) res = vec2(dBez, 2.0);
+    // dark seat ring
+    float dSeat = length(vec2(rr - 0.101, a - 0.028)) - 0.0080;
+    if (dSeat < res.x) res = vec2(dSeat, 7.0);
+    // amber glass lens
+    float al = a - 0.012;
+    vec2 lq = vec2(rr / 0.1050, al / 0.0560);
+    float lk0 = length(lq), lk1 = length(lq / vec2(0.1050, 0.0560));
+    float dLens = lk0 * (lk0 - 1.0) / max(lk1, 1e-5);
+    if (dLens < res.x) res = vec2(dLens, 6.0);
+    // brushed-gold orbit arc: tapered crescent cradling the optic
+    vec3 E1 = optE1(); vec3 E2 = optE2();
+    vec2 op2 = vec2(dot(rel, E1), dot(rel, E2));
+    float ang = atan(op2.y, op2.x);
+    float ac = clamp(ang, -2.92, 0.34);
+    float au = (ac + 2.92) / 3.26;
+    float Ra = mix(0.206, 0.172, au);
+    vec2 oa = Ra * vec2(cos(ac), sin(ac));
+    float arcT = mix(0.0040, 0.0185, pow(sin(au * 3.14159), 0.70));
+    float dArc = length(vec3(op2 - oa, a - 0.072)) - arcT;
+    if (dArc < res.x) res = vec2(dArc, 2.0);
+  }
+
+  // ---- forged-carbon swan-neck keel (flattened in depth) + saddle ----
+  vec3 pbc = p - vec3(1.48, 0.34, 0.0);
+  vec3 pab = abs(pbc) - vec3(0.42, 0.70, 0.30);
+  float mb = max(max(pab.x, pab.y), pab.z);
+  if (mb < res.x) {
+    vec3 ps = vec3(p.x, p.y, -0.03 + (p.z + 0.03) * 1.55);
+    float ch = sdCapsule(ps, vec3(1.290, -0.240, -0.055), vec3(1.319, -0.024, -0.049), 0.106, 0.086);
+    ch = min(ch, sdCapsule(ps, vec3(1.319, -0.024, -0.049), vec3(1.384, 0.210, -0.039), 0.086, 0.075));
+    ch = min(ch, sdCapsule(ps, vec3(1.384, 0.210, -0.039), vec3(1.472, 0.454, -0.027), 0.075, 0.073));
+    ch = min(ch, sdCapsule(ps, vec3(1.472, 0.454, -0.027), vec3(1.569, 0.700, -0.013), 0.073, 0.080));
+    ch = min(ch, sdCapsule(ps, vec3(1.569, 0.700, -0.013), vec3(1.660, 0.940, 0.000), 0.080, 0.094));
+    float dPy = ch * 0.72;
+    dPy = smin(dPy, sdEll(p, vec3(1.285, -0.262, -0.060), vec3(0.166, 0.040, 0.166)), 0.06);
+    dPy = smin(dPy, sdEll(p, vec3(1.650, 0.945, 0.000), vec3(0.190, 0.055, 0.180)), 0.08);
+    if (dPy < res.x) res = vec2(dPy, 3.0);
+    // gold foot collar + mid ferrule on the keel
+    float dCol = length(vec2(length(p.xz - vec2(1.290, -0.060)) - 0.188, p.y + 0.261)) - 0.010;
+    if (dCol < res.x) res = vec2(dCol, 2.0);
+    float dFer = length(vec2(length(p.xz - vec2(1.524, -0.020)) - 0.083, p.y - 0.585)) - 0.0072;
+    if (dFer < res.x) res = vec2(dFer, 2.0);
+  }
+
+  // ---- gold tail strakes (bounded region around the tail) ----
+  float ms = length(q - vec3(1.85, 0.19, -0.22)) - 0.62;
+  if (ms < res.x) {
+    float dSA = strakeA(q);
+    if (dSA < res.x) res = vec2(dSA, 2.0);
+    float dSB = strakeB(q);
+    if (dSB < res.x) res = vec2(dSB, 2.0);
+  }
+
+  return res;
+}
+float mapD(vec3 p) { return map(p).x; }
+
+vec3 calcNormal(vec3 p) {
+  vec2 e = vec2(1.0, -1.0) * 0.0014;
+  return normalize(
+    e.xyy * mapD(p + e.xyy) + e.yyx * mapD(p + e.yyx) +
+    e.yxy * mapD(p + e.yxy) + e.xxx * mapD(p + e.xxx)
+  );
+}
+vec2 march(vec3 ro, vec3 rd, float tmax) {
+  float tt = 0.0;
+  for (int i = 0; i < 52; i++) {
+    vec2 h = map(ro + rd * tt);
+    if (h.x < 0.0014) return vec2(tt, h.y);
+    tt += h.x * 0.92;
+    if (tt > tmax) break;
+  }
+  return vec2(-1.0, -1.0);
+}
+float softShadow(vec3 ro, vec3 rd, float maxt) {
+  float res = 1.0, tt = 0.035;
+  for (int i = 0; i < 6; i++) {
+    float h = mapD(ro + rd * tt);
+    res = min(res, 7.0 * h / tt);
+    tt += clamp(h, 0.050, 0.55);
+    if (res < 0.008 || tt > maxt) break;
+  }
+  return clamp(res, 0.0, 1.0);
+}
+float calcAO(vec3 p, vec3 n) {
+  float d1 = mapD(p + n * 0.030);
+  float d2 = mapD(p + n * 0.120);
+  float occ = (0.030 - d1) + 0.70 * (0.120 - d2);
+  return clamp(1.0 - 1.65 * occ, 0.0, 1.0);
+}
+
+// ------------------------------------------------------------------ studio env
+float pan(vec3 d, vec3 c, vec3 upv, vec2 hs) {
+  vec3 u = normalize(cross(upv, c));
+  vec3 v = cross(c, u);
+  float m = smoothstep(0.30, 0.78, dot(d, c));
+  return m * fall(abs(dot(d, u)), hs.x, 0.64) * fall(abs(dot(d, v)), hs.y, 0.64);
+}
+float sbox(vec2 uv, vec4 r, float s) {
+  float a = smoothstep(r.x - s, r.x + s, uv.x) * (1.0 - smoothstep(r.y - s, r.y + s, uv.x));
+  float b = smoothstep(r.z - s, r.z + s, uv.y) * (1.0 - smoothstep(r.w - s, r.w + s, uv.y));
+  return a * b;
+}
+vec3 env(vec3 d) {
+  d = normalize(d);
+  // midnight studio ambience + blue-hour horizon
+  vec3 c = mix(vec3(0.0025, 0.0045, 0.0120), vec3(0.0070, 0.0150, 0.0450), smoothstep(-0.30, 0.95, d.y));
+  float hz = exp(-pow((d.y - 0.05) * 4.5, 2.0)) * smoothstep(-0.25, 0.85, d.x);
+  c += vec3(0.014, 0.060, 0.180) * hz;
+  // overhead studio lights mapped on the sky plane: u = x/(y+0.35), v = z/(y+0.35)
+  if (d.y > -0.02) {
+    vec2 suv = d.xz / max(d.y + 0.35, 0.08);
+    c += vec3(0.50, 0.76, 1.45) * sbox(suv, vec4(-0.34, 0.42, -0.070, 0.095), 0.050);
+    c += vec3(9.00, 10.5, 11.5) * sbox(suv, vec4(-0.26, 0.34, 0.046, 0.060), 0.006);
+    c += vec3(4.50, 7.20, 10.0) * sbox(suv, vec4(-0.12, 0.30, -0.140, -0.121), 0.007);
+    c += vec3(4.60, 7.00, 10.0) * sbox(suv, vec4(0.355, 0.445, -0.260, -0.010), 0.022);
+    c += vec3(0.10, 0.19, 0.50) * sbox(suv, vec4(-0.62, -0.18, -0.34, 0.34), 0.08);
+    c += vec3(0.40, 0.62, 1.85) * sbox(suv, vec4(0.52, 0.96, 0.22, 1.15), 0.09);
+    c += vec3(5.50, 8.00, 10.0) * sbox(suv, vec4(0.614, 0.656, 0.18, 1.00), 0.013);
+    c += vec3(0.09, 0.52, 2.00) * sbox(suv, vec4(1.10, 2.30, -1.70, -0.60), 0.15);
+    c += vec3(0.05, 0.30, 1.20) * sbox(suv, vec4(0.70, 1.60, 1.20, 2.60), 0.15);
+    c += vec3(0.05, 0.08, 0.18) * sbox(suv, vec4(-0.20, 0.80, -1.85, -0.95), 0.16);
+  }
+  // low bounce + warm lamp-bounce
+  c += vec3(0.030, 0.055, 0.140) * smoothstep(0.55, 0.0, abs(d.y));
+  c += vec3(1.00, 0.52, 0.18) * pan(d, normalize(vec3(-0.34, -0.12, 0.93)), vec3(0.0, 1.0, 0.0), vec2(0.26, 0.12)) * 1.6;
+  return c;
+}
+
+// ------------------------------------------------------------------ materials
+vec3 shadeGold(vec3 p, vec3 n, vec3 rd, float ao, float sh);
+
+vec3 shadeLacquer(vec3 p, vec3 n, vec3 rd, float ao, float sh, bool vane) {
+  vec3 v = -rd;
+  vec3 key = normalize(vec3(-0.48, 1.15, 1.10));
+  vec3 rimL = normalize(vec3(1.10, 0.42, -0.85));
+  vec3 fillL = normalize(vec3(-0.85, 0.30, 0.90));
+  float ndv = max(dot(n, v), 0.0);
+  float fres = pow(1.0 - ndv, 5.0);
+  float ndk = max(dot(n, key), 0.0);
+  float wrap = clamp(ndk * 0.78 + 0.22, 0.0, 1.0);
+  float ndr = max(dot(n, rimL), 0.0);
+  float ndf = max(dot(n, fillL), 0.0);
+  vec3 hv = normalize(key + v);
+  float nh = max(dot(n, hv), 0.0);
+  float hr = max(dot(n, normalize(rimL + v)), 0.0);
+
+  // Twilight Blue metallic base with indigo flop
+  vec3 deep = vane ? vec3(0.0040, 0.0110, 0.0780) : vec3(0.0045, 0.0130, 0.0900);
+  vec3 lite = vane ? vec3(0.0140, 0.0440, 0.2400) : vec3(0.0200, 0.0600, 0.3100);
+  float tone = smoothstep(0.04, 0.90, ndv) * (0.28 + 0.72 * wrap);
+  vec3 base = mix(deep, lite, tone);
+  base *= mix(vec3(0.72, 0.82, 1.10), vec3(1.06, 1.02, 0.95), ndv);
+
+  // base coat lighting
+  vec3 c = base * vec3(0.58, 0.76, 1.00) * (wrap * wrap * 1.05 * sh);
+  c += base * vec3(0.28, 0.46, 1.00) * ndf * 0.24;
+  c += base * vec3(0.08, 0.28, 1.00) * ndr * 0.80 * (0.4 + 0.6 * ndv);
+  c += base * vec3(0.05, 0.09, 0.22) * (n.y * 0.5 + 0.5) * 0.14;
+
+  // warm optic spill
+  vec3 wl = warmP() - p; float wd = length(wl); wl /= wd;
+  float watt = 1.0 / (1.0 + 1.25 * wd * wd);
+  float wd1 = clamp(dot(n, wl) * 0.72 + 0.28, 0.0, 1.0);
+  c += base * vec3(1.00, 0.50, 0.16) * wd1 * watt * 7.5;
+  c += vec3(1.00, 0.45, 0.12) * wd1 * watt * 0.135;
+
+  // metallic basecoat + clearcoat reflections
+  vec3 er = env(reflect(rd, n));
+  vec3 F0 = mix(vec3(0.030, 0.075, 0.300), vec3(0.075, 0.160, 0.600), ndv);
+  vec3 F = F0 + (1.0 - F0) * fres;
+  c += er * F * 0.95 * (0.35 + 0.65 * sh);
+  float Fcc = 0.050 + 0.950 * fres;
+  c += er * Fcc * 0.50;
+
+  // crisp studio highlights
+  c += vec3(0.76, 0.92, 1.00) * (pow(nh, 640.0) * 3.6 + pow(nh, 140.0) * 0.36 + pow(nh, 24.0) * 0.026) * sh;
+  c += vec3(0.20, 0.60, 1.00) * pow(hr, 120.0) * 1.2;
+  float wh = max(dot(n, normalize(wl + v)), 0.0);
+  c += vec3(1.00, 0.60, 0.28) * pow(wh, 22.0) * watt * 0.50;
+
+  // electric / cyan rim light
+  float rimF = pow(1.0 - ndv, 2.4);
+  c += vec3(0.07, 0.34, 1.00) * rimF * (0.12 + 0.88 * ndr) * 0.85;
+  c += vec3(0.32, 0.70, 1.00) * pow(1.0 - ndv, 4.2) * (0.22 + 0.78 * ndf) * 0.24;
+
+  // indigo flake: barely-there micro-sparkle in the lit coat
+  vec3 fcell = floor(p * 150.0);
+  float fh = hash31(fcell);
+  float glint = step(0.972, fh) * smoothstep(0.30, 0.85, wrap);
+  c += vec3(0.30, 0.52, 1.00) * glint * 0.06 * sh;
+
+  vec3 q = toWing(p);
+  if (!vane) {
+    float seam = smoothstep(0.007, 0.0, abs(q.x + 0.52));
+    c *= 1.0 - 0.34 * seam;
+  }
+  c *= mix(0.30, 1.0, ao);
+
+  // slim champagne-gold coachline inlaid along the leading shoulder of each blade
+  {
+    float stripe;
+    if (vane) {
+      stripe = smoothstep(0.050, 0.022, abs(vaneU(q) - 0.50)) * smoothstep(1.24, 1.00, abs(q.x - 0.28));
+    } else {
+      stripe = smoothstep(0.044, 0.018, abs(bodyU(q) - 0.56)) * smoothstep(1.26, 1.02, abs(q.x));
+    }
+    if (stripe > 0.002) {
+      vec3 gc = shadeGold(p, n, rd, ao, sh) * 1.15;
+      c = mix(c, gc, stripe);
+    }
+  }
+  return c;
+}
+
+vec3 shadeGold(vec3 p, vec3 n, vec3 rd, float ao, float sh) {
+  vec3 v = -rd;
+  vec3 key = normalize(vec3(-0.48, 1.15, 1.10));
+  vec3 rimL = normalize(vec3(1.10, 0.42, -0.85));
+  float ndv = max(dot(n, v), 0.0);
+  float fres = pow(1.0 - ndv, 5.0);
+  float ndk = max(dot(n, key), 0.0);
+  vec3 hv = normalize(key + v);
+  float pin = pow(max(dot(n, hv), 0.0), 300.0);
+  float mid = pow(max(dot(n, hv), 0.0), 40.0);
+  // subtle brushed grain
+  float grain = 0.86 + 0.14 * vnoise(vec2(p.y * 95.0 + p.x * 30.0, p.z * 90.0 + p.x * 20.0));
+  vec3 F0 = vec3(1.00, 0.73, 0.34) * grain;
+  vec3 F = F0 + (1.0 - F0) * fres;
+  vec3 c = env(reflect(rd, n)) * F * 1.00;
+  c += F0 * vec3(0.55, 0.68, 0.92) * (0.25 + 0.75 * ndk) * 0.15 * sh;
+  c += mix(F0, vec3(1.0, 0.95, 0.85), 0.5) * (pin * 9.0 + mid * 0.50) * sh;
+  c += vec3(0.25, 0.62, 1.00) * pow(max(dot(n, normalize(rimL + v)), 0.0), 70.0) * 1.3;
+  vec3 wl = warmP() - p; float wd = length(wl); wl /= wd;
+  float watt = 1.0 / (1.0 + 1.2 * wd * wd);
+  c += vec3(1.00, 0.60, 0.26) * pow(max(dot(n, normalize(wl + v)), 0.0), 36.0) * watt * 0.7;
+  c += F0 * vec3(1.00, 0.50, 0.16) * max(dot(n, wl), 0.0) * watt * 0.30;
+  c *= mix(0.45, 1.0, ao);
+  return c;
+}
+
+vec3 shadeCarbon(vec3 p, vec3 n, vec3 rd, float ao, float sh) {
+  vec3 v = -rd;
+  vec3 key = normalize(vec3(-0.48, 1.15, 1.10));
+  vec3 rimL = normalize(vec3(1.10, 0.42, -0.85));
+  float ndv = max(dot(n, v), 0.0);
+  float fres = pow(1.0 - ndv, 5.0);
+  float wrap = clamp(dot(n, key) * 0.8 + 0.2, 0.0, 1.0);
+  float ndr = max(dot(n, rimL), 0.0);
+  vec3 hv = normalize(key + v);
+  float nh = max(dot(n, hv), 0.0);
+  float hr = max(dot(n, normalize(rimL + v)), 0.0);
+
+  // forged carbon marbling
+  float forge = fbm3(vec2(p.x * 6.0 + p.z * 3.5, p.y * 10.0 - p.z * 4.5) + 1.7);
+  float forge2 = vnoise(vec2(p.x * 26.0 - p.y * 10.0, p.z * 28.0 + p.y * 15.0));
+  vec3 base = mix(vec3(0.0028, 0.0036, 0.0060), vec3(0.0140, 0.0170, 0.0250), smoothstep(0.36, 0.72, forge)) * (0.82 + 0.36 * forge2);
+  vec3 er = env(reflect(rd, n));
+  vec3 c = base * (vec3(0.46, 0.60, 0.90) * wrap * sh * 0.95 + vec3(0.025, 0.036, 0.07));
+  c += er * base * 8.0;
+  c += er * (0.020 + 0.48 * fres) * vec3(0.50, 0.68, 1.00) * 0.12;
+  c += vec3(0.72, 0.88, 1.00) * (pow(nh, 300.0) * 2.2 + pow(nh, 60.0) * 0.13 + pow(nh, 12.0) * 0.022) * sh;
+  c += vec3(0.06, 0.28, 1.00) * (ndr * 0.50 + pow(1.0 - ndv, 2.4) * (0.20 + 0.80 * ndr) * 0.74);
+  c += vec3(0.25, 0.62, 1.00) * pow(hr, 60.0) * 0.65 * sh;
+  vec3 wl = warmP() - p; float wd = length(wl); wl /= wd;
+  float watt = 1.0 / (1.0 + 2.0 * wd * wd);
+  c += base * vec3(1.00, 0.52, 0.20) * max(dot(n, wl), 0.0) * watt * 2.2;
+  c += vec3(1.00, 0.55, 0.22) * pow(max(dot(n, normalize(wl + v)), 0.0), 34.0) * watt * 0.14;
+  c *= mix(0.32, 1.0, ao);
+  return c;
+}
+
+vec3 shadePlinth(vec3 p, vec3 n, vec3 rd, float ao, float sh) {
+  vec3 v = -rd;
+  vec3 key = normalize(vec3(-0.48, 1.15, 1.10));
+  vec3 rimL = normalize(vec3(1.10, 0.42, -0.85));
+  float ndv = max(dot(n, v), 0.0);
+  float fres = pow(1.0 - ndv, 5.0);
+  float wrap = clamp(dot(n, key) * 0.8 + 0.2, 0.0, 1.0);
+  float ndr = max(dot(n, rimL), 0.0);
+  vec2 dc = p.xz - vec2(1.42, -0.24);
+  float rr = length(dc);
+  float ang = atan(dc.y, dc.x);
+  float top = smoothstep(0.55, 0.92, n.y);
+  vec3 c;
+  if (top > 0.05) {
+    // fine lathe-turned satin finish + five machined concentric grooves
+    float lathe = 0.5 + 0.5 * cos(rr * 430.0 + 1.5 * sin(ang * 3.0));
+    vec3 base = mix(vec3(0.016, 0.018, 0.023), vec3(0.024, 0.026, 0.031), lathe);
+    float g = 0.0;
+    g += smoothstep(0.007, 0.0, abs(rr - 0.165));
+    g += smoothstep(0.006, 0.0, abs(rr - 0.275));
+    g += smoothstep(0.006, 0.0, abs(rr - 0.365));
+    g += smoothstep(0.007, 0.0, abs(rr - 0.455));
+    g += smoothstep(0.007, 0.0, abs(rr - 0.545));
+    g = clamp(g, 0.0, 1.0);
+    base = mix(base, vec3(0.0030, 0.0040, 0.0065), g * 0.88);
+    vec3 nT = normalize(n + vec3(dc.x, 0.0, dc.y) / max(rr, 0.02) * 0.012 * (lathe - 0.5));
+    vec3 er = env(reflect(rd, nT));
+    float nhT = max(dot(nT, normalize(key + v)), 0.0);
+    c = base * (vec3(0.42, 0.54, 0.82) * wrap * (0.25 + 0.55 * wrap) * sh + vec3(0.025, 0.038, 0.085));
+    c += er * vec3(0.050, 0.062, 0.090) * 0.85 * (0.6 + 0.4 * (1.0 - g));
+    c += er * (0.020 + 0.28 * fres) * vec3(0.55, 0.72, 1.00) * 0.05 * (1.0 - 0.6 * g);
+    c += vec3(0.70, 0.88, 1.00) * pow(nhT, 150.0) * 0.26 * sh;
+    c += vec3(0.05, 0.22, 1.00) * ndr * 0.08;
+    // warm pool from the optic
+    vec3 wl = warmP() - p; float wd = length(wl); wl /= wd;
+    float watt = 1.0 / (1.0 + 0.70 * wd * wd);
+    c += base * vec3(1.00, 0.52, 0.20) * watt * 14.0;
+    c += vec3(1.00, 0.55, 0.24) * pow(max(dot(nT, normalize(wl + v)), 0.0), 22.0) * watt * 0.50;
+    // cool atelier reflection on the right side of the top
+    c += vec3(0.014, 0.040, 0.110) * smoothstep(0.1, 0.55, dc.x + 0.2 * dc.y) * (0.35 + 0.65 * (1.0 - g));
+  } else {
+    float brush = 0.76 + 0.24 * cos(p.y * 520.0 + 0.6 * sin(ang * 3.0));
+    vec3 base = vec3(0.0050, 0.0065, 0.0100) * brush;
+    float flute = 0.68 + 0.32 * cos(ang * 96.0);
+    base *= mix(flute, 1.0, top);
+    vec3 er = env(reflect(rd, n));
+    c = base * (vec3(0.40, 0.52, 0.82) * (0.3 + 0.6 * wrap) * (0.5 + 0.5 * sh) + vec3(0.02, 0.03, 0.07));
+    c += er * vec3(0.030, 0.040, 0.062) * 0.9;
+    float aV = atan(n.z, n.x);
+    float aniso = pow(max(sin(aV + 0.55) * 0.5 + 0.5, 0.0), 40.0) * (1.0 - top);
+    c += vec3(0.45, 0.62, 0.95) * aniso * 0.07 * sh;
+    float aniso2 = pow(max(sin(aV - 1.05) * 0.5 + 0.5, 0.0), 30.0) * (1.0 - top);
+    c += vec3(0.05, 0.25, 0.95) * aniso2 * 0.10 * sh;
+    float nhS = max(dot(n, normalize(key + v)), 0.0);
+    c += vec3(0.70, 0.88, 1.00) * (pow(nhS, 240.0) * 0.55 + pow(nhS, 30.0) * 0.02) * sh;
+    c += vec3(0.06, 0.28, 1.00) * (0.20 + 0.80 * ndr) * pow(1.0 - ndv, 2.2) * 0.34;
+    vec3 wl = warmP() - p; float wd = length(wl); wl /= wd;
+    float watt = 1.0 / (1.0 + 1.4 * wd * wd);
+    c += base * vec3(1.00, 0.52, 0.20) * max(dot(n, wl), 0.0) * watt * 2.6;
+    c += vec3(1.00, 0.56, 0.24) * pow(max(dot(n, normalize(wl + v)), 0.0), 26.0) * watt * 0.14;
+  }
+  return c * mix(0.42, 1.0, ao);
+}
+
+vec3 shadeLens(vec3 p, vec3 n, vec3 rd) {
+  vec3 v = -rd;
+  vec3 E1 = optE1(); vec3 E2 = optE2();
+  vec3 rel = p - optO();
+  vec2 lp = vec2(dot(rel, E1), dot(rel, E2));
+  float r = length(lp) / 0.103;
+  float rc = length(lp - vec2(-0.012, 0.014)) / 0.103;
+  float hot = exp(-rc * rc * 14.0);
+  float mid = exp(-rc * rc * 2.8);
+  float rings = 0.5 + 0.5 * cos(r * 21.0 + 0.5);
+  float ringMask = smoothstep(0.20, 0.50, r) * smoothstep(0.98, 0.82, r);
+  vec3 em = vec3(1.00, 0.32, 0.035) * (0.22 + 0.72 * mid) * (0.82 + 0.48 * rings * ringMask);
+  em += vec3(1.00, 0.74, 0.38) * hot * 2.05;
+  em += vec3(1.00, 0.56, 0.20) * exp(-pow((r - 0.64) / 0.045, 2.0)) * 0.42;
+  em += vec3(1.00, 0.52, 0.16) * exp(-pow((r - 0.30) / 0.036, 2.0)) * 0.30;
+  em += vec3(0.95, 0.24, 0.030) * smoothstep(0.72, 1.0, r) * 0.22;
+  em *= smoothstep(1.03, 0.84, r);
+  // glassy speculars
+  float nh = max(dot(n, normalize(normalize(vec3(-0.48, 1.15, 1.10)) + v)), 0.0);
+  em += vec3(1.00, 0.96, 0.90) * (pow(nh, 140.0) * 2.8 + pow(nh, 30.0) * 0.10);
+  float nrim = max(dot(n, normalize(normalize(vec3(1.10, 0.42, -0.85)) + v)), 0.0);
+  em += vec3(0.25, 0.60, 1.00) * pow(nrim, 30.0) * 0.40;
+  em += env(reflect(rd, n)) * (0.020 + 0.35 * pow(1.0 - max(dot(n, v), 0.0), 4.0)) * 0.20;
+  return em;
+}
+
+vec3 shadeBronze(vec3 p, vec3 n, vec3 rd) {
+  vec3 v = -rd;
+  vec3 D = optD();
+  vec3 rel = p - optO();
+  float ad = dot(rel, D);
+  float ang = atan(dot(rel, optE2()), dot(rel, optE1()));
+  float rings = 0.5 + 0.5 * cos(ad * 480.0 + 0.5 * sin(ang * 3.0));
+  vec3 base = mix(vec3(0.040, 0.024, 0.012), vec3(0.115, 0.070, 0.036), rings);
+  float ndv = max(dot(n, v), 0.0);
+  float ndw = max(dot(n, normalize(warmP() - p)), 0.0);
+  vec3 c = base * vec3(1.00, 0.55, 0.22) * (0.30 + 1.15 * ndw) * 1.7;
+  c += env(reflect(rd, n)) * base * 2.4 * (0.2 + 0.8 * pow(1.0 - ndv, 2.0));
+  c += vec3(1.00, 0.75, 0.42) * pow(max(dot(n, normalize(normalize(vec3(-0.48, 1.15, 1.10)) + v)), 0.0), 40.0) * 0.5;
+  c += vec3(0.20, 0.50, 0.95) * pow(1.0 - ndv, 3.0) * 0.12;
+  return c;
+}
+
+vec3 shadeObj(int mat, vec3 p, vec3 n, vec3 rd, float detail) {
+  vec3 key = normalize(vec3(-0.48, 1.15, 1.10));
+  float ao = mix(1.0, calcAO(p, n), detail);
+  float sh = mix(1.0, softShadow(p + n * 0.005, key, 5.2), detail);
+  if (mat == 1) return shadeLacquer(p, n, rd, ao, sh, false);
+  if (mat == 11) return shadeLacquer(p, n, rd, ao, sh, true);
+  if (mat == 2) return shadeGold(p, n, rd, ao, sh);
+  if (mat == 3) return shadeCarbon(p, n, rd, ao, sh);
+  if (mat == 5) return shadePlinth(p, n, rd, ao, sh);
+  if (mat == 6) return shadeLens(p, n, rd);
+  if (mat == 7) return shadeBronze(p, n, rd);
+  return vec3(0.0);
+}
+
+// wet mirror floor with ray-marched reflection of the sculpture
+vec3 shadeFloor(vec3 p, vec3 rd) {
+  float wet = smoothstep(0.26, 0.72, fbm3(p.xz * 1.5 + 3.0));
+  float e = 0.020;
+  vec2 fq = p.xz * 2.3 + 1.7;
+  float h0 = fbm3(fq), hx = fbm3(fq + vec2(e, 0.0)), hz = fbm3(fq + vec2(0.0, e));
+  float bump = mix(0.014, 0.0036, wet);
+  vec3 n = normalize(vec3(-(hx - h0) / e * bump, 1.0, -(hz - h0) / e * bump));
+  vec3 r = reflect(rd, n); r.y = abs(r.y) + 0.010; r = normalize(r);
+  float fres = 0.04 + 0.96 * pow(1.0 - max(-rd.y, 0.0), 5.0);
+  vec3 refl = env(r) * 0.35;
+
+  vec3 roR = p + vec3(0.0, 0.012, 0.0);
+  float t0 = raySphere(roR, r, vec3(1.82, 0.99, -0.14), 2.34);
+  if (t0 > 0.0 && t0 < 4.8) {
+    float rt = max(t0 - 0.02, 0.03);
+    for (int i = 0; i < 12; i++) {
+      vec3 rp = roR + r * rt;
+      vec2 h = map(rp);
+      if (h.x < 0.0030) {
+        refl = shadeObj(int(h.y + 0.5), rp, calcNormal(rp), r, 0.0);
+        break;
+      }
+      rt += max(h.x * 0.95, 0.015);
+      if (rt > 6.0) break;
+    }
+  }
+
+  float stone = fbm3(p.xz * 5.0 + 2.0);
+  vec3 base = mix(vec3(0.0018, 0.0028, 0.0052), vec3(0.0060, 0.0082, 0.0130), stone);
+  float mw = mix(0.54, 0.72, wet) + fres * mix(0.24, 0.40, wet);
+  vec3 c = base;
+  c += refl * mw * vec3(0.90, 0.94, 1.00);
+
+  // warm pool + reflected amber streak from the optic
+  vec3 wl = warmP() - p; float wd = length(wl); vec3 wln = wl / wd;
+  float watt = 1.0 / (1.0 + 0.45 * wd * wd);
+  float ndl = max(wln.y, 0.0);
+  vec2 gq = p.xz - vec2(0.72, 0.66);
+  c += vec3(0.105, 0.050, 0.014) * exp(-dot(gq, gq) * 2.4) * (0.45 + 0.55 * wet);
+  c += vec3(0.130, 0.060, 0.016) * exp(-dot(gq, gq) * 8.0) * (0.40 + 0.60 * wet);
+  vec2 fdir = normalize(vec2(-0.336, 0.942));
+  vec2 fq2 = p.xz - vec2(0.80, 0.50);
+  float fal = dot(fq2, fdir);
+  float fac = dot(fq2, vec2(-fdir.y, fdir.x));
+  float streak = exp(-fac * fac / 0.014) * exp(-pow((fal - 0.30) / 0.32, 2.0)) * step(-0.06, fal);
+  c += vec3(0.56, 0.25, 0.070) * streak * (0.35 + 0.65 * wet) * 1.05;
+  c += vec3(0.22, 0.108, 0.036) * ndl * watt * 0.18 * (0.45 + 0.55 * wet);
+  c += vec3(0.85, 0.45, 0.17) * pow(max(dot(n, normalize(wln - rd)), 0.0), 30.0) * watt * 0.50;
+  // wet ripple glints inside the amber pool
+  float rip = vnoise(p.xz * 26.0 + vec2(1.0, 4.0)) * 0.6 + vnoise(p.xz * 58.0 + 7.0) * 0.4;
+  c += vec3(0.42, 0.19, 0.055) * smoothstep(0.60, 0.84, rip) * wet * exp(-dot(gq, gq) * 4.5) * 0.42;
+  // cool blue-hour sheen on the right side of the stage
+  c += vec3(0.005, 0.016, 0.045) * smoothstep(1.5, 2.6, p.x) * (0.35 + 0.65 * wet);
+  c += vec3(0.010, 0.032, 0.085) * smoothstep(2.1, 3.0, p.x) * smoothstep(0.6, 1.0, wet);
+  return c;
+}
+
+// ------------------------------------------------------------------ backdrop
+vec3 backdrop(vec2 uv) {
+  float asp = res.x / res.y;
+
+  // deep midnight cyclorama, lifting gently toward the right
+  vec3 c = mix(vec3(0.0008, 0.0014, 0.0042), vec3(0.0020, 0.0040, 0.0125), smoothstep(0.02, 0.95, uv.y));
+  c += vec3(0.0022, 0.0050, 0.0150) * smoothstep(0.46, 0.92, uv.x) * smoothstep(0.02, 0.40, uv.y);
+
+  // blue-hour dusk low on the right: cobalt veil, cerulean horizon, pale teal core
+  float duskV = exp(-pow((uv.y - 0.305) / 0.150, 2.0)) * smoothstep(0.58, 0.90, uv.x);
+  c += vec3(0.014, 0.050, 0.155) * duskV;
+  float hline = exp(-pow((uv.y - 0.292) / 0.045, 2.0)) * smoothstep(0.70, 0.97, uv.x);
+  c += vec3(0.025, 0.094, 0.150) * hline;
+  float hcore = exp(-pow((uv.y - 0.280) / 0.014, 2.0)) * smoothstep(0.82, 1.0, uv.x);
+  c += vec3(0.038, 0.115, 0.150) * hcore * 0.8;
+  float glowx = (uv.x - 0.985) / 0.16;
+  float glowy = (uv.y - 0.305) / 0.075;
+  c += vec3(0.024, 0.064, 0.155) * exp(-(glowx * glowx + glowy * glowy));
+
+  // soft cloud billows across the dusk glow
+  float dmask = exp(-pow((uv.x - 0.93) / 0.32, 2.0)) * exp(-pow((uv.y - 0.37) / 0.16, 2.0));
+  float cl = fbm3(vec2(uv.x * 2.6 + 0.5, uv.y * 7.0 - 1.2));
+  float cl2 = fbm3(vec2(uv.x * 5.2 - 1.5, uv.y * 13.0 + 3.0));
+  float cloud = cl * 0.7 + cl2 * 0.3;
+  c += vec3(0.008, 0.024, 0.060) * smoothstep(0.42, 0.80, cloud) * dmask * 0.8;
+  c *= 1.0 - 0.40 * dmask * smoothstep(0.48, 0.22, cloud);
+
+  // restrained atelier glow behind the sculpture
+  vec2 gp = (uv - vec2(0.765, 0.595)) * vec2(asp, 1.0);
+  c += vec3(0.0105, 0.0280, 0.0820) * exp(-dot(gp, gp) * 4.0);
+  c += vec3(0.0130, 0.0400, 0.1150) * exp(-dot(gp, gp) * 16.0) * 0.9;
+
+  // vertical light shafts, leaning slightly, strongest near the top
+  float sx = uv.x + 0.13 * (1.0 - uv.y);
+  float sh = 0.0;
+  sh += exp(-pow((sx - 0.655) / 0.032, 2.0)) * 0.90 + exp(-pow((sx - 0.655) / 0.011, 2.0)) * 0.45;
+  sh += exp(-pow((sx - 0.790) / 0.058, 2.0)) * 0.55;
+  sh += exp(-pow((sx - 0.905) / 0.038, 2.0)) * 0.90 + exp(-pow((sx - 0.905) / 0.013, 2.0)) * 0.40;
+  sh += exp(-pow((sx - 1.050) / 0.075, 2.0)) * 0.45;
+  float shN = 0.62 + 0.38 * vnoise(vec2(sx * 11.0 + 1.0, uv.y * 2.8));
+  float shaftFade = smoothstep(0.16, 0.66, uv.y) * (0.25 + 0.75 * smoothstep(0.48, 0.98, uv.y));
+  c += vec3(0.022, 0.052, 0.125) * sh * shN * shaftFade * smoothstep(0.42, 0.60, uv.x) * 1.05;
+
+  // low floor mist where the stage dissolves into dusk
+  float mist = fbm3(vec2(uv.x * 2.6 + 2.0, uv.y * 9.0));
+  c += vec3(0.0040, 0.0115, 0.0320) * mist * exp(-pow((uv.y - 0.29) / 0.065, 2.0)) * smoothstep(0.42, 0.74, uv.x) * 1.3;
+
+  // sparse dust, soft bokeh and warm motes near the optic
+  for (int i = 0; i < 20; i++) {
+    float fi = float(i);
+    float h1 = hash11(fi * 7.13 + 1.7);
+    float h2 = hash11(fi * 3.71 + 9.2);
+    float h3 = hash11(fi * 11.7 + 4.1);
+    float h4 = hash11(fi * 5.37 + 2.9);
+    vec2 pos = vec2(0.44 + 0.54 * h1, 0.12 + 0.80 * h2);
+    vec3 pc = mix(vec3(0.50, 0.70, 1.00), vec3(0.82, 0.90, 1.00), h3);
+    if (i >= 16) {
+      pos = vec2(0.50 + 0.20 * h1, 0.30 + 0.30 * h2);
+      pc = vec3(1.00, 0.60, 0.26);
+    }
+    float bokeh = step(0.84, h4);
+    float rad = mix(0.0009, 0.0023, h3 * h3) + bokeh * 0.011 * (0.4 + 0.6 * h3);
+    float d = length((uv - pos) * vec2(asp, 1.0));
+    float core = exp(-d * d / (rad * rad));
+    float disc = smoothstep(rad, rad * 0.74, d) * (0.50 + 0.50 * smoothstep(rad * 0.52, rad * 0.94, d));
+    float b = mix(core, disc, bokeh);
+    float it = mix(0.10 + 0.42 * h3 * h3, 0.010 + 0.026 * h3, bokeh);
+    c += pc * b * it * smoothstep(0.40, 0.52, pos.x);
+  }
+  return c;
+}
+
+vec3 tonemap(vec3 x) {
+  x = max(x, 0.0);
+  vec3 y = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
+  return pow(clamp(y, 0.0, 1.0), vec3(0.4545));
+}
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / res;
+  float asp = res.x / res.y;
+  vec3 bg = backdrop(uv);
+
+  vec3 ro = vec3(-0.52, 1.56, 4.22);
+  vec3 ta = vec3(0.42, 0.85, 0.0);
+  vec3 ww = normalize(ta - ro);
+  vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
+  vec3 vv = cross(uu, ww);
+  vec2 q2 = (gl_FragCoord.xy - 0.5 * res) / res.y;
+  vec3 rd = normalize(q2.x * uu + q2.y * vv + 1.38 * ww);
+
+  // projected optic centre (for bloom)
+  vec3 dO = optO() - ro;
+  float depO = dot(dO, ww);
+  vec2 qO = vec2(dot(dO, uu), dot(dO, vv)) * (1.38 / depO);
+  vec2 uvO = vec2(0.5 + qO.x * res.y / res.x, 0.5 + qO.y);
+
+  vec3 col = bg;
+  float tFloor = rd.y < -0.0001 ? (-0.42 - ro.y) / rd.y : 1e5;
+  float tSph = raySphere(ro, rd, vec3(1.82, 0.99, -0.14), 2.34);
+  vec2 hit = vec2(-1.0, -1.0);
+  if (tSph > 0.0 && tSph < tFloor + 0.05) {
+    float t0 = max(tSph - 0.02, 0.0);
+    vec2 m = march(ro + rd * t0, rd, min(tFloor + 0.03, 9.0) - t0);
+    if (m.x >= 0.0) hit = vec2(m.x + t0, m.y);
+  }
+  if (hit.x < 0.0 && tFloor < 1e4) hit = vec2(tFloor, 4.0);
+
+  if (hit.x > 0.0) {
+    vec3 p = ro + rd * hit.x;
+    int mat = int(hit.y + 0.5);
+    if (mat == 4) {
+      col = mix(shadeFloor(p, rd), bg, smoothstep(2.9, 8.6, hit.x));
+    } else {
+      vec3 n = calcNormal(p);
+      vec3 sc = shadeObj(mat, p, n, rd, 1.0);
+      sc = mix(sc, bg, 1.0 - exp(-hit.x * 0.010));
+      col = sc;
+    }
+  }
+
+  // warm bloom around the optic
+  vec2 db = (uv - uvO) * vec2(asp, 1.0);
+  float g1 = exp(-dot(db, db) / (0.024 * 0.024));
+  float g2 = exp(-dot(db, db) / (0.095 * 0.095));
+  float g3 = exp(-(db.y * db.y) / (0.0065 * 0.0065)) * exp(-(db.x * db.x) / (0.105 * 0.105));
+  col += vec3(1.00, 0.66, 0.30) * g1 * 0.155 + vec3(1.00, 0.42, 0.12) * g2 * 0.078 + vec3(1.00, 0.58, 0.24) * g3 * 0.100;
+
+  col *= 1.08;
+  col = tonemap(col);
+
+  vec2 vp = (uv - 0.5) * vec2(asp * 0.84, 1.0);
+  col *= mix(0.48, 1.0, smoothstep(1.06, 0.28, length(vp) * 1.12));
+  col *= 1.0 - 0.34 * smoothstep(0.42, 0.06, uv.x);
+  col *= mix(0.66, 1.0, smoothstep(0.0, 0.12, uv.y));
+  col = mix(col, col * col * (3.0 - 2.0 * col), 0.26);
+  col += vec3(0.004, 0.007, 0.016) * (1.0 - smoothstep(0.0, 0.40, dot(col, vec3(0.3, 0.55, 0.15))));
+  col += (hash21(gl_FragCoord.xy + 3.0) - 0.5) * 0.013;
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+</script>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const W = +(params.get('w') || 1052), H = +(params.get('h') || 600);
+  const c = document.getElementById('c');
+  c.width = W; c.height = H;
+  const gl = c.getContext('webgl', { antialias: false, preserveDrawingBuffer: true });
+  const err = document.getElementById('err');
+  function fail(msg) { err.textContent = msg; window.__shaderError = msg; }
+  if (!gl) { fail('WebGL unavailable'); return; }
+  function shader(type, src, name) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      const m = name + ': ' + gl.getShaderInfoLog(s);
+      fail(m); throw new Error(m);
+    }
+    return s;
+  }
+  try {
+    const prog = gl.createProgram();
+    gl.attachShader(prog, shader(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}', 'vs'));
+    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, document.getElementById('frag').textContent, 'frag'));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'a');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.viewport(0, 0, W, H);
+    gl.uniform2f(gl.getUniformLocation(prog, 'res'), W, H);
+    gl.uniform1f(gl.getUniformLocation(prog, 't'), +(params.get('t') || 0));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.finish();
+    window.__ready = true;
+  } catch (e) {
+    if (!window.__shaderError) fail(String(e));
+  }
+})();
+</script>
+</body>
+</html>

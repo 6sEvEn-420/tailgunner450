@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Single-colour Winged T seal for Android 13+ themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="17.178"
+        android:translateY="17.178"
+        android:scaleX="0.071918"
+        android:scaleY="0.071918">
+        <!-- outer roundel -->
+        <path
+            android:pathData="M512,80 a432,432 0 1,0 0,864 a432,432 0 1,0 0,-864"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="18"
+            android:fillColor="#00000000" />
+        <!-- swept wings -->
+        <path
+            android:pathData="M596,438 C668,400 748,380 836,376 C790,414 720,444 644,470 Z M608,478 C676,446 750,432 814,434 C766,468 700,496 634,512 Z M610,520 C664,498 718,488 766,492 C724,522 672,546 620,554 Z M428,438 C356,400 276,380 188,376 C234,414 304,444 380,470 Z M416,478 C348,446 274,432 210,434 C258,468 324,496 390,512 Z M414,520 C360,498 306,488 258,492 C300,522 352,546 404,554 Z"
+            android:fillColor="#FFFFFFFF" />
+        <!-- T monogram -->
+        <path
+            android:pathData="M360,398 H664 L640,448 H644 V468 H548 V648 L574,670 H450 L476,648 V468 H380 V448 H384 Z"
+            android:fillColor="#FFFFFFFF" />
+    </group>
+</vector>

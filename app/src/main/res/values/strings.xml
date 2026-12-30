@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TailGunner</string>
+    <string name="maps_layers_accessibility_label">TailGunner · Maps layers</string>
+    <string name="maps_layers_accessibility_description">Used only when TailGunner switches on the Google Maps Traffic and Raised buildings layers. It reads and taps the Google Maps Layers menu only; it does not observe other apps.</string>
+</resources>

@@ -1,0 +1,142 @@
+# Riding
+
+## Simulator (no bike needed)
+
+1. On the **Ride** tab switch **Simulator** on and press **Start ride**.
+2. The built-in fake dash completes the handshake and the dash preview goes live; tiles show
+   frames, keyframes, RTP packets, SPS check, route cards, decode acks.
+3. Use the simulator buttons on the Ride tab to inject stick presses the way the dash sends them:
+   - **Zoom in / Zoom out / Down (15) / Stick in** — the dash's map-screen codes (`14`, `13`, `15`,
+     `18`). **Stick in** enters the dash's media screen and starts in Media mode (no hold).
+     Without the helper (no hidden display) zoom just says "Maps is not on the dash".
+   - **Centre (05) / Next / Prev / Back** — the media-screen codes (`05`, `09`, `0A`) and Back
+     (`12`). In Media mode Next/Prev skip, Back returns to the map screen, and Centre is inert
+     (toast "Play/pause: press stick Up" — it never pauses the song).
+   - **Up=Play (06) / Down (07) / Waypoint** — media-screen Up/Down and `20`. Up is play/pause in
+     Media mode and returns from Volume mode to Media mode; Down enters Volume mode, where
+     Next/Prev become volume + / − and both Down and Centre only repeat the volume hint
+     ("Volume: Left - / Right + / Up=Media"). Up in Media mode is a media-screen code, so the
+     dash stays on its media screen and only its own Back leaves it.
+   - **Auto (55) / Dark (AA)** — makes the fake dash report that theme in `03 05` (it also sends
+     Auto after each handshake). In a real-mode ride the phone's night mode follows it; the
+     simulator logs the report but does not touch the phone's night mode.
+
+   **Test call** / **End test call** exercise the call pill and up-to-answer / down-to-decline. Ride
+   Lock needs the Shizuku helper, so it only engages on a real-mode ride with the dash connected.
+
+## Real ride
+
+1. Turn the ignition on (dash Wi-Fi `RE_…` powers up), start Shizuku, open TailGunner, tap
+   **Start ride**. The first time Android shows its Wi-Fi picker for the dash AP — pick it. The
+   dash's SSID/BSSID are remembered for instant reconnects; **Forget dash Wi-Fi** in Setup clears it.
+2. The dash shows the home screen (clock, now playing, phone battery, link state) once streaming.
+3. **First ride in a Google Maps session (about 2 s with the Maps Layers shortcut, about 11–17 s
+   without it; phone only):** if Maps is not already navigating and this Maps process has not been
+   prepared yet, TailGunner briefly brings Maps' browse screen to the front on the phone and
+   switches on Maps' **Traffic** and **Raised buildings** layers. It taps **Layers**, toggles only
+   whichever of the two is off, confirms both are on, closes the menu and logs `maps layers: …`.
+   With the shortcut enabled the app process reads the node tree and taps in-process; without it
+   the helper reads and taps with `uiautomator`. Keep the phone unlocked and leave it alone until
+   Maps is back on its browse screen (normally its normal route-planning view with the Layers
+   button visible), then start **two-wheeler** navigation in Maps as usual. On later rides with the
+   same Maps process this check is skipped in about a tenth of a second without touching the
+   screen. If Maps is already navigating when you tap **Start ride**, the app leaves Maps unchanged
+   — Maps has no Layers menu during navigation.
+4. Open Google Maps (if it is not already in front from step 3) and start **two-wheeler**
+   navigation. The notification listener sees the navigation notification and the app moves Maps
+   to the hidden display, resumes it, and projects the crop around the rider arrow. When navigation
+   ends, Maps is handed back to the phone. The hand-off is verified at every step: a take-over only
+   counts once the system task list shows Maps on the hidden display, a brief missing-notification
+   blip of up to 2.5 s is ignored before handing Maps back, and a failed move falls back to the
+   theme home and pauses automatic retries after one short retry (until navigation restarts or
+   **Project Maps now** is tapped) instead of pulling Maps to the foreground in a loop.
+   - **Live view** is on by default: Maps is projected in its tilted 3D heading-up guidance, with
+     live traffic and raised buildings (switched on as in step 3). If it slips into 2D north-up /
+     route overview, the app notices the dark **N** on Maps' compass button and taps the compass on
+     the hidden display to return to 3D heading-up. Turn **Live view** off in Setup to leave Maps'
+     view exactly as it is on the phone.
+   - With **Project Maps automatically** switched off in Setup, nothing moves until you tap
+     **Project Maps now** on the Ride tab (while Maps is navigating). **Return Maps to phone** (or
+     the dash's own *Exit navigation?* box, confirmed with the stick) hands it back for the rest of
+     that navigation session; projecting Maps again re-enters navigation on the dash.
+   - On the dash's map screen, stick **left/right** zooms the projected map in/out and stick
+     **down** quick-launches your chosen music app (on by default; turn it off under **Media → On the dash → Quick-launch from the stick** to restore the old re-centre attempt). With **Follow the
+     dash's light/dark theme** on, the phone's night mode follows the dash (Dark = night mode on;
+     Auto = by sunrise/sunset here; your own setting is restored when the ride ends). That drives
+     Maps' app / browsing theme; Maps' *navigation* colours stay on Maps' own **Color scheme**
+     setting, so pick Automatic with Dash Auto or Night with Dash Dark.
+5. You can keep using other apps on the phone. The phone screen may sleep normally. With
+   **Ride Lock** on, the panel turns off automatically after the chosen delay; press the power
+   button to wake the phone temporarily (the timer re-arms), or turn Ride Lock off in the app.
+6. **End ride** in the app or the ride notification action returns Maps to the phone, releases the
+   hidden display, restores Maps' Picture-in-Picture setting and puts the phone's night mode back.
+   If the ride is ended during the one-time Layers check, the check stops and closes the Layers
+   menu (its Close button, or Back if it has not been read yet); the next ride re-checks.
+
+## Stick buttons
+
+The stick's codes depend on which screen the **dash itself** is showing, and the dash firmware,
+not this app, owns that switch. On its map screen (our projected map or dash home frame) the dash
+sends `13` right, `14` left, `15` down and `18` pressed in. **Up never reaches the app there**:
+the dash shows its own "Exit navigation?" box and sends `12` only when the rider confirms YES.
+Pressing the stick in is a single tap — no hold is needed or used anywhere — and makes the dash
+switch itself to its native media screen. Only on that screen does the dash send `05` (pressed
+in), `06` (up), `07` (down), `09` (right) and `0A` (left); `12` there is the dash's own back to
+the map/home screen. The app follows the codes (`StickPolicy`, unit-tested in
+`StickPolicyTest`); it cannot force the dash's screen either way. The **Media** tab's **Stick
+controls** card in the phone app is a four-mode liquid-glass guide (**Map · Media · Volume ·
+Calls**) that mirrors this mapping: the glass mode rail switches the visible gestures, each row
+has a gesture glyph badge, Map → Down shows the live quick-launch app icon and name (or
+`Re-centre · 3D live view` / `app not installed`), and hint-only behaviour sits in one muted
+footnote per mode instead of extra rows. Large font scales wrap the rail to 2×2 and the mode
+switch crossfades, respecting reduced motion.
+
+| Stick | Dash map screen (projected map/home) | Dash media screen — Media mode (start) | Dash media screen — Volume mode | During a call |
+|---|---|---|---|---|
+| Left | Zoom the projected map in (`14`) | Previous track (`0A`) | Volume down (`0A`) | — |
+| Right | Zoom the projected map out (`13`) | Next track (`09`) | Volume up (`09`) | — |
+| Down | Quick-launch chosen music app (`15`), or re-centre when disabled | Enter Volume mode (`07`) | Stays in Volume mode, hint only (`07`) | Decline / end call (`07` or `15`) |
+| Up | Nothing reaches the app — the dash shows its own "Exit navigation?" box | Play / pause — the only play/pause control (`06`); the dash stays on its media screen | Back to Media mode (`06`) | Answer while ringing (`06`) |
+| Pressed in | One tap opens the dash's own media screen; starts in Media mode (`18`) | Hint only "Play/pause: press stick Up" — never plays or pauses (`05`) | Hint only (volume hint) — never plays or pauses (`05`) | Answer while ringing on the map screen (`18`) |
+| Back | YES to the dash's "Exit navigation?" box → Maps returns to the phone (`12`) | Dash returns to its map/home screen; mode resets (`12`) | Same (`12`) | — |
+| 0B / 22 | Ignored (connection noise / unconfirmed) | — | — | — |
+
+- **Opening the media screen never pauses the song**: a single press-in on the map screen only
+  opens the dash's native media screen (`18`), and the same physical press can also arrive as the
+  media screen's centre code `05` (before or after `18`). `05` is inert in both media modes, so it
+  can never pause or resume; `EnterMediaScreen` only refreshes now-playing metadata and sends no
+  transport command.
+- **Media ⇄ Volume**: every fresh entry into the dash's media screen starts in **Media mode**
+  (left/right = previous/next, **up = play/pause**, down → Volume). **Volume mode** uses
+  left/right for volume −/+ and up to return to Media; pressed in and down only repeat the volume
+  hint, so there is no play/pause in Volume mode. Up is therefore the only play/pause control, and
+  it only exists in Media mode. In **Media mode**, up does not switch the dash's screen and cannot
+  send the rider back to navigation/home: the dash firmware draws and owns its native media
+  screen, `06` only reaches the app, and no standard packet makes the dash leave that screen
+  while staying connected. Only the dash's own **Back (`12`)** returns it to the map/home
+  screen, and Up leaves the state on the media screen — Back stays a media Back, never "Exit
+  navigation?". The hint toasts (`Media: Up=Play/Pause, Down=Volume`, `Play/pause: press stick
+  Up`, `Volume: Left - / Right + / Up=Media`) are drawn in our own frame, so they show in the
+  phone preview (and `stick: play/pause` / `stick: pressed in ignored (play/pause is Up)` /
+  `stick: media mode` / `stick: volume mode` in logcat), not on the dash's native media screen,
+  which the firmware draws. The app cannot switch the dash out of that screen: the dash's own
+  Back does that, and the app resets to Media mode for the next entry.
+- **Why not Up from the map screen**: the dash reserves Up in map mode for its own
+  "Exit navigation?" dialog (confirmed by REau's reverse-engineering and the rider reports), so
+  the entry is the single press-in instead. `18` belongs to the map screen's press-in only; a
+  stray `18` on the media screen is not treated as a screen switch (the state stays on the media
+  screen, so the next Back can never be misread as "Exit navigation?").
+- **Calls are unchanged and come first**: while ringing, Up (`06`) or pressed-in (`18` on the
+  map screen) answers — on the media screen this wins over Up's play/pause; Down (`07` or `15`)
+  declines or ends an active call, on any screen. The dash screen is still observed before the
+  call action, because the firmware has already switched or is on that screen: answering with
+  pressed-in from the map screen also switches the dash to its media screen, so the app follows it
+  there (Media mode) and a later Back is a media Back, not "Exit navigation?". Any media or map
+  code seen during a call syncs the dash screen the same way; the call action itself leaves the
+  Media/Volume mode as it was.
+
+What each press sends back: the button acknowledgement for every code, plus the dash's zoom
+label state (`06 0C 30`) after `13/14/15` and at route start. The phone-side media actions work
+whenever the media app publishes a MediaSession (nothing to skip or pause if it is not playing);
+volume works regardless. The dash's own music widget and incoming-call card are fed too (caller
+name via `05 22`, now playing via `05 17 / 05 19 / 05 0D`).

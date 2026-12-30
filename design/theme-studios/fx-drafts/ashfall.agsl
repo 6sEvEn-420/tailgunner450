@@ -1,0 +1,169 @@
+// ashfall.agsl - Moss & Ash live FX for TailGunner (single AGSL RuntimeShader pass).
+// Samples the baked 1052x600 stage through `base` (cover-crop, centred) and composes animated FX.
+// Stage coordinates are stage pixels (1052 x 600, y down). Every time period divides 3600,
+// so the program loops seamlessly when iTime wraps.
+
+uniform shader base;
+uniform float2 iResolution;   // output pixel resolution
+uniform float2 uStageRes;     // 1052.0, 600.0
+uniform float iTime;          // seconds, wraps at 3600
+
+const float PI  = 3.14159265359;
+const float TAU = 6.28318530718;
+
+float hash11(float n) {
+    return fract(sin(n * 127.1 + 311.7) * 43758.5453123);
+}
+float hash21(float2 p) {
+    float3 p3 = fract(p.xyx * 0.1031);
+    p3 += float3(dot(p3, p3.yzx + 33.33));
+    return fract((p3.x + p3.y) * p3.z);
+}
+float vnoise(float2 p) {
+    float2 i = floor(p);
+    float2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + float2(1.0, 0.0));
+    float c = hash21(i + float2(0.0, 1.0));
+    float d = hash21(i + float2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+float fbm(float2 p) {
+    float s = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 4; i++) {
+        s += a * vnoise(p);
+        p = float2(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y) * 2.03 + float2(17.1, 9.2);
+        a *= 0.5;
+    }
+    return s;
+}
+float2 rot(float2 p, float a) {
+    float c = cos(a);
+    float s = sin(a);
+    return float2(c * p.x - s * p.y, s * p.x + c * p.y);
+}
+float sq(float x) { return x * x; }
+
+// Drifting mist: fbm sampled on a slowly revolving cylinder, so the time loop closes exactly (period divides 3600).
+float mist(float2 q, float t, float period, float phase, float2 sc, float seed) {
+    float th = TAU * t / period + phase + q.x * sc.x;
+    float2 p = float2(cos(th) * 0.62 + seed * 2.7, sin(th) * 0.62 + q.y * sc.y + seed);
+    return fbm(p);
+}
+
+// Floating ash mote, one per grid cell (px-scaled radius, slow Lissajous drift 60 s / 45 s, 18 s twinkle).
+float3 motes(float2 p, float t, float px, float cs, float seed) {
+    float2 g = p / cs + float2(seed * 13.7, seed * 5.3);
+    float2 id = floor(g);
+    float2 f = fract(g);
+    float r1 = hash21(id + seed * 7.1);
+    float r2 = hash21(id + seed * 3.3 + 19.7);
+    float r3 = hash21(id + seed * 5.7 + 43.1);
+    if (r3 < 0.58) {
+        return float3(0.0);
+    }
+    float ph = r1 * TAU;
+    float2 c = float2(0.5) + 0.30 * float2(sin(TAU * t / 60.0 + ph), cos(TAU * t / 45.0 + ph * 1.7 + r2 * 5.0));
+    float2 d = (f - c) * cs;
+    float tw = 0.55 + 0.45 * sin(TAU * t / 18.0 + r2 * 17.0 + ph);
+    float rad = (0.60 + 0.80 * r2 * r2) * px;
+    float q2 = dot(d, d) / (rad * rad);
+    float core = exp(-q2 * 1.9);
+    float halo = exp(-q2 * 0.34) * 0.20;
+    float3 tint = mix(float3(0.72, 0.80, 0.78), float3(0.86, 0.90, 0.84), step(0.65, r1));
+    return tint * ((core + halo) * tw);
+}
+
+// Falling ash flakes: two per column cell, each falls yTop -> yBot once per `dur`, swaying and tumbling.
+float3 fallAsh(float2 p, float t, float px, float cs, float seed, float yTop, float yBot, float dur) {
+    float cx = p.x / cs + seed * 7.3;
+    float id = floor(cx);
+    float3 acc = float3(0.0);
+    for (int k = 0; k < 2; k++) {
+        float fk = float(k);
+        float r1 = hash21(float2(id + seed * 2.9 + fk * 13.7, seed + fk * 4.1 + 3.3));
+        float r2 = hash21(float2(id * 1.7 + fk * 5.9, seed * 1.9 + fk + 17.0));
+        float r3 = hash21(float2(id + 23.0 + fk * 8.1, seed * 3.1 + fk + 0.4));
+        float lane = 0.22 + 0.56 * hash21(float2(id * 0.6 + fk * 2.7 + 9.1, seed + 6.2));
+        float life = fract(t / dur + r1);
+        float y = mix(yTop, yBot, life);
+        float x = (id - seed * 7.3 + lane) * cs + 12.0 * sin(TAU * t / 9.0 + r2 * 6.2832 + life * 2.0) * (0.4 + 0.6 * life);
+        float env = smoothstep(0.0, 0.12, life) * (1.0 - smoothstep(0.80, 1.0, life));
+        float rad = (0.55 + 0.75 * r3 * r3) * px;
+        float2 d = p - float2(x, y);
+        float ca = cos(life * 5.0 + r2 * 6.2832);
+        float sa = sin(life * 5.0 + r2 * 6.2832);
+        float2 dr = float2(ca * d.x - sa * d.y, sa * d.x + ca * d.y);
+        float q2 = (dr.x * dr.x * 1.25 + dr.y * dr.y * 0.72) / (rad * rad);
+        float core = exp(-q2 * 1.9);
+        float halo = exp(-q2 * 0.34) * 0.20;
+        float tw = 0.70 + 0.30 * sin(TAU * t / 6.0 + r3 * 13.0);
+        acc += float3(0.80, 0.86, 0.84) * ((core + halo) * env * tw * (0.55 + 0.45 * r2));
+    }
+    return acc;
+}
+
+half4 main(float2 fragCoord) {
+    float2 res = iResolution;
+    float t = iTime;
+    float scale = max(res.x / uStageRes.x, res.y / uStageRes.y);
+
+    // Slow camera breathing: 30 s period, zoom 1.000 -> 1.0065, centred.
+    float zoom = 1.0 + 0.0065 * (0.5 - 0.5 * cos(TAU * t / 30.0));
+    float2 q = (fragCoord - 0.5 * res) / (scale * zoom) + 0.5 * uStageRes;
+    float px = 1.0 / (scale * zoom);   // stage units per output pixel
+
+    float4 src = float4(base.eval(q));
+    float3 b = src.rgb;
+    float3 col = b;
+
+    // Left copy zone stays untouched until x >= ~380 and is fully active by x ~515.
+    float ui = smoothstep(0.36, 0.49, q.x / uStageRes.x);
+    float lum = dot(b, float3(0.299, 0.587, 0.114));
+    float air = 1.0 - smoothstep(0.26, 0.50, lum);   // open misty air vs solid stone
+    float cairn = smoothstep(545.0, 585.0, q.x) * (1.0 - smoothstep(800.0, 840.0, q.x))
+                * smoothstep(85.0, 115.0, q.y) * (1.0 - smoothstep(465.0, 495.0, q.y));
+
+    // 1) Soft moving light shafts: "/" bands drifting across the mist (60 s / 90 s).
+    float s = q.x + q.y * 0.80;
+    float b1 = 0.5 + 0.5 * sin(s * 0.015 - TAU * t / 60.0 + 0.4);
+    float b2 = 0.5 + 0.5 * sin(s * 0.025 + TAU * t / 90.0 + 2.0);
+    float shaft = b1 * b1 * b1 * 0.62 + b2 * b2 * b2 * 0.38;
+    float sy = smoothstep(20.0, 150.0, q.y) * (1.0 - 0.55 * smoothstep(330.0, 580.0, q.y));
+    float lightAir = (0.40 + 0.60 * air) * ui * sy;
+    col += float3(0.82, 0.88, 0.78) * (shaft * lightAir * 0.056);
+
+    // 2) Multi-layer drifting mist veils (120 s / 90 s / 180 s).
+    float m1 = mist(q, t, 120.0, 0.0, float2(0.010, 0.006), 1.0);
+    float m2 = mist(q, t, 90.0, 2.1, float2(0.017, 0.011), 4.3);
+    float m3 = mist(q, t, 180.0, 4.4, float2(0.007, 0.013), 7.9);
+    float v1 = smoothstep(0.44, 0.74, m1);
+    float v2 = smoothstep(0.46, 0.76, m2);
+    float v3 = smoothstep(0.42, 0.72, m3);
+    float mistVis = (0.55 + 0.45 * air) * ui;
+    col += float3(0.58, 0.68, 0.64) * (v1 * (0.060 + 0.045 * shaft) * mistVis * (0.55 + 0.45 * smoothstep(120.0, 420.0, q.y)));
+    col += float3(0.66, 0.74, 0.70) * (v2 * 0.040 * mistVis);
+    // low ground fog hugging the slate slab
+    float low = smoothstep(410.0, 500.0, q.y) * (1.0 - smoothstep(545.0, 600.0, q.y)) * smoothstep(390.0, 520.0, q.x);
+    col += float3(0.62, 0.72, 0.68) * (v3 * low * 0.075 * ui);
+
+    // 3) Gentle moss glimmer (15 s shimmer) + tiny dew / spore glints on moss only.
+    float moss = smoothstep(0.035, 0.070, b.g - b.b) * smoothstep(0.02, 0.05, b.g - b.r) * smoothstep(0.16, 0.26, b.g) * cairn;
+    float mn = vnoise(q * 0.035 + float2(3.0, 9.0));
+    float glim = smoothstep(0.25, 0.9, 0.5 + 0.5 * sin(TAU * t / 15.0 + mn * 6.0 - q.x * 0.010 - q.y * 0.014));
+    col += float3(0.56, 0.84, 0.46) * (moss * (0.045 + 0.115 * glim));
+    float3 dew = motes(q, t, px, 27.0, 3.1);
+    col += dew * (moss * 0.52);
+
+    // 4) Falling and floating ash flakes (fall 24 s / 30 s, sway 9 s; float 60 s / 45 s).
+    float3 fall = fallAsh(q, t, px, 52.0, 1.0, 20.0, 560.0, 24.0) + 0.65 * fallAsh(q, t, px, 74.0, 3.4, 20.0, 560.0, 30.0);
+    float3 flt = motes(q, t, px, 66.0, 5.2) + 0.6 * motes(q, t, px, 96.0, 8.8);
+    float pbox = smoothstep(420.0, 500.0, q.x) * smoothstep(15.0, 60.0, q.y) * (1.0 - smoothstep(560.0, 600.0, q.y));
+    float lit = 0.55 + 0.45 * shaft;
+    col += (fall * 0.62 + flt * 0.42) * (pbox * ui * (0.55 + 0.45 * air) * lit);
+
+    col = clamp(col, 0.0, 1.0);
+    return half4(col.r, col.g, col.b, 1.0);
+}

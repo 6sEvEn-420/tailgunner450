@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Setup and build guide
+    url: https://github.com/6sEvEn-420/tailgunner450/blob/main/docs/SETUP.md
+    about: Requirements, JDK note, Shizuku setup and the first-run checklist.
+  - name: Troubleshooting and limits
+    url: https://github.com/6sEvEn-420/tailgunner450/blob/main/docs/TROUBLESHOOTING.md
+    about: Known symptoms, fixes and what TailGunner does not do yet.
+  - name: Security and privacy report
+    url: https://github.com/6sEvEn-420/tailgunner450/security/advisories/new
+    about: Report a vulnerability or data leak privately. Never post secrets or personal data in a public issue.

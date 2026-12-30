@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Porcelain Ice — studio scene</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #err { position: fixed; left: 8px; top: 8px; color: #ff8a8a; font: 12px/1.4 monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="err"></div>
+<script id="frag" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2 res;
+uniform float t;
+
+// ----------------------------------------------------------------------------- constants
+const float PI = 3.14159265;
+const float FLOOR_Y = -0.36;
+const vec2  WC = vec2(1.12, 0.74);       // curl centre of the cobalt wave
+const float TH0 = -1.7453293;            // -100 deg
+const float SPAN = 4.7123890;            // 270 deg sweep, tip curls inward
+const float R0 = 0.93;
+const vec2  PL_XZ = vec2(1.14, 0.05);
+const vec3  CAM_RO = vec3(-0.80, 1.28, 4.55);
+const vec3  CAM_TA = vec3(-0.05, 0.62, 0.00);
+const float CAM_F = 1.58;
+
+mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+
+float hash11(float n) { return fract(sin(n * 12.9898 + 78.233) * 43758.5453); }
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+    f.y
+  );
+}
+
+float fbm(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; }
+  return s;
+}
+
+// ----------------------------------------------------------------------------- geometry
+// spiral glass wave profile
+void ribParams(float sc, out float R, out float a, out float b, out float phi, out float zc) {
+  float sq = sqrt(sc);
+  R = R0 * (1.0 - 0.40 * sc * sq);
+  float grow = smoothstep(0.0, 0.45, sc);
+  float tip = 1.0 - smoothstep(0.76, 1.0, sc);
+  a = mix(0.058, 0.095, grow) * mix(0.10, 1.0, tip);
+  b = mix(0.19, 0.27, smoothstep(0.0, 0.55, sc)) * mix(0.16, 1.0, tip);
+  phi = 0.15 + 0.92 * sc * (0.80 + 0.20 * sq);
+  zc = 0.02 + 0.22 * sc * sc;
+}
+
+float ribbonSDF(vec3 p) {
+  vec2 rel = p.xy - WC;
+  float r = length(rel);
+  float ang = mod(atan(rel.y, rel.x) - TH0, 6.2831853);
+  float s = ang / SPAN;
+  float sc = clamp(s, 0.0, 1.0);
+  float R, a, b, phi, zc;
+  ribParams(sc, R, a, b, phi, zc);
+  float u = r - R;
+  float w = p.z - zc;
+  float cp = cos(phi), sp = sin(phi);
+  float uu = cp * u + sp * w;
+  float ww = -sp * u + cp * w;
+  float rr = min(0.032, min(a, b) * 0.82);
+  vec2 q = abs(vec2(uu, ww)) - vec2(a - rr, b - rr);
+  float d2 = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rr;
+  // beyond the lip: close the section with the tangential residual
+  float v = max(0.0, ang - SPAN) * R;
+  float d = length(vec2(max(d2, 0.0), v)) + min(d2, 0.0);
+  return d * 0.86;
+}
+
+float sdPlinth(vec3 p) {
+  vec3 q = p - vec3(PL_XZ.x, -0.24, PL_XZ.y);
+  float r = 0.94, h = 0.085, rd = 0.035;
+  vec2 d = vec2(length(q.xz) - r, abs(q.y) - h);
+  return min(max(d.x, d.y), 0.0) + length(max(d, 0.0)) - rd;
+}
+
+// faceted ceramic shard (elongated octahedron, metric-normalised, trig-free)
+float sdShard(vec3 p, vec3 c, vec3 e, vec2 cs) {
+  vec3 q = p - c;
+  // rotate into the shard's frame: cs = (cos roll, sin roll); a small shear adds 3D twist
+  vec2 xy = vec2(cs.x * q.x + cs.y * q.y, -cs.y * q.x + cs.x * q.y);
+  vec3 qq = vec3(xy.x + 0.16 * q.z, xy.y - 0.10 * q.z, q.z);
+  vec3 iv = 1.0 / e;
+  return (dot(abs(qq), iv) - 1.0) / length(iv);
+}
+
+vec2 mapShards(vec3 p) {
+  vec2 r = vec2(1e5, 0.0);
+  float d;
+
+  // hero porcelain shard, rising up-right through the hollow (roll 1.05) — cobalt-dipped
+  d = sdShard(p, vec3(1.00, 0.80, 0.02), vec3(0.42, 0.145, 0.072), vec2(0.4976, 0.8674));
+  if (d < r.x) r = vec2(d, 8.0);
+  // right companion, near-vertical cobalt-glazed porcelain blade (roll 1.28)
+  d = sdShard(p, vec3(1.30, 0.88, 0.08), vec3(0.27, 0.100, 0.066), vec2(0.2867, 0.9580));
+  if (d < r.x) r = vec2(d, 3.0);
+  // crest-left shard (roll 2.10)
+  d = sdShard(p, vec3(0.86, 1.02, 0.08), vec3(0.265, 0.100, 0.060), vec2(-0.5048, 0.8632));
+  if (d < r.x) r = vec2(d, 1.0);
+  // large shard firing left out of the hollow (roll 3.32)
+  d = sdShard(p, vec3(0.78, 0.60, -0.10), vec3(0.225, 0.085, 0.055), vec2(-0.9840, -0.1780));
+  if (d < r.x) r = vec2(d, 1.0);
+  // lower inner shard (roll -0.45)
+  d = sdShard(p, vec3(0.94, 0.45, 0.14), vec3(0.21, 0.075, 0.050), vec2(0.9004, -0.4350));
+  if (d < r.x) r = vec2(d, 1.0);
+  // lower-left splinter (roll 0.50)
+  d = sdShard(p, vec3(0.60, 0.49, 0.20), vec3(0.12, 0.048, 0.034), vec2(0.8776, 0.4794));
+  if (d < r.x) r = vec2(d, 1.0);
+  // upper tiny splinter (roll 1.15)
+  d = sdShard(p, vec3(0.96, 1.25, 0.14), vec3(0.105, 0.045, 0.030), vec2(0.4085, 0.9128));
+  if (d < r.x) r = vec2(d, 1.0);
+  // cobalt-glazed accent shard in front of the hollow (roll 0.80)
+  d = sdShard(p, vec3(1.13, 0.64, -0.27), vec3(0.20, 0.078, 0.050), vec2(0.6967, 0.7174));
+  if (d < r.x) r = vec2(d, 3.0);
+  // tiny far-left shard (roll 1.78)
+  d = sdShard(p, vec3(0.43, 0.70, 0.10), vec3(0.060, 0.028, 0.022), vec2(-0.2070, 0.9783));
+  if (d < r.x) r = vec2(d, 1.0);
+  // cobalt-glazed accent near the top (roll 2.05)
+  d = sdShard(p, vec3(1.10, 1.02, -0.16), vec3(0.13, 0.050, 0.034), vec2(-0.4611, 0.8874));
+  if (d < r.x) r = vec2(d, 3.0);
+  // drifting cobalt splinter on the right of the hollow (roll 0.95)
+  d = sdShard(p, vec3(1.52, 0.94, 0.00), vec3(0.072, 0.030, 0.022), vec2(0.5817, 0.8134));
+  if (d < r.x) r = vec2(d, 3.0);
+  // porcelain droplet
+  d = length(p - vec3(0.86, 0.30, 0.27)) - 0.048;
+  if (d < r.x) r = vec2(d, 1.0);
+  // clear ice bead
+  d = length(p - vec3(1.39, 0.54, -0.16)) - 0.056;
+  if (d < r.x) r = vec2(d, 7.0);
+
+  return r;
+}
+
+vec2 map(vec3 p) {
+  vec2 res = vec2(p.y - FLOOR_Y, 4.0);
+  float dp = sdPlinth(p);
+  if (dp < res.x) res = vec2(dp, 5.0);
+  float dw = ribbonSDF(p);
+  if (dw < res.x) res = vec2(dw, 2.0);
+  vec2 s = mapShards(p);
+  if (s.x < res.x) res = s;
+  return res;
+}
+
+float mapD(vec3 p) { return map(p).x; }
+
+// cheap analytic mirror image of the cobalt curl, used on the water and glass plinth
+vec2 waveMirror(vec2 q) {
+  vec2 rel = q - WC;
+  float r = length(rel);
+  float ang = mod(atan(rel.y, rel.x) - TH0, 6.2831853);
+  if (ang > SPAN) return vec2(0.0, 0.0);
+  float sc = ang / SPAN;
+  float R, a, b, phi, zc;
+  ribParams(sc, R, a, b, phi, zc);
+  float hw = a * abs(cos(phi)) + b * abs(sin(phi));
+  float d = abs(r - R) - hw;
+  float mask = smoothstep(0.030, -0.020, d);
+  float edge = smoothstep(0.032, 0.004, abs(d + 0.010));
+  return vec2(mask, edge * mask);
+}
+
+vec3 calcNormalAt(vec3 p, float eps) {
+  vec2 e = vec2(1.0, -1.0) * eps;
+  return normalize(
+    e.xyy * mapD(p + e.xyy) + e.yyx * mapD(p + e.yyx) +
+    e.yxy * mapD(p + e.yxy) + e.xxx * mapD(p + e.xxx)
+  );
+}
+
+vec2 march(vec3 ro, vec3 rd) {
+  float tf = -1.0;
+  if (rd.y < -0.0001) tf = (FLOOR_Y - ro.y) / rd.y;
+  float tmax = 18.0;
+  if (tf > 0.0) tmax = min(tmax, tf);
+  float tt = 0.02;
+  for (int i = 0; i < 90; i++) {
+    vec3 p = ro + rd * tt;
+    vec2 h = map(p);
+    if (h.x < 0.0014) return vec2(tt, h.y);
+    tt += h.x * 0.89;
+    if (tt > tmax) break;
+  }
+  if (tf > 0.0) return vec2(tf, 4.0);
+  return vec2(-1.0, -1.0);
+}
+
+float softShadow(vec3 ro, vec3 rd, float maxt) {
+  float res = 1.0, tt = 0.03;
+  for (int i = 0; i < 18; i++) {
+    float h = mapD(ro + rd * tt);
+    res = min(res, 9.0 * h / tt);
+    tt += clamp(h, 0.028, 0.27);
+    if (res < 0.004 || tt > maxt) break;
+  }
+  return clamp(res, 0.0, 1.0);
+}
+
+float calcAO(vec3 p, vec3 n) {
+  float occ = 0.0, sca = 1.0;
+  for (int i = 0; i < 4; i++) {
+    float h = 0.018 + 0.080 * float(i);
+    float d = mapD(p + n * h);
+    occ += (h - d) * sca;
+    sca *= 0.74;
+  }
+  return clamp(1.0 - 1.60 * occ, 0.0, 1.0);
+}
+
+// ----------------------------------------------------------------------------- studio environment
+vec3 envStudio(vec3 d) {
+  d = normalize(d);
+  float y = d.y;
+  vec3 c = mix(vec3(0.0010, 0.0020, 0.0070), vec3(0.0032, 0.0110, 0.0400), smoothstep(-0.70, 0.85, y));
+  // electric-blue back-wall wash (reads in outer-face reflections)
+  c += vec3(0.005, 0.022, 0.090) * smoothstep(0.18, -0.75, d.z) * (0.55 + 0.45 * smoothstep(-0.50, 0.60, y));
+
+  // broad tall key softbox, front-left
+  float bx = d.x + 0.42 + 0.07 * y;
+  float s1 = smoothstep(0.17, 0.075, abs(bx)) * smoothstep(-0.48, -0.30, y) * smoothstep(0.72, 0.48, y) * smoothstep(0.02, 0.30, d.z);
+  c += vec3(0.84, 0.93, 1.0) * s1 * 1.45;
+  // white-hot core of the softbox
+  float s1c = smoothstep(0.085, 0.035, abs(bx + 0.02)) * smoothstep(-0.38, -0.20, y) * smoothstep(0.64, 0.44, y) * smoothstep(0.08, 0.32, d.z);
+  c += vec3(0.95, 0.98, 1.0) * s1c * 2.2;
+
+  // narrow pure-white strip, front-left of centre
+  float s2 = smoothstep(0.026, 0.005, abs(d.x + 0.17 + 0.05 * y)) * smoothstep(-0.42, -0.24, y) * smoothstep(0.68, 0.46, y) * smoothstep(0.10, 0.36, d.z);
+  c += vec3(0.96, 0.99, 1.0) * s2 * 3.6;
+
+  // overhead light bar
+  float s3 = smoothstep(0.085, 0.025, abs(y - 0.64 - 0.05 * d.x)) * smoothstep(-0.30, -0.05, d.x) * smoothstep(0.62, 0.32, d.x) * smoothstep(-0.30, 0.00, d.z) * smoothstep(0.42, 0.12, d.z);
+  c += vec3(0.92, 0.97, 1.0) * s3 * 2.1;
+
+  // crisp front-right strip (ice cyan)
+  float s4 = smoothstep(0.026, 0.005, abs(d.x - 0.16 - 0.05 * y)) * smoothstep(-0.46, -0.24, y) * smoothstep(0.60, 0.36, y) * smoothstep(0.22, 0.48, d.z);
+  c += vec3(0.62, 0.88, 1.0) * s4 * 2.6;
+
+  // saturated cobalt gel panel, front-right
+  float g1 = smoothstep(0.28, 0.04, abs(d.x - 0.48 + 0.10 * y)) * smoothstep(-0.42, -0.10, y) * smoothstep(0.78, 0.50, y) * smoothstep(0.02, 0.30, d.z);
+  c += vec3(0.012, 0.075, 0.560) * g1 * 0.62;
+
+  // back-left icy rim strip
+  float b1 = smoothstep(0.070, 0.016, abs(d.x + 0.52 + 0.10 * y)) * smoothstep(-0.10, 0.16, y) * smoothstep(0.78, 0.44, y) * smoothstep(0.02, -0.28, d.z);
+  c += vec3(0.28, 0.68, 1.0) * b1 * 2.3;
+
+  // back-right white-cyan kicker
+  float b2 = smoothstep(0.055, 0.011, abs(d.x - 0.48 - 0.08 * y)) * smoothstep(-0.10, 0.16, y) * smoothstep(0.80, 0.48, y) * smoothstep(-0.08, -0.34, d.z);
+  c += vec3(0.55, 0.82, 1.0) * b2 * 1.9;
+
+  // far-left cool fill for the curling lip
+  float l1 = smoothstep(0.16, 0.02, abs(d.x + 0.78 - 0.06 * y)) * smoothstep(-0.25, 0.05, y) * smoothstep(0.75, 0.45, y) * smoothstep(0.25, 0.55, d.z);
+  c += vec3(0.18, 0.48, 0.92) * l1 * 0.60;
+
+  // wrap-around strip seen by the wave's camera-facing flank (points far-left front)
+  float f1 = smoothstep(0.050, 0.010, abs(d.x + 0.93 + 0.10 * y)) * smoothstep(-0.42, -0.20, y) * smoothstep(0.42, 0.22, y) * smoothstep(0.02, 0.26, d.z);
+  c += vec3(0.86, 0.95, 1.0) * f1 * 3.4;
+  float f1b = smoothstep(0.20, 0.04, abs(d.x + 0.84 + 0.10 * y)) * smoothstep(-0.36, -0.16, y) * smoothstep(0.44, 0.26, y) * smoothstep(-0.04, 0.20, d.z);
+  c += vec3(0.22, 0.50, 0.92) * f1b * 0.85;
+
+  // wrap-around icy strip seen by the outer right wall (points far-right back)
+  float f2 = smoothstep(0.055, 0.010, abs(d.x - 0.93 + 0.08 * y)) * smoothstep(-0.25, 0.02, y) * smoothstep(0.52, 0.28, y) * smoothstep(0.10, -0.22, d.z);
+  c += vec3(0.42, 0.72, 1.0) * f2 * 2.8;
+
+  return c;
+}
+
+// ----------------------------------------------------------------------------- backdrop (2D studio + frost dust)
+vec2 planeXY(vec3 rd, float zp) {
+  float tt = (zp - CAM_RO.z) / min(rd.z, -0.02);
+  return CAM_RO.xy + rd.xy * tt;
+}
+
+float waveHalo(vec2 w, float width, float sigma) {
+  float best = 1e5;
+  float bs = 0.0;
+  for (int i = 0; i < 10; i++) {
+    float s = (float(i) + 0.5) / 10.0;
+    float th = TH0 + s * SPAN;
+    float R = R0 * (1.0 - 0.40 * s * sqrt(s));
+    vec2 c = WC + R * vec2(cos(th), sin(th));
+    float wd = width * (0.55 + 0.45 * sin(s * PI));
+    float d = max(length(w - c) - wd, 0.0);
+    if (d < best) { best = d; bs = s; }
+  }
+  float x = best / sigma;
+  return exp(-x * x) * (0.35 + 0.65 * bs);
+}
+
+vec3 backdrop(vec2 uv, vec3 rd) {
+  float asp = res.x / res.y;
+  vec3 c = mix(vec3(0.0006, 0.0016, 0.0050), vec3(0.0022, 0.0075, 0.0225), smoothstep(0.0, 1.0, uv.y));
+  c = mix(c, c * 0.45, smoothstep(0.40, 0.03, uv.x));
+
+  // cool wash behind the crest hollow
+  vec2 gp = (uv - vec2(0.73, 0.56)) * vec2(asp, 1.0);
+  c += vec3(0.006, 0.024, 0.078) * exp(-dot(gp, gp) * 5.2);
+  c += vec3(0.012, 0.046, 0.145) * exp(-dot(gp, gp) * 15.0) * 0.72;
+
+  // diagonal atmospheric sweep (echoes the wave motion)
+  float sw = exp(-pow((uv.x * 0.62 + uv.y * 0.95 - 1.03) / 0.090, 2.0));
+  sw *= smoothstep(0.36, 0.80, uv.x) * smoothstep(1.06, 0.80, uv.y);
+  c += vec3(0.004, 0.015, 0.045) * sw * 0.85;
+
+  // tight aura hugging the cobalt curl
+  vec2 wxy = planeXY(rd, 0.14);
+  c += vec3(0.012, 0.052, 0.160) * waveHalo(wxy, 0.23, 0.150);
+  c += vec3(0.035, 0.120, 0.330) * waveHalo(wxy, 0.17, 0.050) * 0.55;
+
+  // faint frosted bokeh discs
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i);
+    vec2 pos = vec2(0.47 + 0.48 * hash11(fi * 1.731 + 2.3), 0.09 + 0.80 * hash11(fi * 2.117 + 7.1));
+    float rr = 0.010 + 0.016 * hash11(fi * 3.313 + 1.7);
+    float d = length((uv - pos) * vec2(asp, 1.0));
+    float disc = smoothstep(rr, rr * 0.78, d) * (0.45 + 0.55 * smoothstep(rr * 0.35, rr * 0.9, d));
+    c += vec3(0.025, 0.070, 0.170) * disc * (0.05 + 0.05 * hash11(fi * 5.3 + 0.7));
+  }
+
+  // crisp ice dust
+  for (int i = 0; i < 20; i++) {
+    float fi = float(i);
+    float hs = hash11(fi * 3.313 + 1.7);
+    vec2 pos = vec2(0.44 + 0.52 * hash11(fi * 1.731 + 2.3), 0.07 + 0.84 * hash11(fi * 2.117 + 7.1));
+    float r = 0.0015 + 0.0030 * hs * hs;
+    vec2 dd = (uv - pos) * vec2(asp, 1.0);
+    float a = exp(-dot(dd, dd) / (r * r * 1.6));
+    float tw = 0.35 + 0.65 * hash11(fi * 9.17 + 4.1);
+    c += mix(vec3(0.40, 0.68, 1.0), vec3(0.95, 0.98, 1.0), hs) * a * tw * 0.60;
+    if (hs > 0.70) {
+      float cr = exp(-abs(dd.x) / (r * 3.8)) * exp(-abs(dd.y) / (r * 0.34)) +
+                 exp(-abs(dd.y) / (r * 3.8)) * exp(-abs(dd.x) / (r * 0.34));
+      c += vec3(0.75, 0.90, 1.0) * cr * 0.32 * (hs - 0.5);
+    }
+  }
+
+  // keep the copy side deep and quiet
+  c *= mix(0.34, 1.0, smoothstep(0.16, 0.62, uv.x));
+  return c;
+}
+
+// ----------------------------------------------------------------------------- shading
+vec3 shadeCobaltGlass(vec3 p, vec3 n, vec3 rd) {
+  vec3 v = -rd;
+  vec2 rel = p.xy - WC;
+  float rr0 = length(rel);
+  float ang = mod(atan(rel.y, rel.x) - TH0, 6.2831853);
+  float sc = clamp(ang / SPAN, 0.0, 1.0);
+  float R, a, b, phi, zc;
+  ribParams(sc, R, a, b, phi, zc);
+  float u = rr0 - R;
+  float w = p.z - zc;
+  float cp = cos(phi), sp = sin(phi);
+  float uu = cp * u + sp * w;
+  float ww = -sp * u + cp * w;
+  float tx = clamp(uu / max(a, 0.01), -1.0, 1.0);
+  float ty = clamp(ww / max(b, 0.01), -1.0, 1.0);
+  float rimT = max(abs(tx), abs(ty));
+  float thick = 1.0 - smoothstep(0.05, 0.92, rimT);   // 1 in the thick core
+  float thin = 1.0 - thick;
+  float crest = smoothstep(0.22, 0.92, sc);
+
+  float ndv = clamp(dot(n, v), 0.0, 1.0);
+  float fres = pow(1.0 - ndv, 3.2);
+  float fres5 = pow(1.0 - ndv, 5.0);
+  vec3 r = reflect(rd, n);
+  vec3 er = envStudio(r);
+  vec3 rf = refract(rd, n, 0.72);
+  vec3 et = envStudio(rf);
+
+  // flowing internal colour field: deep glacier navy -> cobalt -> electric blue
+  float fieldT = sc * 9.5 - ty * 2.8 + tx * 1.4 + 1.2 * sin(sc * 6.0 + ty * 3.0);
+  float glowBand = smoothstep(0.62, 0.97, 0.5 + 0.5 * sin(fieldT));
+  float ripple = 0.5 + 0.5 * sin(sc * 15.0 - ty * 7.0 + 2.0 * sin(sc * 4.0));
+  float rippleG = smoothstep(0.80, 0.98, ripple);
+
+  vec3 deep = vec3(0.0007, 0.0022, 0.018);
+  vec3 mid = vec3(0.0036, 0.020, 0.215);
+  vec3 bright = vec3(0.011, 0.066, 0.470);
+  vec3 electric = vec3(0.032, 0.210, 0.840);
+
+  float bodyMix = smoothstep(-0.25, 0.95,
+    0.45 * tx + 0.35 * ty + 0.70 * (crest - 0.35) + 0.35 * sin(sc * 5.5 + ty * 2.0));
+  float darkBand = smoothstep(0.52, 0.94, 0.5 + 0.5 * sin(sc * 6.2 - ty * 2.4 + 0.6 * sin(sc * 3.1 + 1.0) + 2.0));
+  vec3 body = mix(deep, mid, smoothstep(0.0, 0.58, bodyMix));
+  body = mix(body, bright, smoothstep(0.58, 1.0, bodyMix) * 0.72);
+  body *= 1.0 - 0.42 * darkBand;
+  body *= mix(0.60, 1.0, thin);
+  body += electric * thin * (0.30 + 0.70 * crest) * 0.28;
+  body += vec3(0.008, 0.045, 0.260) * glowBand * (0.28 + 0.50 * thin) * (1.0 - 0.45 * darkBand);
+  body += electric * rippleG * (0.07 + 0.13 * crest) * 0.38;
+  body += vec3(0.018, 0.085, 0.260) * smoothstep(0.56, 0.96, sc) * smoothstep(0.05, 0.85, ty);
+
+  vec3 key = normalize(vec3(-0.45, 1.15, 1.20));
+  float keyL = clamp(dot(n, key) * 0.65 + 0.35, 0.0, 1.0);
+  vec3 transmit = body * (0.72 + 0.45 * keyL);
+  transmit += et * vec3(0.035, 0.115, 0.480) * (0.07 + 0.13 * thin);
+  transmit += vec3(0.004, 0.020, 0.095) * crest * (0.4 + 0.6 * thin);
+
+  float reflK = clamp(0.045 + 0.72 * fres, 0.0, 0.80);
+  vec3 reflCol = er * vec3(0.70, 0.86, 1.0) * 1.18;
+  vec3 c = mix(transmit, reflCol, reflK);
+
+  // hard studio key and icy rim speculars
+  vec3 hv = normalize(key + v);
+  float nh = clamp(dot(n, hv), 0.0, 1.0);
+  c += vec3(1.0, 0.99, 0.985) * (pow(nh, 440.0) * 7.5 + pow(nh, 42.0) * 0.26);
+
+  vec3 l2 = normalize(vec3(-0.95, 0.55, -0.55));
+  vec3 hv2 = normalize(l2 + v);
+  float nh2 = clamp(dot(n, hv2), 0.0, 1.0);
+  c += vec3(0.42, 0.78, 1.0) * (pow(nh2, 160.0) * 2.8 + pow(nh2, 24.0) * 0.24);
+
+  vec3 l3 = normalize(vec3(0.95, 0.35, 0.25));
+  vec3 hv3 = normalize(l3 + v);
+  c += vec3(0.55, 0.84, 1.0) * pow(clamp(dot(n, hv3), 0.0, 1.0), 110.0) * 1.5;
+
+  vec3 l4 = normalize(vec3(-0.55, 0.35, 1.05));
+  vec3 hv4 = normalize(l4 + v);
+  c += vec3(1.0, 0.99, 0.98) * pow(clamp(dot(n, hv4), 0.0, 1.0), 190.0) * 2.8;
+
+  // translucent edge and icy fresnel
+  c += vec3(0.09, 0.42, 1.0) * fres * 0.55;
+  c += vec3(0.60, 0.86, 1.0) * fres5 * 0.72;
+  return c;
+}
+
+vec3 shadePorcelain(vec3 p, vec3 n, vec3 rd, float ao, float sh, float glazed) {
+  vec3 v = -rd;
+  float ndv = clamp(dot(n, v), 0.0, 1.0);
+  vec3 key = normalize(vec3(-0.45, 1.15, 1.20));
+  vec3 rimL = normalize(vec3(-0.95, 0.55, -0.70));
+  vec3 rimR = normalize(vec3(0.85, 0.45, -0.15));
+  vec3 fill = normalize(vec3(0.62, 0.10, 0.75));
+
+  float wrap = clamp(dot(n, key) * 0.72 + 0.28, 0.0, 1.0);
+  float fres = pow(1.0 - ndv, 2.6);
+  vec3 hv = normalize(key + v);
+  float nh = max(dot(n, hv), 0.0);
+  vec3 fillL = normalize(vec3(0.65, 0.25, 0.95));
+  vec3 hvF = normalize(fillL + v);
+  float nhF = max(dot(n, hvF), 0.0);
+
+  // ceramic crackle, very fine, world-space
+  float f1 = fbm(p.xy * 12.0 + p.z * 6.5);
+  float vein = smoothstep(0.022, 0.0, abs(f1 - 0.50));
+  float mott = fbm(p.xy * 4.5 + p.z * 3.5);
+  float aoP = mix(0.38, 1.0, ao);
+  float shP = 0.22 + 0.78 * sh;
+
+  vec3 alb = vec3(0.94, 0.955, 0.975) * (0.92 + 0.08 * smoothstep(0.25, 0.75, mott));
+  alb = mix(alb, vec3(0.40, 0.58, 0.88), vein * 0.20);
+
+  // white porcelain body
+  vec3 light = vec3(1.0, 0.985, 0.962) * (0.20 + 1.12 * wrap * wrap) * shP;
+  light += vec3(0.030, 0.065, 0.155) * (0.55 + 0.45 * n.y);
+  light += vec3(0.055, 0.130, 0.300) * max(dot(n, fill), 0.0) * 0.60;
+  vec3 whiteC = alb * light * aoP;
+
+  float rim = fres * (0.32 + 0.68 * max(dot(n, rimL), 0.0));
+  whiteC += alb * vec3(0.30, 0.62, 1.0) * rim * 1.20;
+  whiteC += alb * vec3(0.10, 0.32, 0.78) * pow(1.0 - ndv, 3.0) * max(dot(n, rimR), 0.0) * 0.80;
+  whiteC += vec3(0.75, 0.90, 1.0) * pow(1.0 - ndv, 4.2) * 0.32;
+  whiteC += vec3(1.0, 0.99, 0.97) * (pow(nh, 380.0) * 6.0 + pow(nh, 34.0) * 0.20) * shP;
+  whiteC += vec3(0.78, 0.90, 1.0) * pow(nhF, 130.0) * 1.40 * shP;
+  whiteC += envStudio(reflect(rd, n)) * (0.030 + 0.32 * pow(1.0 - ndv, 3.4));
+  if (glazed < 0.5) return whiteC;
+
+  // cobalt-glazed porcelain: deep glossy blue with pale ice rim
+  vec3 gAlb = mix(vec3(0.004, 0.014, 0.095), vec3(0.016, 0.115, 0.560), smoothstep(0.28, 0.80, mott) * (0.30 + 0.70 * wrap));
+  gAlb = mix(gAlb, vec3(0.04, 0.34, 0.94), vein * 0.30);
+  vec3 gC = gAlb * (vec3(1.0, 0.985, 0.96) * (0.24 + 1.05 * wrap * wrap * shP) + vec3(0.05, 0.12, 0.28) * (0.55 + 0.45 * n.y));
+  gC += gAlb * vec3(0.28, 0.62, 1.0) * fres * (0.30 + 0.70 * max(dot(n, rimL), 0.0)) * 1.25;
+  gC += vec3(0.92, 0.97, 1.0) * (pow(nh, 300.0) * 4.6 + pow(nh, 30.0) * 0.28) * shP;
+  gC += envStudio(reflect(rd, n)) * (0.045 + 0.42 * pow(1.0 - ndv, 3.2));
+  gC *= aoP;
+  if (glazed < 1.5) return gC;
+
+  // blue-and-white dipped hero fragment: cobalt glaze creeps up from its lower tip
+  float dipEdge = p.y + 0.065 * (mott - 0.5) + 0.028 * sin(p.x * 21.0 + p.z * 9.0);
+  float dip = 1.0 - smoothstep(0.50, 0.695, dipEdge);
+  return mix(whiteC, gC, dip);
+}
+
+vec3 shadeCrystal(vec3 p, vec3 n, vec3 rd) {
+  vec3 v = -rd;
+  float ndv = clamp(dot(n, v), 0.0, 1.0);
+  vec3 er = envStudio(reflect(rd, n));
+  vec3 c = vec3(0.035, 0.15, 0.46) + er * (0.42 + 0.56 * pow(1.0 - ndv, 3.0));
+  vec3 hv = normalize(normalize(vec3(-0.45, 1.15, 1.20)) + v);
+  c += vec3(1.0, 0.99, 1.0) * pow(max(dot(n, hv), 0.0), 260.0) * 4.0;
+  c += vec3(0.45, 0.78, 1.0) * pow(1.0 - ndv, 2.0) * 0.55;
+  return c;
+}
+
+vec3 shadeFloor(vec3 p, vec3 n, vec3 rd) {
+  vec3 v = -rd;
+  float ndv = clamp(dot(n, v), 0.0, 1.0);
+  float fres = pow(1.0 - ndv, 5.0);
+  vec2 pp = p.xz - PL_XZ;
+  float pr = length(pp);
+
+  float n1 = fbm(p.xz * 3.6 + vec2(1.7, 0.0));
+  float n2 = fbm(p.xz * 3.6 + vec2(0.0, 5.3));
+  vec3 r = reflect(rd, n);
+  r.x += (n1 - 0.5) * 0.06;
+  r.z += (n2 - 0.5) * 0.06;
+  r = normalize(r);
+
+  // analytic planar reflection of the cobalt wave in the black mirror water
+  vec3 base = vec3(0.0005, 0.0014, 0.0045);
+  base += vec3(0.004, 0.014, 0.044) * exp(-pr * pr * 0.80) * 0.55;
+  base += vec3(0.008, 0.024, 0.068) * exp(-pow((p.x - 1.05) / 0.95, 2.0) - pow((p.z - 0.15) / 0.80, 2.0)) * 0.26;
+  base *= 1.0 - 0.66 * exp(-max(pr - 0.96, 0.0) * 8.0);
+  float ca = smoothstep(0.52, 0.95, fbm(p.xz * 5.2 + vec2(n1, n2) * 2.2));
+  base += vec3(0.010, 0.036, 0.092) * ca * exp(-max(pr - 0.95, 0.0) * 2.2) * 0.50;
+
+  vec3 c = base;
+  float tz = (0.06 - p.z) / min(r.z, -0.05);
+  if (tz > 0.0 && r.y > 0.02) {
+    vec2 q = vec2(p.x + r.x * tz, p.y + r.y * tz) + (vec2(n1, n2) - 0.5) * 0.10;
+    vec2 mm = waveMirror(q);
+    float fade = exp(-max(pr - 0.95, 0.0) * 0.55) * smoothstep(-0.15, 0.35, p.x);
+    c += (vec3(0.012, 0.046, 0.175) * mm.x * (0.60 + 0.50 * fres) + vec3(0.042, 0.125, 0.280) * mm.y * 0.55) * fade * 0.80;
+  }
+  return c;
+}
+
+vec3 shadePlinth(vec3 p, vec3 n, vec3 rd) {
+  vec3 v = -rd;
+  float ndv = clamp(dot(n, v), 0.0, 1.0);
+  float fres = pow(1.0 - ndv, 3.5);
+  float ao = calcAO(p, n);
+  vec2 pp = p.xz - PL_XZ;
+  float pr = length(pp);
+
+  vec3 r = reflect(rd, n);
+  vec3 er = envStudio(r);
+  vec3 hv = normalize(normalize(vec3(-0.45, 1.15, 1.20)) + v);
+  float nh = max(dot(n, hv), 0.0);
+
+  // side: black obsidian glass with an electric-blue rim
+  vec3 sideBase = vec3(0.0014, 0.0040, 0.0120) + vec3(0.003, 0.010, 0.030) * smoothstep(-0.36, -0.12, p.y);
+  vec3 sideCol = sideBase + er * (0.26 + 0.60 * fres);
+  float waveProx = exp(-pow((p.x - 1.15) / 0.55, 2.0));
+  sideCol += vec3(0.022, 0.100, 0.340) * waveProx * (0.30 + 0.70 * fres) * 0.55;
+  sideCol += vec3(0.16, 0.48, 1.0) * fres * 0.55;
+  sideCol += vec3(0.90, 0.97, 1.0) * pow(nh, 150.0) * 1.4;
+  float cAO = mix(0.32, 1.0, smoothstep(FLOOR_Y, FLOOR_Y + 0.10, p.y));
+  sideCol *= cAO;
+
+  // top: dark ice-glass mirror with frost caustics + a slim inset light ring
+  float topF = smoothstep(0.60, 0.92, n.y);
+  vec3 topCol = sideCol;
+  if (topF > 0.02) {
+    float c1 = fbm(pp * 5.0 + 2.3);
+    float c2 = fbm(pp * 9.0 + vec2(4.1, 1.7));
+    float rings = 0.5 + 0.5 * sin(pr * 24.0 - 2.2 + c1 * 3.8);
+    vec3 topBase = vec3(0.0010, 0.0028, 0.0085);
+    topBase += vec3(0.0035, 0.0115, 0.034) * exp(-pr * pr * 1.9) * (0.45 + 0.55 * c1);
+    topBase += vec3(0.0040, 0.011, 0.032) * rings * exp(-pr * pr * 1.2) * 0.50;
+    // frost caustic filaments
+    float fil = smoothstep(0.62, 0.88, c2) * smoothstep(0.55, 0.15, pr);
+    topBase += vec3(0.010, 0.036, 0.095) * fil * 0.55;
+    float ring = smoothstep(0.0070, 0.0012, abs(pr - 0.845));
+    float ringGlow = exp(-pow((pr - 0.845) / 0.040, 2.0));
+    topBase += vec3(0.16, 0.46, 0.92) * ring * 0.68;
+    topBase += vec3(0.016, 0.062, 0.185) * ringGlow * 0.46;
+    topCol = topBase + er * (0.10 + 0.24 * fres);
+    topCol += vec3(0.85, 0.95, 1.0) * pow(nh, 90.0) * 0.32;
+
+    // analytic cobalt curl reflected on the polished ice-glass top (soft, absorbed by the glass)
+    float tz = (0.06 - p.z) / min(r.z, -0.05);
+    if (tz > 0.0 && r.y > 0.02) {
+      vec2 q = vec2(p.x + r.x * tz, p.y + r.y * tz);
+      vec2 mm = waveMirror(q);
+      float mfade = 1.0 - smoothstep(0.60, 0.93, pr);
+      topCol += (vec3(0.022, 0.075, 0.265) * mm.x + vec3(0.048, 0.150, 0.340) * mm.y) * mfade * (0.62 + 0.45 * fres);
+    }
+  }
+  vec3 c = mix(sideCol, topCol, topF);
+  return c * mix(0.55, 1.0, ao);
+}
+
+vec3 shadeScene(int mat, vec3 p, vec3 n, vec3 rd) {
+  if (mat == 4) return shadeFloor(p, n, rd);
+  if (mat == 5) return shadePlinth(p, n, rd);
+  if (mat == 2) return shadeCobaltGlass(p, n, rd);
+  if (mat == 7) return shadeCrystal(p, n, rd);
+
+  float ao = calcAO(p, n);
+  float sh = softShadow(p + n * 0.004, normalize(vec3(-0.45, 1.15, 1.20)), 6.0);
+  float gz = mat == 3 ? 1.0 : (mat == 8 ? 2.0 : 0.0);
+  return shadePorcelain(p, n, rd, ao, sh, gz);
+}
+
+// ----------------------------------------------------------------------------- post
+float starGlint(vec2 uv, vec2 pos, float size) {
+  vec2 d = (uv - pos) * vec2(res.x / res.y, 1.0);
+  float core = exp(-dot(d, d) / (size * size * 0.55));
+  float rx = exp(-abs(d.y) / (size * 0.22)) * exp(-abs(d.x) / (size * 2.8));
+  float ry = exp(-abs(d.x) / (size * 0.22)) * exp(-abs(d.y) / (size * 2.8));
+  float halo = exp(-dot(d, d) / (size * size * 9.0));
+  return core + (rx + ry) * 0.55 + halo * 0.10;
+}
+
+vec3 tonemap(vec3 x) {
+  x = max(x, 0.0);
+  vec3 y = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
+  return pow(clamp(y, 0.0, 1.0), vec3(1.0 / 2.2));
+}
+
+vec3 renderPixel(vec2 fc) {
+  vec2 uv = fc / res;
+
+  vec2 q = (fc - 0.5 * res) / res.y;
+  vec3 ww = normalize(CAM_TA - CAM_RO);
+  vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
+  vec3 vv = cross(uu, ww);
+  vec3 rd = normalize(q.x * uu + q.y * vv + CAM_F * ww);
+
+  vec3 bg = backdrop(uv, rd);
+
+  vec2 hit = march(CAM_RO, rd);
+  vec3 col = bg;
+  if (hit.x > 0.0) {
+    vec3 p = CAM_RO + rd * hit.x;
+    vec3 n = calcNormalAt(p, 0.0014);
+    int mat = int(hit.y + 0.5);
+    vec3 sc = shadeScene(mat, p, n, rd);
+    float fog = 1.0 - exp(-hit.x * 0.020);
+    sc = mix(sc, bg, fog);
+    col = sc;
+  }
+
+  col *= 1.20;
+  col = tonemap(col);
+
+  // gentle cool balance in the shadows
+  col = mix(col, col * vec3(0.90, 0.97, 1.07), 0.18);
+
+  // restrained lens bloom around the crest hollow
+  vec2 hp = (uv - vec2(0.735, 0.560)) * vec2(1.45, 1.0);
+  col += vec3(0.018, 0.052, 0.120) * exp(-dot(hp, hp) * 34.0) * 0.22;
+
+  // two pinpoint ice flares on the hero reflections
+  col += vec3(0.72, 0.89, 1.0) * starGlint(uv, vec2(0.660, 0.702), 0.0085) * 0.42;
+  col += vec3(0.80, 0.92, 1.0) * starGlint(uv, vec2(0.749, 0.507), 0.0048) * 0.42;
+
+  // vignette + quiet-left shield
+  float asp = res.x / res.y;
+  vec2 vp = (uv - 0.5) * vec2(asp * 0.84, 1.0);
+  col *= mix(0.58, 1.0, smoothstep(1.04, 0.30, length(vp) * 1.10));
+  col *= mix(0.72, 1.0, smoothstep(0.02, 0.44, uv.x));
+
+  // fine film grain
+  col += (hash21(fc + vec2(3.1, 7.7)) - 0.5) * 0.014;
+  return clamp(col, 0.0, 1.0);
+}
+
+void main() {
+  // rotated two-tap diagonal supersampling for clean ribbon edges and shard facets
+  vec3 col = 0.5 * (renderPixel(gl_FragCoord.xy + vec2(0.25, 0.25)) +
+                    renderPixel(gl_FragCoord.xy + vec2(-0.25, -0.25)));
+  gl_FragColor = vec4(col, 1.0);
+}
+</script>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const W = +(params.get('w') || 1052), H = +(params.get('h') || 600);
+  const c = document.getElementById('c');
+  c.width = W; c.height = H;
+  const gl = c.getContext('webgl', { antialias: false, preserveDrawingBuffer: true });
+  const err = document.getElementById('err');
+  function fail(msg) { err.textContent = msg; window.__shaderError = msg; }
+  if (!gl) { fail('WebGL unavailable'); return; }
+  function shader(type, src, name) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      const m = name + ': ' + gl.getShaderInfoLog(s);
+      fail(m); throw new Error(m);
+    }
+    return s;
+  }
+  try {
+    const prog = gl.createProgram();
+    gl.attachShader(prog, shader(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}', 'vs'));
+    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, document.getElementById('frag').textContent, 'frag'));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'a');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.viewport(0, 0, W, H);
+    gl.uniform2f(gl.getUniformLocation(prog, 'res'), W, H);
+    gl.uniform1f(gl.getUniformLocation(prog, 't'), +(params.get('t') || 0));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.finish();
+    window.__ready = true;
+  } catch (e) {
+    if (!window.__shaderError) fail(String(e));
+  }
+})();
+</script>
+</body>
+</html>

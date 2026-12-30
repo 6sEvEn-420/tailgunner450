@@ -1,0 +1,410 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Liquid Chrome studio</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}#err{position:fixed;left:8px;top:8px;color:#f88;font:12px monospace;white-space:pre-wrap}</style></head>
+<body><canvas id="c"></canvas><div id="err"></div>
+<script id="studio" type="x-shader/x-fragment">precision highp float;
+uniform vec2 res;
+uniform float time;
+uniform float yShift;
+
+#define PI 3.14159265359
+
+mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+
+float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+float vnoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+               mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p) {
+    float s = 0.0, a = 0.55;
+    for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + vec2(13.1, 7.7); a *= 0.5; }
+    return s;
+}
+
+
+
+// ------------------------------------------------------------------ sculpture SDF
+float sdTorusY(vec3 p, vec2 t) { return length(vec2(length(p.xy) - t.x, p.z)) - t.y; }
+
+float map(vec3 p, float t) {
+    // Standing liquid-chrome ring (plane XY, axis Z), tilted in the studio.
+    vec3 q = p - vec3(0.18, 0.96, 0.0);
+    q.xz = rot(-0.62) * q.xz;
+    q.xy = rot(0.20) * q.xy;
+    q.yz = rot(0.09) * q.yz;
+    float ring = sdTorusY(q, vec2(0.72, 0.235));
+    float w1 = sin(q.x * 5.2 + q.y * 4.1 + t * 0.95) * sin(q.y * 5.4 - q.z * 3.8 - t * 0.72);
+    float w2 = sin(q.x * 8.6 - q.y * 6.8 + q.z * 5.6 + t * 1.15);
+    ring += 0.018 * w1 + 0.0085 * w2;
+
+    // Main chrome droplet resting on the floor, front-left of the ring.
+    vec3 dq = p - vec3(-0.90, 0.250, 0.68);
+    dq.xz = rot(0.35) * dq.xz;
+    dq /= vec3(1.04, 0.96, 1.0);
+    dq.y += 0.013 * sin(t * 0.8 + 1.2) * (0.6 + 0.4 * dq.x);
+    float drop = (length(dq) - 0.262) * 0.94;
+
+    // Tiny satellite bead.
+    float bead = length(p - vec3(-1.28, 0.085, 1.12)) - 0.085;
+
+    return min(ring, min(drop, bead));
+}
+
+vec3 calcNormal(vec3 p, float t) {
+    vec2 e = vec2(0.0015, -0.0015);
+    return normalize(e.xyy * map(p + e.xyy, t) + e.yyx * map(p + e.yyx, t) +
+                     e.yxy * map(p + e.yxy, t) + e.xxx * map(p + e.xxx, t));
+}
+
+float softShadow(vec3 ro, vec3 rd, float t, float k) {
+    float res = 1.0, s = 0.015;
+    for (int i = 0; i < 28; i++) {
+        vec3 p = ro + rd * s;
+        if (p.y < 0.0) break;
+        float h = map(p, t);
+        res = min(res, k * h / s);
+        s += clamp(h, 0.018, 0.24);
+        if (res < 0.003 || s > 6.5) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+float calcAO(vec3 p, vec3 n, float t) {
+    float occ = 0.0, sca = 1.0;
+    for (int i = 0; i < 5; i++) {
+        float h = 0.018 + 0.075 * float(i);
+        float d = map(p + n * h, t);
+        occ += (h - d) * sca;
+        sca *= 0.72;
+    }
+    return clamp(1.0 - 2.1 * occ, 0.0, 1.0);
+}
+
+// ------------------------------------------------------------------ studio environment (for chrome reflections)
+float softBox(vec3 d, vec3 dir, float sx, float sy, float soft) {
+    dir = normalize(dir);
+    float dz = dot(d, dir);
+    if (dz <= 0.0) return 0.0;
+    vec3 u = normalize(cross(vec3(0.0, 1.0, 0.0), dir));
+    vec3 v = cross(dir, u);
+    float x = abs(dot(d, u) / dz);
+    float y = abs(dot(d, v) / dz);
+    return (1.0 - smoothstep(sx - soft, sx + soft, x)) * (1.0 - smoothstep(sy - soft, sy + soft, y));
+}
+
+vec3 envMap(vec3 d, float t) {
+    d = normalize(d);
+    // Studio graphite shell.
+    vec3 col = mix(vec3(0.085, 0.105, 0.135), vec3(0.430, 0.490, 0.570), smoothstep(-0.35, 0.55, d.y));
+    col = mix(col, vec3(0.130, 0.160, 0.200), smoothstep(0.55, 1.0, d.y));
+    col += vec3(0.210, 0.260, 0.330) * smoothstep(-0.05, 0.85, d.y) * 0.72;
+    // Soft frontal studio wrap (the "white room" behind the camera).
+    col += vec3(0.250, 0.300, 0.370) * smoothstep(-0.05, 0.95, d.z) * 0.85;
+    if (d.y < 0.0) col = mix(col, vec3(0.010, 0.013, 0.018), smoothstep(0.0, -0.25, d.y));
+
+    // Cool horizon haze + thin machined horizon line.
+    col += vec3(0.120, 0.165, 0.220) * exp(-abs(d.y - 0.015) * 14.0);
+    col += vec3(0.62, 0.76, 0.92) * exp(-abs(d.y - 0.02) * 170.0) * 0.32;
+
+    // Big cool key softbox, upper-left-front.
+    float key = softBox(d, vec3(-0.58, 0.62, 0.58), 0.90, 0.44, 0.11);
+    col += vec3(0.88, 0.95, 1.00) * key * 3.75;
+    // Icy blue vertical strip, right-front.
+    float strip = softBox(d, vec3(0.86, 0.22, 0.42), 0.11, 1.15, 0.085);
+    col += vec3(0.50, 0.72, 1.00) * strip * 2.85;
+    // Thin porcelain-white strip, left-front, for a second crisp chrome highlight.
+    float strip2 = softBox(d, vec3(-0.84, 0.30, 0.46), 0.075, 0.90, 0.060);
+    col += vec3(0.90, 0.95, 1.00) * strip2 * 1.85;
+    // Overhead linear LED bar.
+    float led = softBox(d, vec3(0.10, 0.96, -0.18), 0.98, 0.042, 0.028);
+    col += vec3(0.90, 0.96, 1.0) * led * 4.2;
+    // Faint bounce along the ceiling lip.
+    float lip = softBox(d, vec3(0.10, 0.96, -0.18), 1.08, 0.16, 0.18);
+    col += vec3(0.18, 0.24, 0.32) * lip * 0.65;
+    // Low fill card, front-left, so the underside of the chrome picks up a soft sheen.
+    float fill = softBox(d, vec3(-0.60, 0.02, 0.80), 0.52, 0.20, 0.12);
+    col += vec3(0.46, 0.56, 0.72) * fill * 1.05;
+    // Low icy kicker, right-front, for a liquid blue edge under the ring.
+    float kicker = softBox(d, vec3(0.66, -0.06, 0.74), 0.36, 0.10, 0.085);
+    col += vec3(0.46, 0.66, 0.96) * kicker * 1.05;
+    // Back-left rim, cold silver-blue.
+    float back = softBox(d, vec3(-0.80, 0.26, -0.54), 0.30, 0.085, 0.065);
+    col += vec3(0.42, 0.58, 0.82) * back * 1.35;
+    return col;
+}
+
+// ------------------------------------------------------------------ wall, machined porthole, LED
+float sdSeg(vec2 p, vec2 a, vec2 b) {
+    vec2 pa = p - a, ba = b - a;
+    float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(pa - ba * h);
+}
+
+vec3 wall(vec2 p, vec2 uv, float t) {
+    // Base graphite gradient with a cool key wash around the porthole.
+    vec3 col = mix(vec3(0.026, 0.034, 0.047), vec3(0.105, 0.126, 0.158), smoothstep(-0.08, 0.50, uv.y));
+    vec2 hc = uv - vec2(0.005, 0.165);
+    float hr = length(hc);
+    col += vec3(0.115, 0.155, 0.205) * exp(-hr * 3.2) * 0.95;
+
+    // Anisotropic brushed-graphite streaks.
+    float grain = vnoise(vec2(uv.x * 6.0, uv.y * 820.0)) - 0.5;
+    float grain2 = vnoise(vec2(uv.x * 34.0 + 11.0, uv.y * 230.0)) - 0.5;
+    col += (grain * 0.060 + grain2 * 0.028) * vec3(0.72, 0.82, 0.96);
+
+    // Machined panel seams: two verticals and one horizontal shadow gap.
+    float seam = 100.0;
+    seam = min(seam, abs(uv.x + 0.66));
+    seam = min(seam, abs(uv.x - 0.68));
+    float seamLine = smoothstep(0.0048, 0.0016, seam);
+    col *= 1.0 - 0.58 * clamp(seamLine, 0.0, 1.0);
+    float seamHi = smoothstep(0.0040, 0.0, abs(seam - 0.0065));
+    col += vec3(0.13, 0.17, 0.22) * clamp(seamHi, 0.0, 1.0) * 0.75;
+
+    // Machined porthole ring behind the sculpture.
+    float ringOuter = 0.272, ringInner = 0.220;
+    float ringMask = smoothstep(ringInner - 0.0015, ringInner + 0.0020, hr) *
+                     (1.0 - smoothstep(ringOuter - 0.0020, ringOuter + 0.0015, hr));
+    // Soft shadow just outside the ring (down-right).
+    vec2 hcs = uv - vec2(0.014, 0.155);
+    float shadow = exp(-pow((length(hcs) - (ringOuter + 0.010)) / 0.013, 2.0));
+    col *= 1.0 - 0.45 * shadow * step(ringOuter, length(hcs));
+
+    // Inner porthole: a colder glass well so the chrome ring has something to read against.
+    float well = 1.0 - smoothstep(ringInner - 0.020, ringInner + 0.004, hr);
+    vec3 wellCol = mix(vec3(0.018, 0.028, 0.044), vec3(0.095, 0.140, 0.195), smoothstep(ringInner, 0.0, hr));
+    wellCol += vec3(0.10, 0.16, 0.24) * exp(-abs(hr - ringInner * 0.72) * 42.0) * 0.55; // inner lip glow
+    col = mix(col, wellCol, well);
+
+    // Ring metal: conic brushed grooves, specular arcs, dark bevels and bolts.
+    if (ringMask > 0.001) {
+        float ang = atan(hc.y, hc.x);
+        float radial = (hr - ringInner) / (ringOuter - ringInner);
+        float grooves = 0.5 + 0.5 * sin(radial * 62.0);
+        float conic = 0.5 + 0.5 * sin(ang * 2.0 + 0.85);
+        float metal = 0.16 + 0.16 * conic + 0.07 * sin(ang * 5.0 - 0.6) + 0.035 * grooves;
+        vec3 ringCol = vec3(0.80, 0.88, 1.0) * metal;
+        // Machined chrome arcs: brightest upper-left and a thin knife edge lower-right.
+        float arc1 = pow(max(0.0, cos(ang - 2.35)), 14.0);
+        float arc2 = pow(max(0.0, cos(ang + 0.55)), 24.0);
+        ringCol += vec3(0.86, 0.94, 1.0) * arc1 * 0.95;
+        ringCol += vec3(0.42, 0.62, 0.90) * arc2 * 0.50;
+        // Bevel highlights at the inner and outer edges.
+        float edge = smoothstep(0.10, 0.0, radial) + smoothstep(0.90, 1.0, radial);
+        ringCol += vec3(0.22, 0.27, 0.34) * edge * 0.55;
+        ringCol *= 0.60 + 0.40 * smoothstep(0.0, 0.12, radial) * smoothstep(1.0, 0.88, radial);
+        // Ten recessed bolts around the ring.
+        float na = 6.2831853 / 10.0;
+        float a2 = floor(ang / na + 0.5) * na;
+        vec2 bp = vec2(cos(a2), sin(a2)) * 0.2460;
+        float bd = length(hc - bp);
+        float boltHole = smoothstep(0.0088, 0.0072, bd);
+        float boltCap = smoothstep(0.0058, 0.0046, length(hc - bp - vec2(-0.0015, 0.0018)));
+        ringCol = mix(ringCol, vec3(0.015, 0.020, 0.028), boltHole);
+        ringCol = mix(ringCol, vec3(0.44, 0.52, 0.63), boltCap * 0.85);
+        ringCol += vec3(0.55, 0.62, 0.72) * boltCap * 0.22;
+        col = mix(col, ringCol, ringMask);
+    }
+
+    // Overhead linear LED fixture, upper right of the porthole.
+    vec2 la = vec2(0.025, 0.446), lb = vec2(0.44, 0.446);
+    float ld = sdSeg(uv, la, lb);
+    float ledCore = smoothstep(0.0052, 0.0012, ld);
+    float ledGlow = exp(-ld * 52.0) * 0.42 + exp(-ld * 11.0) * 0.13;
+    col += vec3(0.83, 0.92, 1.0) * (ledCore * 2.4 + ledGlow);
+    // Fixture housing shadow and soft wash thrown downward.
+    float housing = smoothstep(0.011, 0.006, ld) * (1.0 - ledCore);
+    col = mix(col, vec3(0.016, 0.020, 0.026), housing * 0.82);
+    float wash = exp(-abs(uv.y - 0.395) * 9.5) * smoothstep(0.55, 0.10, abs(uv.x - 0.225));
+    col += vec3(0.070, 0.092, 0.120) * wash;
+    // Little end brackets.
+    float capA = smoothstep(0.012, 0.008, length(uv - (la + vec2(-0.012, 0.0))));
+    float capB = smoothstep(0.012, 0.008, length(uv - (lb + vec2(0.012, 0.0))));
+    col = mix(col, vec3(0.020, 0.025, 0.032), max(capA, capB) * 0.90);
+
+    // Studio haze near the bottom edge of the wall.
+    col += vec3(0.040, 0.054, 0.072) * exp(-max(uv.y - 0.07, 0.0) * 6.0) * 0.55;
+
+    // Slow LED shimmer.
+    col *= 0.985 + 0.015 * sin(t * 0.8 + uv.x * 5.0);
+    return col;
+}
+
+
+
+// ------------------------------------------------------------------ shades
+vec3 shadeChrome(vec3 p, vec3 n, vec3 rd, float t) {
+    vec3 R = reflect(rd, n);
+    float ndv = clamp(dot(n, -rd), 0.0, 1.0);
+    float F = 0.80 + 0.20 * pow(1.0 - ndv, 5.0);
+    vec3 col = envMap(R, t) * F * vec3(0.93, 0.96, 1.0);
+    float ao = calcAO(p, n, t);
+    col *= 0.76 + 0.24 * ao;
+    // Hot pinpoint glints from the overhead LED.
+    vec3 ledDir = normalize(vec3(0.10, 0.96, -0.18));
+    float glint = pow(max(dot(R, ledDir), 0.0), 260.0);
+    col += vec3(0.9, 0.96, 1.0) * glint * 2.2;
+    // Cool edge fill.
+    float rim = pow(1.0 - ndv, 2.2);
+    col += vec3(0.14, 0.20, 0.28) * rim * 0.55;
+    return col;
+}
+
+vec3 traceReflection(vec3 ro, vec3 rd, float t) {
+    float tt = 0.02;
+    for (int i = 0; i < 44; i++) {
+        vec3 p = ro + rd * tt;
+        if (p.y < 0.002) break;
+        float d = map(p, t);
+        if (d < 0.0025) {
+            vec3 n = calcNormal(p, t);
+            return shadeChrome(p, n, rd, t);
+        }
+        tt += d;
+        if (tt > 9.0) break;
+    }
+    return envMap(rd, t);
+}
+
+vec3 shadeFloor(vec3 pf, vec3 rd, float t) {
+    vec3 nf = vec3(0.0, 1.0, 0.0);
+    vec3 rr = reflect(rd, nf);
+    vec3 rcol = traceReflection(pf + vec3(0.0, 0.003, 0.0), rr, t);
+    float ndv = clamp(dot(-rd, nf), 0.0, 1.0);
+    float fres = 0.045 + 0.955 * pow(1.0 - ndv, 5.0);
+    float sh = softShadow(pf + vec3(0.0, 0.004, 0.0), normalize(vec3(-0.58, 0.62, 0.58)), t, 7.0);
+
+    // Smoked brushed-steel floor.
+    float brush = vnoise(vec2(pf.x * 90.0, pf.z * 7.0)) - 0.5;
+    float broad = fbm(pf.xz * 2.1 + 3.0) - 0.5;
+    vec3 base = vec3(0.038, 0.047, 0.062) * (0.86 + 0.20 * broad + 0.12 * brush);
+    // Machined floor panel seams.
+    float seamX = min(abs(fract(pf.x * 0.62 + 0.5) - 0.5), 1.0);
+    float lineX = smoothstep(0.012, 0.002, abs(fract(pf.x * 0.62 + 0.5) - 0.5));
+    float lineZ = smoothstep(0.016, 0.003, abs(fract(pf.z * 0.70 + 0.5) - 0.5));
+    float seams = clamp(lineX + lineZ, 0.0, 1.0) * smoothstep(4.5, 1.0, abs(pf.z));
+    base *= 1.0 - 0.45 * seams;
+
+    vec3 col = base * (0.50 + 0.80 * sh);
+    // Reflection rises at grazing angles; shadows pull the mirror down near contacts.
+    float reflAmt = mix(0.20, 0.92, fres);
+    col += rcol * reflAmt * (0.55 + 0.45 * sh) * (1.0 - 0.35 * seams);
+    // Cool pool under the sculpture.
+    float pool = exp(-length(pf.xz - vec2(-0.15, 0.35)) * 2.3);
+    col += vec3(0.012, 0.018, 0.028) * pool;
+    // Depth haze into the wall.
+    float dist = length(pf - vec3(0.0, 1.08, 3.85));
+    float fog = 1.0 - exp(-max(dist - 2.8, 0.0) * 0.42);
+    col = mix(col, vec3(0.045, 0.057, 0.075), clamp(fog, 0.0, 1.0));
+    return col;
+}
+
+float dust(vec2 p, vec2 org, float r, float phase) {
+    float d = length(p - org);
+    float tw = 0.55 + 0.45 * sin(phase);
+    return smoothstep(r, 0.0, d) * tw;
+}
+
+vec3 tonemap(vec3 c) {
+    // Soft shoulder keeps the LED and chrome glints clean without flattening the graphite.
+    c = max(c, 0.0);
+    c = c / (1.0 + c * 0.42);
+    c = pow(c, vec3(0.92));
+    return c;
+}
+
+void main() {
+    vec2 frag = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y); // top-left origin like AGSL
+    vec2 p = vec2(frag.x - 0.5 * res.x, 0.5 * res.y - frag.y) / res.y; // y up
+    p.y += yShift;
+    float aspect = res.x / res.y;
+    float shift = clamp((aspect - 0.86) * 0.25, 0.0, 0.21);
+    vec2 uv = p - vec2(shift, 0.0);
+
+    // Camera.
+    vec3 ro = vec3(0.0, 1.08, 3.85);
+    vec3 ta = vec3(0.08, 0.82, 0.0);
+    vec3 fw = normalize(ta - ro);
+    vec3 rt = vec3(1.0, 0.0, 0.0);
+    vec3 up = normalize(cross(rt, fw));
+    vec3 rd = normalize(uv.x * rt + uv.y * up + 1.05 * fw);
+
+    // Analytic floor.
+    float tFloor = rd.y < -0.0001 ? -ro.y / rd.y : 1e5;
+
+    // Raymarch the sculpture, bounded by the floor.
+    float tObj = 0.06;
+    bool hit = false;
+    float tmax = min(tFloor, 12.0);
+    for (int i = 0; i < 88; i++) {
+        float d = map(ro + rd * tObj, time);
+        if (d < 0.0016) { hit = true; break; }
+        tObj += d;
+        if (tObj > tmax) break;
+    }
+
+    vec3 col;
+    if (hit) {
+        vec3 pos = ro + rd * tObj;
+        vec3 n = calcNormal(pos, time);
+        col = shadeChrome(pos, n, rd, time);
+    } else if (tFloor < 1e4) {
+        vec3 pf = ro + rd * tFloor;
+        col = shadeFloor(pf, rd, time);
+    } else {
+        col = wall(p, uv, time);
+    }
+
+    // Floating cool dust motes catch the LED light in the air.
+    float motes = 0.0;
+    motes += dust(p, vec2(shift + 0.43 + 0.02 * sin(time * 0.23), 0.19 + 0.02 * sin(time * 0.31 + 1.0)), 0.0040, time * 0.9 + 0.4);
+    motes += dust(p, vec2(shift - 0.47 + 0.02 * sin(time * 0.19 + 2.0), 0.30 + 0.03 * sin(time * 0.27)), 0.0028, time * 0.7 + 2.1);
+    motes += dust(p, vec2(shift + 0.27 + 0.03 * sin(time * 0.21 + 1.3), 0.36 + 0.02 * sin(time * 0.35 + 0.5)), 0.0024, time * 0.8 + 4.0);
+    motes += dust(p, vec2(shift - 0.34 + 0.02 * sin(time * 0.17 + 0.8), 0.10 + 0.02 * sin(time * 0.25 + 3.0)), 0.0022, time * 0.6 + 1.0);
+    motes += dust(p, vec2(shift + 0.58 + 0.02 * sin(time * 0.29 + 2.6), 0.07 + 0.02 * sin(time * 0.33)), 0.0030, time * 0.75 + 3.3);
+    col += vec3(0.55, 0.66, 0.82) * motes * 0.55;
+
+    // Tone, vignette, fine film grain.
+    col = tonemap(col);
+    float vig = 1.0 - 0.36 * pow(clamp(length(p * vec2(0.82, 1.04)) * 1.32, 0.0, 1.0), 2.4);
+    col *= vig;
+    float g = hash21(frag + fract(time) * 61.7) - 0.5;
+    col += g * 0.016;
+    col = clamp(col, 0.0, 1.0);
+    gl_FragColor = vec4(col, 1.0);
+}</script>
+<script>
+const params = new URLSearchParams(location.search);
+const W = +(params.get("w") || 1052), H = +(params.get("h") || 600);
+const T = +(params.get("t") || 2.4), YS = +(params.get("yshift") || 0);
+const LIVE = params.get("live") === "1";
+const c = document.getElementById("c"); c.width = W; c.height = H; c.style.width = W + "px"; c.style.height = H + "px";
+const gl = c.getContext("webgl", { antialias: false, preserveDrawingBuffer: true });
+const err = document.getElementById("err"); window.__shaderError = null;
+function fail(m){ err.textContent = m; window.__shaderError = m; }
+if (!gl) fail("WebGL unavailable");
+function sh(t, src, name){ const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)){ const m = name + ": " + gl.getShaderInfoLog(s); fail(m); throw new Error(m); } return s; }
+let prog;
+try {
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, "attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}", "vs"));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, document.getElementById("studio").textContent, "studio"));
+  gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+  prog = pr; gl.useProgram(prog);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  gl.viewport(0,0,W,H);
+  gl.uniform2f(gl.getUniformLocation(prog,"res"), W, H);
+  gl.uniform1f(gl.getUniformLocation(prog,"yShift"), YS);
+} catch(e){ if(!window.__shaderError) fail(String(e)); }
+function draw(t){ if(!prog) return; gl.uniform1f(gl.getUniformLocation(prog,"time"), t); gl.drawArrays(gl.TRIANGLES,0,3); gl.finish(); window.__ready = true; }
+if (prog) { draw(T); if (LIVE) { const s = performance.now(); (function loop(now){ draw(T + (now - s)/1000); requestAnimationFrame(loop); })(s); } }
+</script></body></html>

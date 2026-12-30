@@ -1,0 +1,77 @@
+name: Bug report
+description: Something broke, crashed, or behaved differently from the docs
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Do **not** paste debug tokens, signing material,
+        home/work addresses, live locations, ride traces, caller names, phone numbers, notification
+        contents, device serials or unredacted screenshots. For security or privacy problems use
+        [private vulnerability reporting](https://github.com/6sEvEn-420/tailgunner450/security/advisories/new)
+        instead.
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Preflight
+      options:
+        - label: I searched the docs (SETUP, TROUBLESHOOTING, VERIFICATION) and existing issues.
+          required: true
+        - label: This report contains no personal data, secrets or tokens.
+          required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Ride mode
+      options:
+        - Not ride-related (UI, theme, build, setup)
+        - Simulator mode (fake dash, no bike)
+        - Real mode without the bike connected
+        - Real mode with the bike / dash connected
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+      placeholder: "Describe the bug. Mention the screen, theme or toast text you saw."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: TailGunner version and build type
+      description: Setup → About shows the version. Say debug or release APK.
+      placeholder: "1.1.0, debug APK"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone, Android version and ROM
+      placeholder: "Nothing Phone (A069P), Android 17 / Nothing OS"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted logs or screenshots
+      description: Optional. Use the simulator or crop/redact personal information. Logcat tags include TailGunnerLink, TailGunnerPrivileged and RideService.
+      render: text
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Theme selected, DashMode, Shizuku state, whether the Maps Layers shortcut is on, and anything else that helps.

@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Graphite Pulse — studio scene</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #err { position: fixed; left: 8px; top: 8px; color: #ff8a8a; font: 12px/1.4 monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="err"></div>
+<script id="frag" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2 res;
+uniform float t;
+
+const float GAP = 0.0040;
+const float YAW = 0.22;
+
+mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+    f.y
+  );
+}
+
+float fbm(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; }
+  return s;
+}
+
+float sdRoundBox(vec3 p, vec3 b, float r) {
+  vec3 q = abs(p) - b;
+  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
+}
+
+float sdCylinder(vec3 p, float r, float h, float round) {
+  vec2 d = vec2(length(p.xz) - r, abs(p.y) - h);
+  return min(max(d.x, d.y), 0.0) + length(max(d, 0.0)) - round;
+}
+
+// ---------------------------------------------------------------- monolith frame + pulse curve
+vec3 toMono(vec3 p) {
+  vec3 rel = p - vec3(1.06, 0.50, 0.0);
+  vec2 r = rot(-YAW) * rel.xz;
+  return vec3(r.x, rel.y, r.y);
+}
+
+// one clean redline heartbeat, baseline at the disc centreline
+float ecg(float x) {
+  float y = 0.0;
+  y += 0.028 * exp(-pow((x + 0.190) / 0.042, 2.0));
+  y -= 0.048 * exp(-pow(abs((x + 0.090) / 0.020), 1.6));
+  y += 0.255 * exp(-pow(abs((x + 0.032) / 0.030), 1.30));
+  y -= 0.100 * exp(-pow(abs((x - 0.036) / 0.028), 1.5));
+  y += 0.046 * exp(-pow((x - 0.165) / 0.058, 2.0));
+  return y;
+}
+
+float cutY(float x) { return 0.030 + ecg(x); }
+
+// ---------------------------------------------------------------- scene SDF
+vec2 map(vec3 p) {
+  vec2 outD = vec2(1e5, 0.0);
+  outD = vec2(p.y + 0.34, 4.0);
+
+  vec3 q = toMono(p);
+
+  // matte graphite monolith, split by the ECG kerf
+  float dCut = GAP - abs(q.y - cutY(q.x));
+  float dBlockU = sdRoundBox(q, vec3(0.405, 0.785, 0.195), 0.055);
+  float dBlock = max(dBlockU, dCut);
+  if (dBlock < outD.x) outD = vec2(dBlock, 5.0);
+
+  // raised machined dial on the front face, also split by the kerf
+  float dDiscU = sdCylinder(vec3(q.x, q.z - 0.255, q.y - 0.030), 0.340, 0.032, 0.016);
+  float dDisc = max(dDiscU, dCut);
+  if (dDisc < outD.x) outD = vec2(dDisc, 1.0);
+
+  // razor-thin luminous blade seated inside the kerf (keeps the line unbroken)
+  float dCoreSlab = abs(q.y - cutY(q.x)) - GAP * 0.94;
+  float dCore = min(max(dBlockU, dCoreSlab), max(dDiscU, dCoreSlab));
+  if (dCore < outD.x) outD = vec2(dCore, 7.0);
+
+  return outD;
+}
+
+float mapD(vec3 p) { return map(p).x; }
+
+vec3 calcNormal(vec3 p) {
+  vec2 e = vec2(1.0, -1.0) * 0.0012;
+  return normalize(
+    e.xyy * mapD(p + e.xyy) + e.yyx * mapD(p + e.yyx) +
+    e.yxy * mapD(p + e.yxy) + e.xxx * mapD(p + e.xxx)
+  );
+}
+
+vec2 march(vec3 ro, vec3 rd) {
+  float tf = -1.0;
+  if (rd.y < -0.0001) tf = (-0.34 - ro.y) / rd.y;
+  float tmax = 16.0;
+  if (tf > 0.0 && tf < tmax) tmax = tf;
+  float tt = 0.0;
+  for (int i = 0; i < 118; i++) {
+    vec3 p = ro + rd * tt;
+    vec2 h = map(p);
+    if (h.x < 0.00085) return vec2(tt, h.y);
+    tt += h.x * 0.74;
+    if (tt > tmax) break;
+  }
+  if (tf > 0.0) return vec2(tf, 4.0);
+  return vec2(-1.0, -1.0);
+}
+
+float softShadow(vec3 ro, vec3 rd, float maxt) {
+  float res = 1.0, tt = 0.025;
+  for (int i = 0; i < 26; i++) {
+    float h = mapD(ro + rd * tt);
+    res = min(res, 8.0 * h / tt);
+    tt += clamp(h, 0.02, 0.26);
+    if (res < 0.004 || tt > maxt) break;
+  }
+  return clamp(res, 0.0, 1.0);
+}
+
+float calcAO(vec3 p, vec3 n) {
+  float occ = 0.0, sca = 1.0;
+  for (int i = 0; i < 5; i++) {
+    float h = 0.016 + 0.075 * float(i);
+    float d = mapD(p + n * h);
+    occ += (h - d) * sca;
+    sca *= 0.78;
+  }
+  return clamp(1.0 - 1.65 * occ, 0.0, 1.0);
+}
+
+// ---------------------------------------------------------------- cold clinical studio env
+vec3 env(vec3 d) {
+  d = normalize(d);
+  vec3 c = mix(vec3(0.0015, 0.0020, 0.0030), vec3(0.014, 0.018, 0.026), smoothstep(-0.30, 0.75, d.y));
+
+  // overhead cold softbox
+  float top = smoothstep(0.24, 0.05, abs(d.x + 0.28 + 0.10 * d.z)) * smoothstep(0.32, 0.55, d.y);
+  c += vec3(0.68, 0.80, 0.96) * top * 1.5;
+
+  // front-left softbox (behind camera) for the dial face
+  float fbox = smoothstep(0.30, 0.06, abs(d.x + 0.10 + 0.08 * d.y)) * smoothstep(0.34, 0.08, abs(d.y + 0.10)) * smoothstep(0.12, 0.42, d.z);
+  c += vec3(0.60, 0.72, 0.92) * fbox * 1.65;
+
+  // crisp cold strip tubes, front and left
+  float st1 = smoothstep(0.022, 0.0, abs(d.x + 0.10 + 0.06 * d.y)) * smoothstep(-0.42, -0.26, d.y) * smoothstep(0.42, 0.28, d.y) * smoothstep(0.20, 0.45, d.z);
+  c += vec3(0.90, 0.95, 1.0) * st1 * 6.0;
+  float st2 = smoothstep(0.013, 0.0, abs(d.x - 0.165 + 0.05 * d.y)) * smoothstep(-0.38, -0.22, d.y) * smoothstep(0.38, 0.22, d.y) * smoothstep(0.20, 0.45, d.z);
+  c += vec3(0.86, 0.93, 1.0) * st2 * 4.6;
+  float lp = smoothstep(0.075, 0.0, abs(d.z + 0.12 + 0.18 * d.y)) * smoothstep(-0.42, -0.18, d.x) * smoothstep(0.25, 0.05, d.x) * smoothstep(0.45, 0.2, d.y) * smoothstep(-0.35, -0.05, d.y);
+  c += vec3(0.68, 0.82, 1.0) * lp * 3.2;
+  float lb = smoothstep(0.06, 0.0, abs(d.z + 0.35)) * smoothstep(-0.65, -0.45, d.x) * smoothstep(-0.5, 0.1, d.y) * smoothstep(0.6, 0.15, d.y);
+  c += vec3(0.55, 0.72, 0.95) * lb * 2.2;
+
+  // low red bounce from the pulse (kept restrained)
+  float rp = smoothstep(0.10, 0.0, abs(d.y + 0.04)) * smoothstep(0.05, 0.35, d.z) * smoothstep(0.18, 0.04, abs(d.x));
+  c += vec3(0.85, 0.030, 0.022) * rp * 0.20;
+  float rs = smoothstep(-0.05, 0.30, d.x) * smoothstep(0.55, 0.05, d.y) * smoothstep(-0.7, -0.2, d.z);
+  c += vec3(0.45, 0.018, 0.014) * rs * 0.18;
+  return c;
+}
+
+// ---------------------------------------------------------------- backdrop: graphite blueprint bay
+float gridLine(float coord, float spacing, float width) {
+  float d = abs(fract(coord / spacing + 0.5) - 0.5) * spacing;
+  return smoothstep(width, 0.0, d);
+}
+
+vec3 backdrop(vec2 uv) {
+  float asp = res.x / res.y;
+  vec2 P = vec2(uv.x * asp, uv.y);
+
+  vec3 c = mix(vec3(0.0009, 0.0012, 0.0018), vec3(0.0030, 0.0038, 0.0056), smoothstep(0.0, 0.95, uv.y));
+  float right = smoothstep(0.32, 0.95, uv.x);
+  c += vec3(0.0038, 0.0050, 0.0074) * right * smoothstep(0.10, 0.92, uv.y);
+
+  // cool wash behind the monolith's left shoulder
+  vec2 gp = (uv - vec2(0.60, 0.62)) * vec2(asp, 1.0);
+  c += vec3(0.014, 0.022, 0.035) * exp(-dot(gp, gp) * 3.8);
+
+  // slim cold studio tube, fading softly before the frame edges
+  float stripV = smoothstep(0.16, 0.36, uv.y) * smoothstep(0.94, 0.72, uv.y);
+  float stripG = exp(-pow((uv.x - 0.512) / 0.022, 2.0)) * stripV;
+  c += vec3(0.014, 0.022, 0.034) * stripG;
+  float stripC = smoothstep(0.0032, 0.0, abs(uv.x - 0.512)) * stripV;
+  c += vec3(0.38, 0.52, 0.72) * stripC * 0.50;
+
+  // blueprint grid on the graphite wall, fading out toward the UI side
+  float gridFade = smoothstep(0.36, 0.60, uv.x) * smoothstep(0.10, 0.30, uv.y) * smoothstep(1.02, 0.78, uv.y);
+  float minor = max(gridLine(P.x, 0.075, 0.0010), gridLine(P.y, 0.075, 0.0010));
+  float major = max(gridLine(P.x, 0.300, 0.0015), gridLine(P.y, 0.300, 0.0015));
+  c += vec3(0.022, 0.030, 0.043) * minor * gridFade * 0.95;
+  c += vec3(0.045, 0.060, 0.084) * major * gridFade * 1.18;
+
+  // registration crosses at major grid nodes
+  vec2 nodeD = (fract(P / 0.300 + 0.5) - 0.5) * 0.300;
+  float cross = max(smoothstep(0.0020, 0.0, abs(nodeD.x)) * smoothstep(0.022, 0.0, abs(nodeD.y)),
+                    smoothstep(0.0020, 0.0, abs(nodeD.y)) * smoothstep(0.022, 0.0, abs(nodeD.x)));
+  c += vec3(0.060, 0.080, 0.110) * cross * gridFade * 0.55;
+
+  // restrained signal-red ambient bloom around the pulse height
+  vec2 rp = (uv - vec2(0.665, 0.533)) * vec2(2.6, 1.0);
+  c += vec3(0.040, 0.0034, 0.0026) * exp(-dot(rp, rp) * 26.0);
+  return c;
+}
+
+// ---------------------------------------------------------------- materials
+vec3 shadeScene(int mat, vec3 p, vec3 n, vec3 rd) {
+  vec3 v = -rd;
+  vec3 keyF = normalize(vec3(-1.4, 2.5, 2.6));
+  vec3 keyB = normalize(vec3(-2.6, 1.3, -1.8));
+  vec3 fillF = normalize(vec3(0.6, 0.4, 2.6));
+  vec3 rimR = normalize(vec3(2.4, 1.0, -1.2));
+  vec3 cool = vec3(0.80, 0.89, 1.0);
+  vec3 sig = vec3(1.0, 0.030, 0.022);
+
+  float ao = calcAO(p, n);
+  float sh = softShadow(p + n * 0.004, keyF, 5.5);
+  float ndv = max(dot(n, v), 0.0);
+  float fres = pow(1.0 - ndv, 4.0);
+  float rimF = pow(1.0 - ndv, 2.6);
+  vec3 r = reflect(rd, n);
+  vec3 er = env(r);
+
+  if (mat == 7) {
+    // signal-red light blade inside the kerf
+    vec3 q = toMono(p);
+    float cd = abs(q.y - cutY(q.x));
+    float cen = 1.0 - smoothstep(GAP * 0.15, GAP * 0.85, cd);
+    vec3 c = vec3(1.0, 0.020, 0.014) * 2.75 + vec3(0.50, 0.12, 0.075) * cen * 0.38;
+    return c;
+  }
+
+  if (mat == 1 || mat == 5) {
+    vec3 q = toMono(p);
+    float cy = cos(YAW), sy = sin(YAW);
+    vec3 nL = vec3(cy * n.x + sy * n.z, n.y, -sy * n.x + cy * n.z);
+
+    // redline kerf emission (tight core + restrained bloom spill)
+    float cd = abs(q.y - cutY(q.x));
+    float core = 1.0 - smoothstep(GAP * 0.70, GAP + 0.0026, cd);
+    float h1 = exp(-cd * cd / (0.016 * 0.016));
+    float h2 = exp(-cd * cd / (0.050 * 0.050));
+    vec3 pulse = vec3(1.0, 0.012, 0.009) * (core * 2.15 + h1 * 0.10) + vec3(0.36, 0.004, 0.003) * (h2 * 0.22);
+
+    float wrapF = clamp(dot(n, keyF) * 0.78 + 0.22, 0.0, 1.0);
+    float wrapB = clamp(dot(n, keyB) * 0.80 + 0.20, 0.0, 1.0);
+    float ndB = max(dot(n, keyB), 0.0);
+
+    if (mat == 5) {
+      // matte graphite monolith with micro CNC grain and a machined bezel groove
+      float brushed = 0.86 + 0.14 * sin(q.y * 820.0 + 2.5 * vnoise(vec2(q.x * 16.0, q.z * 7.0) + 2.0));
+      float ntex = 0.90 + 0.10 * vnoise(vec2(q.x * 70.0, q.y * 140.0));
+      vec3 base = vec3(0.026, 0.031, 0.039) * brushed * ntex;
+
+      float faceFront = smoothstep(0.55, 0.95, nL.z);
+      float rr = length(vec2(q.x, q.y - 0.030));
+      float bezD = smoothstep(0.0085, 0.0020, abs(rr - 0.392)) + smoothstep(0.0045, 0.0010, abs(rr - 0.418));
+      float bezHi = smoothstep(0.0055, 0.0, abs(rr - 0.402)) + smoothstep(0.0040, 0.0, abs(rr - 0.372));
+      vec3 bcol = base * (1.0 - 0.62 * clamp(bezD, 0.0, 1.0) * faceFront);
+      bcol += vec3(0.030, 0.038, 0.050) * bezHi * faceFront;
+
+      // milled faceplate seam inset from the front edge
+      float panelD = max(abs(q.x) - 0.372, abs(q.y) - 0.752);
+      float seamFront = smoothstep(0.45, 0.80, nL.z);
+      float seam = smoothstep(0.008, 0.002, abs(panelD)) * seamFront;
+      float lip = smoothstep(0.0045, 0.0, abs(panelD + 0.011)) * seamFront;
+      bcol *= 1.0 - 0.42 * seam;
+      bcol += vec3(0.020, 0.026, 0.035) * lip;
+
+      vec3 c = bcol * (vec3(0.50, 0.60, 0.78) * (0.20 + 0.66 * wrapF * sh) + cool * 0.42 * wrapB * wrapB + vec3(0.020, 0.026, 0.036) * max(dot(n, fillF), 0.0));
+      float hvF = max(dot(n, normalize(keyF + v)), 0.0);
+      float hvB = max(dot(n, normalize(keyB + v)), 0.0);
+      c += cool * (pow(hvF, 90.0) * 0.85 * sh + pow(hvF, 16.0) * 0.16 * sh + pow(hvB, 55.0) * 1.45) * (0.70 + 0.30 * ntex);
+      c += sig * 0.20 * max(dot(n, rimR), 0.0) * base * 8.0;
+      c += cool * rimF * (0.10 + 0.75 * pow(ndB, 1.4)) * 0.95;
+      c += er * (0.035 + 0.20 * fres) * vec3(0.80, 0.90, 1.0);
+      c *= mix(0.38, 1.0, ao);
+      c += bcol * sig * 1.25 * exp(-cd * cd / (0.052 * 0.052));
+      c += pulse * mix(0.78, 1.0, ao);
+      return c;
+    }
+
+    // machined graphite dial (concentric grooves)
+    float rr = length(vec2(q.x, q.y - 0.030));
+    float ang = atan(q.y - 0.030, q.x);
+    float face = smoothstep(0.45, 0.85, nL.z);
+    vec3 radW = vec3(cy * cos(ang) - sy * sin(ang), 0.0, sy * cos(ang) + cy * sin(ang));
+
+    float phase = rr * 360.0 + 0.55 * sin(ang * 5.0 + rr * 12.0);
+    float gwave = sin(phase);
+    vec3 nS = normalize(n + radW * (0.22 * gwave) * face);
+    float fine = 0.5 + 0.5 * cos(phase + 0.4);
+    float passes = 0.5 + 0.5 * cos(rr * 88.0 + 0.6);
+
+    float deep = 0.0;
+    deep += smoothstep(0.0075, 0.0025, abs(rr - 0.118));
+    deep += smoothstep(0.0085, 0.0030, abs(rr - 0.206));
+    deep += smoothstep(0.0095, 0.0035, abs(rr - 0.298));
+    deep += smoothstep(0.0110, 0.0045, abs(rr - 0.341));
+    deep += smoothstep(0.0060, 0.0020, abs(rr - 0.068));
+    deep = clamp(deep, 0.0, 1.0);
+
+    vec3 baseFace = mix(vec3(0.016, 0.020, 0.027), vec3(0.078, 0.090, 0.108), 0.28 + 0.72 * fine) * (0.80 + 0.20 * passes);
+    baseFace = mix(baseFace, vec3(0.0035, 0.0045, 0.0060), deep * 0.93);
+
+    float knurl = 0.5 + 0.5 * cos(ang * 260.0 + 0.5 * sin(q.z * 40.0));
+    vec3 baseRim = mix(vec3(0.010, 0.013, 0.018), vec3(0.062, 0.072, 0.088), knurl);
+    vec3 bcol = mix(baseRim, baseFace, face);
+
+    float wrapS = clamp(dot(nS, keyF) * 0.80 + 0.20, 0.0, 1.0);
+    float ndBS = max(dot(nS, keyB), 0.0);
+    float hvF = max(dot(nS, normalize(keyF + v)), 0.0);
+    float hvB = max(dot(nS, normalize(keyB + v)), 0.0);
+    vec3 erS = env(reflect(rd, nS));
+
+    vec3 c = bcol * (cool * (0.16 + 1.02 * wrapS * sh + 0.30 * ndBS * ndBS) + vec3(0.020, 0.026, 0.036) * max(dot(nS, fillF), 0.0));
+    c += bcol * erS * 11.5 * (0.55 + 0.45 * fine);
+    float glint = pow(hvF, 55.0) * 0.95 + pow(hvF, 230.0) * 3.0 + pow(hvB, 70.0) * 2.3;
+    c += cool * glint * sh * (0.50 + 0.50 * fine) * (1.0 - 0.65 * deep);
+    c += cool * rimF * (0.14 + 0.62 * ndBS * ndBS + 0.25 * face * max(dot(n, keyB), 0.0)) * 0.88;
+    c += sig * 0.09 * max(dot(n, rimR), 0.0) * bcol * 6.0;
+    c *= mix(0.42, 1.0, ao);
+    c += bcol * sig * 0.68 * exp(-cd * cd / (0.048 * 0.048));
+    c += pulse * mix(0.78, 1.0, ao);
+    return c;
+  }
+
+  // black mirror floor
+  vec3 erF = env(vec3(r.x, abs(r.y), r.z));
+  vec3 c = mix(vec3(0.0008, 0.0011, 0.0017), erF * 0.32, 0.16 + 0.36 * fres);
+  float shf = softShadow(p + vec3(0.0, 0.012, 0.0), keyF, 4.2);
+  vec2 fp = p.xz - vec2(1.03, 0.34);
+
+  // cold reflection pool + slim mirrored studio tube on the black glass
+  vec2 cp = p.xz - vec2(0.56, 0.16);
+  c += vec3(0.0085, 0.0125, 0.0190) * exp(-dot(cp, cp) * 0.85) * (0.40 + 0.60 * shf);
+  vec2 sp = p.xz - vec2(0.52, 0.46);
+  float cstreak = exp(-sp.x * sp.x / 0.009) * exp(-sp.y * sp.y / 0.30);
+  float cglow = exp(-sp.x * sp.x / 0.050) * exp(-sp.y * sp.y / 0.40);
+  c += vec3(0.040, 0.056, 0.082) * cstreak * (0.45 + 0.55 * shf);
+  c += vec3(0.008, 0.012, 0.018) * cglow * (0.40 + 0.60 * shf);
+
+  // red pulse glow pooled on the black mirror
+  float pool = exp(-fp.x * fp.x / 0.30) * exp(-fp.y * fp.y / 0.56);
+  float hot = exp(-fp.x * fp.x / 0.11) * exp(-fp.y * fp.y / 0.08);
+  c += vec3(0.074, 0.0058, 0.0042) * pool * (0.40 + 0.60 * shf);
+  c += vec3(0.060, 0.0046, 0.0034) * hot * (0.35 + 0.65 * shf);
+
+  float ripple = smoothstep(0.58, 0.92, fbm(p.xz * 2.8));
+  c += vec3(0.003, 0.005, 0.008) * ripple * 0.35;
+  c *= 0.42 + 0.58 * shf;
+  return c;
+}
+
+vec3 tonemap(vec3 x) {
+  x = max(x, 0.0);
+  vec3 y = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
+  return pow(clamp(y, 0.0, 1.0), vec3(0.4545));
+}
+
+vec3 renderPixel(vec2 fc) {
+  vec2 uv = fc / res;
+  float asp = res.x / res.y;
+  vec3 bg = backdrop(uv);
+
+  vec3 ro = vec3(-0.42, 0.97, 3.80);
+  vec3 ta = vec3(0.28, 0.74, 0.0);
+  vec3 ww = normalize(ta - ro);
+  vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
+  vec3 vv = cross(uu, ww);
+  vec2 q = (fc - 0.5 * res) / res.y;
+  vec3 rd = normalize(q.x * uu + q.y * vv + 1.46 * ww);
+
+  vec2 hit = march(ro, rd);
+  vec3 col = bg;
+  if (hit.x > 0.0) {
+    vec3 p = ro + rd * hit.x;
+    vec3 n = calcNormal(p);
+    int mat = int(hit.y + 0.5);
+    vec3 sc = shadeScene(mat, p, n, rd);
+    float fog = 1.0 - exp(-hit.x * (mat == 4 ? 0.024 : 0.010));
+    sc = mix(sc, bg, fog);
+    col = sc;
+  }
+
+  col = tonemap(col * 1.14);
+
+  // tight red halation from the pulse core (kept clinical)
+  vec2 hp = (uv - vec2(0.665, 0.533)) * vec2(2.7, 1.0);
+  float hg = exp(-dot(hp, hp) * 170.0);
+  col += vec3(0.14, 0.006, 0.004) * hg * 0.13;
+
+  vec2 vp = (uv - 0.5) * vec2(asp * 0.86, 1.0);
+  col *= mix(0.50, 1.0, smoothstep(1.08, 0.28, length(vp) * 1.12));
+  col *= mix(1.0, 0.80, smoothstep(0.42, 0.0, uv.x));
+  col += (hash21(fc + 5.0) - 0.5) * 0.014;
+  return col;
+}
+
+void main() {
+  // 3x3 rotated-grid supersampling for razor-clean kerf edges and grooves
+  vec3 acc = vec3(0.0);
+  for (int j = 0; j < 3; j++) {
+    for (int i = 0; i < 3; i++) {
+      vec2 off = (vec2(float(i), float(j)) / 3.0 - vec2(0.5, 0.5)) * 0.92;
+      acc += renderPixel(gl_FragCoord.xy + off);
+    }
+  }
+  acc *= 0.1111111;
+  gl_FragColor = vec4(clamp(acc, 0.0, 1.0), 1.0);
+}
+</script>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const W = +(params.get('w') || 1052), H = +(params.get('h') || 600);
+  const c = document.getElementById('c');
+  c.width = W; c.height = H;
+  const gl = c.getContext('webgl', { antialias: false, preserveDrawingBuffer: true });
+  const err = document.getElementById('err');
+  function fail(msg) { err.textContent = msg; window.__shaderError = msg; }
+  if (!gl) { fail('WebGL unavailable'); return; }
+  function shader(type, src, name) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      const m = name + ': ' + gl.getShaderInfoLog(s);
+      fail(m); throw new Error(m);
+    }
+    return s;
+  }
+  try {
+    const prog = gl.createProgram();
+    gl.attachShader(prog, shader(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}', 'vs'));
+    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, document.getElementById('frag').textContent, 'frag'));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'a');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.viewport(0, 0, W, H);
+    gl.uniform2f(gl.getUniformLocation(prog, 'res'), W, H);
+    gl.uniform1f(gl.getUniformLocation(prog, 't'), +(params.get('t') || 0));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.finish();
+    window.__ready = true;
+  } catch (e) {
+    if (!window.__shaderError) fail(String(e));
+  }
+})();
+</script>
+</body>
+</html>
