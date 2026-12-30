@@ -1,7 +1,8 @@
 # Brand
 
-Short brand reference for TailGunner. It is a personal, unofficial project, not a commercial brand
-guideline.
+Short brand reference for TailGunner. It is a personal, open-source, unofficial project, not a
+commercial brand guideline. **The themes and all artwork in this repository are placeholders and may
+be changed or replaced at any time.**
 
 ## Name and meaning
 
@@ -14,7 +15,8 @@ the rider can stay on the road.
   `Tailgunner` in the wordmark).
 - **Tagline:** *The dash that has your back.*
 - **Rider line:** *Your sweep rider on the Tripper Dash.*
-- **Repository / package:** `com.tailgunner450.app`; planned GitHub slug `tailgunner450`.
+- **Repository / package:** `com.tailgunner450.app`; GitHub repo
+  [`6sEvEn-420/tailgunner450`](https://github.com/6sEvEn-420/tailgunner450).
 - **Relationship to the bike:** a personal companion for the 2026 Royal Enfield Guerrilla 450 with the
   round Tripper Dash. Not affiliated with, endorsed by or supported by Royal Enfield.
 

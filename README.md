@@ -25,6 +25,9 @@ at a glance on a round glass in daylight.
 > Spotify, Nothing, or Shizuku. Built for personal sideloaded use. No prebuilt APKs are distributed
 > here.
 
+**Open source, placeholder art.** TailGunner is open source under the MIT licence. The themes and all
+artwork in this repository are placeholders and may be changed or replaced at any time.
+
 ## Screenshots
 
 | Blue Hour · Twilight Wing (dash, 526×300) | Liquid Chrome (dash, 526×300) | Ride tab (phone) |

@@ -29,6 +29,8 @@ All notable changes to TailGunner are recorded here. The format follows
   `setup-android@v4`, `setup-gradle@v6`).
 - Corrected the Blue Hour Full-mode description in settings from "Atelier" to **Twilight Wing**.
 - Bumped version to 1.1.0 (versionCode 2).
+- Noted in README and `docs/BRAND.md` that TailGunner is open source and that the themes and all
+  artwork are placeholders that may change at any time.
 
 ### Removed
 
