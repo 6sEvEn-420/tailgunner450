@@ -72,4 +72,3 @@ adb shell am start -n com.tailgunner450.app/.DebugManeuverGallery
 ```
 
 It is registered only in the debug manifest and is absent from release APKs (manifest and dex).
-
