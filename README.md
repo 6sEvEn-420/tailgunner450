@@ -11,7 +11,16 @@
 </p>
 
 <p align="center">
-  <sub>Android 14+ &nbsp;·&nbsp; Kotlin / Jetpack Compose &nbsp;·&nbsp; MIT licence &nbsp;·&nbsp; Open source &nbsp;·&nbsp; Placeholder artwork</sub>
+  <sub>No Royal Enfield app needed &nbsp;·&nbsp; Maps with the phone screen off &nbsp;·&nbsp; No accounts &nbsp;·&nbsp; No telemetry &nbsp;·&nbsp; Placeholder artwork</sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/6sEvEn-420/tailgunner450/actions/workflows/android.yml"><img alt="Android CI" src="https://github.com/6sEvEn-420/tailgunner450/actions/workflows/android.yml/badge.svg?branch=main" /></a>
+  <a href="CHANGELOG.md"><img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-58a6ff" /></a>
+  <a href="#requirements"><img alt="Platform: Android 14+ (API 34+)" src="https://img.shields.io/badge/platform-Android%2014%2B-3DDC84" /></a>
+  <a href="#stack"><img alt="Framework: Kotlin + Jetpack Compose" src="https://img.shields.io/badge/framework-Kotlin%20%2B%20Compose-7F52FF" /></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3fb950" /></a>
+  <a href="#disclaimer"><img alt="Royal Enfield: unofficial" src="https://img.shields.io/badge/Royal%20Enfield-unofficial-9A1B1B" /></a>
 </p>
 
 <p align="center">

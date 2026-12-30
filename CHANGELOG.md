@@ -35,6 +35,9 @@ All notable changes to TailGunner are recorded here. The format follows
   ride checklist. `docs/README.md` is now the index, and the GitHub community health files moved into
   `.github/` (`CONTRIBUTING`, `SECURITY`, `SUPPORT`, `CODE_OF_CONDUCT`); privacy moved to
   `docs/PRIVACY.md`.
+- README header now carries a six-badge row in the style used on Audriva: live Android CI
+  status, version `1.1.0`, platform `Android 14+`, framework `Kotlin + Compose`, license `MIT`
+  and `Royal Enfield: unofficial`, over a short product specification line.
 - README and docs now lead with what the app is actually for: Google Maps navigation with the phone
   panel off (**Ride Lock**), no Royal Enfield app needed, **album art on the dash**, sixteen studio
   themes and the honest limits. Added highlights, a stock-app comparison, the roadmap (more features

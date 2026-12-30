@@ -100,9 +100,13 @@ glass shown as twin gauges cut from the real dash renders.
 - **How it works plate:** four stages — Phone, Hidden display, Encode, Round glass — on a paper field
   with an oxblood footer band and three verified notes (read-only K1G control, bench simulator,
   local-first). Use it in the README Overview.
-- **README:** centred icon, wordmark, tagline and specification line; real dash renders at 49 % width
-  side by side, then the phone render; tables for features, requirements, what has been tested on this
-  repository, and the documented limits. Keep it a front door; details live in `docs/`.
+- **README:** centred icon, wordmark, tagline and a short specification line; a six-badge row
+  in GitHub's flat badge style — live Android CI status, version `1.1.0`, platform `Android 14+`,
+  framework `Kotlin + Compose`, license `MIT` and `Royal Enfield: unofficial`; then real dash
+  renders at 49 % width side by side and the phone render; tables for features, requirements,
+  what has been tested on this repository, and the documented limits. Badges describe real
+  project facts only (no invented numbers or fake counters). Keep it a front door; details live
+  in `docs/`.
 - **Social preview:** GitHub has no API for this image. Upload `assets/brand/social-preview.png`
   manually under repository Settings → General → Social preview.
 
