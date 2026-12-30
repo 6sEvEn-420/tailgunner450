@@ -74,6 +74,25 @@ Use gold and ivory as accents rather than filling large areas. Text on Midnight 
 muted text on dark uses at least 4.5:1. The app's own themes have their own contrast tests and must not
 be changed just to match this sheet.
 
+## Repository visuals
+
+GitHub presentation follows one restrained **editorial launch-poster** direction: midnight ink,
+oxblood warmth in the corners, champagne hairlines, ivory serif display type and numbered plates made
+from real app renders. No gradient text, neon glow, stock art or invented stats.
+
+- **Sources:** `design/brand/banner.html` (1280×420) and `design/brand/social-preview.html`
+  (1280×640). Render both with `python design/brand/render_assets.py`; do not hand-edit the PNGs.
+- **Layout:** 64 px outer margins, left type column, right numbered plates (`01`, `02`) with captions
+  outside the frames. Banner frames overlap only in the empty lower corner; social preview keeps both
+  plates fully separated.
+- **Type:** Georgia for the wordmark and display line, Segoe UI for copy, Consolas for plate captions
+  and the short specification line (`ANDROID 14+ — UNOFFICIAL — MIT LICENCE`).
+- **Surface:** radial midnight ground, faint diagonal pinstripes, a single 1 px gold rule and layered
+  low-opacity shadows. Product truth comes from `assets/screenshots/`; README uses a two-column plate
+  layout with the two dash renders stacked beside the phone render.
+- **Social preview:** GitHub has no API for this image. Upload `assets/brand/social-preview.png`
+  manually under repository Settings → General → Social preview.
+
 ## Naming and assets in public
 
 - Use "unofficial" in the repository description and About card; include the disclaimer in README,

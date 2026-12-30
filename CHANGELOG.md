@@ -31,6 +31,14 @@ All notable changes to TailGunner are recorded here. The format follows
 - Bumped version to 1.1.0 (versionCode 2).
 - Noted in README and `docs/BRAND.md` that TailGunner is open source and that the themes and all
   artwork are placeholders that may change at any time.
+- Refined repository presentation with an editorial banner and social preview (Ivory serif wordmark,
+  champagne hairlines, numbered real-render plates), a cleaner typographic README header and grouped
+  documentation links.
+
+### Fixed
+
+- Serialised theme artwork loads so rapid theme taps cannot let an older decode evict the newest
+  theme's art; stabilised the rapid-tap theme switch test.
 
 ### Removed
 

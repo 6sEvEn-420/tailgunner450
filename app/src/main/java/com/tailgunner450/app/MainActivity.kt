@@ -229,7 +229,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
@@ -1985,10 +1988,12 @@ internal fun DashTab(
     // so cards and their preview decodes only happen as they approach the viewport.
     var openShelf by rememberSaveable { mutableStateOf("") }
     // Monotonic token: only the latest tap may commit, so quick taps never land on a stale theme.
-    var themeRequest by remember { mutableIntStateOf(0) }
+    val themeRequest = remember { AtomicInteger(0) }
+    // ThemeStudioArt has one decoded slot. Serialising loads keeps a slower earlier tap from
+    // overwriting the newest choice's artwork after it has already been cached.
+    val themeLoadLock = remember { Mutex() }
     fun chooseTheme(id: String) {
-        themeRequest += 1
-        val request = themeRequest
+        val request = themeRequest.incrementAndGet()
         val needsStudio = ThemeStudioArt.supports(id) && ThemeStudioArt.peek(id) == null
         val needsBlueHour = id == "bluehour"
         if (!needsStudio && !needsBlueHour) {
@@ -2000,21 +2005,28 @@ internal fun DashTab(
         // the vector fallback. The selected card updates as soon as the art is ready.
         scope.launch {
             withContext(Dispatchers.IO) {
-                runCatching {
-                    if (ThemeStudioArt.supports(id)) ThemeStudioArt.entry(id)
-                    if (needsBlueHour) {
-                        BlueHourStudioArt.stageBitmap
-                        BlueHourStudioArt.cardBitmap
-                        BlueHourStudioArt.markBitmap
+                themeLoadLock.withLock {
+                    if (request != themeRequest.get()) return@withLock
+                    runCatching {
+                        if (ThemeStudioArt.supports(id)) ThemeStudioArt.entry(id)
+                        if (needsBlueHour) {
+                            BlueHourStudioArt.stageBitmap
+                            BlueHourStudioArt.cardBitmap
+                            BlueHourStudioArt.markBitmap
+                        }
                     }
                 }
             }
-            if (request != themeRequest) return@launch
+            if (request != themeRequest.get()) return@launch
             if (ThemeStudioArt.supports(id) && ThemeStudioArt.peek(id) == null) {
                 // A racing preload evicted the pair again; reload once before committing.
-                withContext(Dispatchers.IO) { runCatching { ThemeStudioArt.entry(id) } }
+                withContext(Dispatchers.IO) {
+                    themeLoadLock.withLock {
+                        if (request == themeRequest.get()) runCatching { ThemeStudioArt.entry(id) }
+                    }
+                }
             }
-            if (request == themeRequest) AppSettings.setTheme(id)
+            if (request == themeRequest.get()) AppSettings.setTheme(id)
         }
     }
     val cardOrder = remember { DashThemes.all.withIndex().associate { it.value.id to it.index } }

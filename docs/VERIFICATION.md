@@ -124,11 +124,12 @@ These exist only in debuggable builds. Release APKs have no debug receiver and n
 
 ## Verification
 
-The latest automated pass was run for **TailGunner 1.1.0** on 30 Dec 2026:
+The latest automated pass was run for **TailGunner 1.1.0** on 30 Dec 2026, after the repository
+visual polish and the rapid theme-switch fix:
 
 - **Build and tests:** `testDebugUnitTest lintDebug assembleDebug assembleRelease --console=plain`
   passed on Windows with JDK 21 and Android SDK 36: **338 tests in 48 suites, 0 failures, 0 errors,
-  0 skipped; lint `No issues found.`**; debug APK 26,087,540 bytes, release APK 21,106,051 bytes.
+  0 skipped; lint `No issues found.`**; debug APK 27,891,279 bytes, release APK 21,106,051 bytes.
   Sizes, hashes and the full command log summary are recorded in [PERF.md](PERF.md). Tests also write
   Robolectric native-graphics sheets for every palette, the three dash home modes, phone chrome,
   Media, Setup, landscape two-pane, 320 dp / 200% font accessibility and the Stick controls deck into

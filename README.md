@@ -15,11 +15,7 @@ A *tail gunner* is the sweep rider who guards the back of the pack. TailGunner i
 the Tripper Dash: navigation, now playing, calls and link status in one calm place, built to be read
 at a glance on a round glass in daylight.
 
-[![Platform](https://img.shields.io/badge/platform-Android%2014%2B-3DDC84?logo=android&logoColor=white)](#requirements)
-[![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white)](#stack)
-[![Version](https://img.shields.io/badge/version-1.1.0-6D4AFF)](#project-status)
-[![License](https://img.shields.io/badge/license-MIT-2EA043)](LICENSE)
-[![Unofficial](https://img.shields.io/badge/Royal%20Enfield-unofficial-9A1B1B)](#disclaimer)
+<sub>ANDROID 14+ &nbsp;·&nbsp; KOTLIN / JETPACK COMPOSE &nbsp;·&nbsp; MIT LICENCE &nbsp;·&nbsp; UNOFFICIAL</sub>
 
 > **Unofficial project.** Not affiliated with, endorsed by, or supported by Royal Enfield, Google,
 > Spotify, Nothing, or Shizuku. Built for personal sideloaded use. No prebuilt APKs are distributed
@@ -30,12 +26,26 @@ artwork in this repository are placeholders and may be changed or replaced at an
 
 ## Screenshots
 
-| Blue Hour · Twilight Wing (dash, 526×300) | Liquid Chrome (dash, 526×300) | Ride tab (phone) |
-|:---:|:---:|:---:|
-| <img src="assets/screenshots/dash-blue-hour.png" alt="TailGunner dash home in Blue Hour Twilight Wing"> | <img src="assets/screenshots/dash-liquid-chrome.png" alt="TailGunner dash home in Liquid Chrome"> | <img src="assets/screenshots/phone-ride.png" alt="TailGunner Ride tab on a phone" width="250"> |
+<div align="center">
+<table>
+  <tr>
+    <td valign="top">
+      <img src="assets/screenshots/dash-blue-hour.png" width="420" alt="TailGunner dash home in Blue Hour Twilight Wing">
+      <br><sub>01 — Blue Hour · Twilight Wing · dash 526×300</sub>
+      <br><br>
+      <img src="assets/screenshots/dash-liquid-chrome.png" width="420" alt="TailGunner dash home in Liquid Chrome">
+      <br><sub>02 — Liquid Chrome · dash 526×300</sub>
+    </td>
+    <td valign="top" align="center">
+      <img src="assets/screenshots/phone-ride.png" width="250" alt="TailGunner Ride tab on a phone">
+      <br><sub>03 — Ride tab · phone</sub>
+    </td>
+  </tr>
+</table>
+</div>
 
-All three are real Robolectric renders / captures of the app, not mockups. More in
-[`assets/screenshots/`](assets/screenshots/) and [`docs/THEMES.md`](docs/THEMES.md).
+Real Robolectric captures of the app, not mockups. More in [`assets/screenshots/`](assets/screenshots/)
+and [`docs/THEMES.md`](docs/THEMES.md).
 
 ## What it does
 
@@ -105,31 +115,9 @@ into `app/build/theme-sheet/` using Robolectric, with no phone attached.
 
 ## Documentation
 
-| Start here | What is inside |
-|---|---|
-| [`docs/SETUP.md`](docs/SETUP.md) | Requirements, build, Shizuku setup, first-run checklist |
-| [`docs/USAGE.md`](docs/USAGE.md) | Simulator, real ride, stick buttons |
-| [`docs/VERIFICATION.md`](docs/VERIFICATION.md) | Staged first test on the bike, abort/recovery, what is still unverified |
-| [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | Known symptoms, fixes and current limits |
-
-| Reference | What is inside |
-|---|---|
-| [`docs/THEMES.md`](docs/THEMES.md) | All 16 palettes, studio art pipeline, Blue Hour and Liquid Chrome, DashMode |
-| [`docs/ICONS.md`](docs/ICONS.md) | TailGunner Line glyph catalogue and instruction parser |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Firmware safety, component map, reliability and pacing details |
-| [`docs/PERF.md`](docs/PERF.md) | Measured performance and resource ledger |
-| [`docs/RIDE_CHECKLIST.md`](docs/RIDE_CHECKLIST.md) | Real-ride validation checklist |
-| [`docs/BRAND.md`](docs/BRAND.md) | Name, tagline, colours, Winged T Seal and usage notes |
-| [`docs/DEV_LOG.md`](docs/DEV_LOG.md) | Dated engineering history and review notes |
-
-| Project | What is inside |
-|---|---|
-| [`PRIVACY.md`](PRIVACY.md) | What stays on the phone and the one external weather request |
-| [`SECURITY.md`](SECURITY.md) | Private vulnerability reporting and what never to post |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | PR rules, checks and behaviour that must not regress |
-| [`CHANGELOG.md`](CHANGELOG.md) | Release history (Keep a Changelog) |
-| [`NOTICE.md`](NOTICE.md) | Licence scope, original artwork and third-party credits |
-| [`AGENTS.md`](AGENTS.md) | Practical map for AI coding agents working in this repo |
+- **Use it** — [Setup](docs/SETUP.md) · [Usage](docs/USAGE.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [First test on the bike](docs/VERIFICATION.md) · [Ride checklist](docs/RIDE_CHECKLIST.md)
+- **Under the glass** — [Architecture and safety](docs/ARCHITECTURE.md) · [TailGunner Line icons](docs/ICONS.md) · [Themes](docs/THEMES.md) · [Performance ledger](docs/PERF.md) · [Engineering log](docs/DEV_LOG.md)
+- **Project** — [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md) · [Brand](docs/BRAND.md) · [Notice](NOTICE.md) · [Agents](AGENTS.md)
 
 ## Project status
 

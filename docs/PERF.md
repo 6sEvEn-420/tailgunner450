@@ -25,13 +25,24 @@ device, app build and workload. Do not claim battery or real-ride performance fr
   PRIVACY, CHANGELOG, AGENTS, CODE_OF_CONDUCT, SUPPORT, `docs/BRAND.md`, issue forms, PR template and
   Dependabot. Updated GitHub Actions action majors to `checkout@v7`, `setup-java@v6`,
   `setup-android@v4`, `setup-gradle@v6`.
-- **Verification (30 Dec 2026):** `testDebugUnitTest lintDebug assembleDebug assembleRelease
-  --console=plain` passed on Windows with JDK 21 (JBR 21.0.11) and Android SDK 36: **338 tests in
-  48 suites, 0 failures, 0 errors, 0 skipped; Lint "No issues found."** Debug APK 26,087,540 B
-  SHA-256 `6142D142D39BC34C048159AF2812517762EED48B577923B52ADF06B2656E5B27`; release APK
-  21,106,051 B SHA-256 `95A796D9BA0FADE8E98E23D2F69CFDC381527AF38E48116CF383E563DC198749`.
-  The 1.1.0 build has not yet been installed on the phone; on-device results elsewhere in this
-  ledger belong to the 1.0.0 build until repeated.
+- **Repository visuals (final polish):** editorial launch-poster banner and social preview
+  (`design/brand/banner.html`, `design/brand/social-preview.html`, rendered by
+  `design/brand/render_assets.py`): 1280x420 banner (389,527 B) and 1280x640 social preview
+  (584,857 B), both under budget. README header uses typographic spec text and numbered real-render
+  plates instead of badge rows and Markdown tables.
+- **Rapid theme-switch fix:** `DashTab.chooseTheme` now guards the single-entry theme art cache with
+  a `Mutex` and `AtomicInteger` request token, so a slower earlier decode cannot overwrite the
+  newest choice's artwork. `ThemeSwitchTest.rapidThemeTapsCommitOnlyTheLatestChoiceAndItsArt`
+  passed on a targeted rerun and in the full pass below.
+- **Verification (30 Dec 2026, final pass after visual polish and theme-switch fix):**
+  `testDebugUnitTest lintDebug assembleDebug assembleRelease --console=plain` passed on Windows with
+  JDK 21 (JBR 21.0.11) and Android SDK 36 in 2m 52s: **338 tests in 48 suites, 0 failures, 0 errors,
+  0 skipped; Lint "No issues found."** Debug APK 27,891,279 B SHA-256
+  `454D97E205C6F11C35B9E3E59AE0A20897A7ED7D615F9B78D464BA8818D44E01`; release APK 21,106,051 B
+  SHA-256 `B43EA38453A7F713264FEB130936367F139F94818EA010AED90A982BE37AAF2D`. An earlier
+  pre-polish build of the same version reported debug APK 26,087,540 B and release APK 21,106,051 B;
+  release packaging is not byte-reproducible across runs. The 1.1.0 build has not yet been installed
+  on the phone; on-device results elsewhere in this ledger belong to the 1.0.0 build until repeated.
 
 ## Standing budgets
 
