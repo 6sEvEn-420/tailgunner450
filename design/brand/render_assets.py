@@ -6,9 +6,10 @@ Requires Chrome/Chromium (or Edge on Windows) and Pillow. Run from anywhere:
     python design/brand/render_assets.py
 
 Sources: design/brand/banner.html and design/brand/social-preview.html.
-Outputs: assets/brand/banner.png (1280x420) and assets/brand/social-preview.png (1280x640).
-No remote fonts, trackers or generated art: both pages reuse the real Winged T icon and real
-Robolectric dash renders from assets/screenshots/.
+Outputs: assets/brand/banner.png (1280x420), assets/brand/social-preview.png (1280x640) and
+assets/brand/how-it-works.png (1600x900).
+No remote fonts, trackers or generated art: the pages reuse the real Winged T icon and real
+Robolectric dash renders from assets/screenshots/ with the self-hosted Barlow fonts in fonts/.
 """
 from __future__ import annotations
 
@@ -24,7 +25,11 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 OUT = ROOT / "assets" / "brand"
-JOBS = [("banner.html", "banner.png", 1280, 420), ("social-preview.html", "social-preview.png", 1280, 640)]
+JOBS = [
+    ("banner.html", "banner.png", 1280, 420),
+    ("social-preview.html", "social-preview.png", 1280, 640),
+    ("how-it-works.html", "how-it-works.png", 1600, 900),
+]
 
 
 def find_chrome() -> str:

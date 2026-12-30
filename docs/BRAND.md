@@ -69,6 +69,7 @@ Core tokens sampled from the icon master; theme palettes are separate and live i
 | Champagne Gold | `#E2BC72` | Bezel, pinstripes, primary accent |
 | Deep Gold | `#A87732` | Bezel shadow and metallic contrast |
 | Ivory | `#F0E3CA` | The `T`, the `450`, primary text on dark fields |
+| Ivory paper | `#F3E8D2` | Repository art: page fields, text on oxblood |
 
 Use gold and ivory as accents rather than filling large areas. Text on Midnight should meet WCAG AA;
 muted text on dark uses at least 4.5:1. The app's own themes have their own contrast tests and must not
@@ -76,20 +77,32 @@ be changed just to match this sheet.
 
 ## Repository visuals
 
-GitHub presentation follows one restrained **editorial launch-poster** direction: midnight ink,
-oxblood warmth in the corners, champagne hairlines, ivory serif display type and numbered plates made
-from real app renders. No gradient text, neon glow, stock art or invented stats.
+Repository art follows one direction, **Roadside Seal**, taken from the product's own world: oxblood
+enamel and ivory paper split by hand-painted pinstripes, Barlow Condensed italic type, and the round
+glass shown as twin gauges cut from the real dash renders.
 
-- **Sources:** `design/brand/banner.html` (1280×420) and `design/brand/social-preview.html`
-  (1280×640). Render both with `python design/brand/render_assets.py`; do not hand-edit the PNGs.
-- **Layout:** 64 px outer margins, left type column, right numbered plates (`01`, `02`) with captions
-  outside the frames. Banner frames overlap only in the empty lower corner; social preview keeps both
-  plates fully separated.
-- **Type:** Georgia for the wordmark and display line, Segoe UI for copy, Consolas for plate captions
-  and the short specification line (`ANDROID 14+ — UNOFFICIAL — MIT LICENCE`).
-- **Surface:** radial midnight ground, faint diagonal pinstripes, a single 1 px gold rule and layered
-  low-opacity shadows. Product truth comes from `assets/screenshots/`; README uses a two-column plate
-  layout with the two dash renders stacked beside the phone render.
+- **Composition:** two fields like a tank — oxblood on one side, ivory paper on the other, joined by a
+  pair of thin gold pinstripes. The Blue Hour and Liquid Chrome dash frames are cropped into circles
+  inside machined champagne bezels with a soft glass reflection. The pixels inside the gauges are the
+  Robolectric 526 × 300 renders, not mockups.
+- **Type:** Barlow Condensed ExtraBold Italic for the wordmark and tagline; Barlow for body text and
+  captions. Files are self-hosted in `design/brand/fonts/` under SIL OFL 1.1 (`OFL.txt`) and loaded by
+  `design/brand/brand.css`. No mono capitals, numbered specimen plates, gradient text or dark-card
+  template.
+- **Art colours:** oxblood `#6C1513` → `#4A0D0C`, ivory `#F3E8D2` → paper `#F0E2C7`, champagne
+  `#D7AE66` / `#F1D59C`, signal red `#C8271E`, ink `#23140F`. Keep these in the art layer; do not
+  pull them into the app's own themes.
+- **Sources and outputs:** `design/brand/banner.html` → `assets/brand/banner.png` (1280×420);
+  `social-preview.html` → `assets/brand/social-preview.png` (1280×640, GitHub social preview);
+  `how-it-works.html` → `assets/brand/how-it-works.png` (1600×900). Render all three with
+  `python design/brand/render_assets.py`; do not hand-edit the PNGs. `assets/brand/icon-192.png` is a
+  copy of `design/icon/preview-192.png`.
+- **How it works plate:** four stages — Phone, Hidden display, Encode, Round glass — on a paper field
+  with an oxblood footer band and three verified notes (read-only K1G control, bench simulator,
+  local-first). Use it in the README Overview.
+- **README:** centred icon, wordmark, tagline and specification line; real dash renders at 49 % width
+  side by side, then the phone render; tables for features, requirements, what has been tested on this
+  repository, and the documented limits. Keep it a front door; details live in `docs/`.
 - **Social preview:** GitHub has no API for this image. Upload `assets/brand/social-preview.png`
   manually under repository Settings → General → Social preview.
 

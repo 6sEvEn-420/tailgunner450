@@ -11,10 +11,13 @@ All notable changes to TailGunner are recorded here. The format follows
 - **Winged T Seal** app icon: original oxblood, gold and ivory roundel with a slab **T**, three
   swept feathers each side, twin pinstripes and a small `450`. Master vector, render script, adaptive
   launcher foreground, splash icon, monochrome vector and export previews live in `design/icon/`.
-- `docs/BRAND.md`, `PRIVACY.md`, `SUPPORT.md`, `CODE_OF_CONDUCT.md`, `AGENTS.md` and
-  `CHANGELOG.md`.
+- `docs/BRAND.md`, `docs/POSITIONING.md`, `docs/PRESS-KIT.md`, `PRIVACY.md`, `SUPPORT.md`,
+  `CODE_OF_CONDUCT.md`, `AGENTS.md` and `CHANGELOG.md`.
 - Issue forms, pull-request template and Dependabot configuration under `.github/`.
-- README banner, social preview and real in-app screenshots under `assets/`.
+- Repository art in the **Roadside Seal** direction: README icon, oxblood-and-ivory banner, GitHub
+  social preview, a 1600×900 **How the signal travels** plate and real in-app screenshots under
+  `assets/`. Self-hosted Barlow and Barlow Condensed fonts live under `design/brand/fonts/`
+  (SIL OFL 1.1).
 
 ### Changed
 
@@ -31,9 +34,11 @@ All notable changes to TailGunner are recorded here. The format follows
 - Bumped version to 1.1.0 (versionCode 2).
 - Noted in README and `docs/BRAND.md` that TailGunner is open source and that the themes and all
   artwork are placeholders that may change at any time.
-- Refined repository presentation with an editorial banner and social preview (Ivory serif wordmark,
-  champagne hairlines, numbered real-render plates), a cleaner typographic README header and grouped
-  documentation links.
+- Rebuilt repository presentation from the product's own world (the round glass, oxblood enamel,
+  gold pinstripes): a Barlow Condensed italic wordmark on oxblood and ivory fields, twin round gauges
+  cut from the real dash renders, an Audriva-style centred README header, a how-it-works signal
+  plate, and tables for features, requirements and what has actually been tested. Replaced the
+  earlier dark serif-and-gold card. Added `docs/POSITIONING.md` and `docs/PRESS-KIT.md`.
 
 ### Fixed
 

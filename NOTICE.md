@@ -74,5 +74,6 @@ Used under their respective licences; none of their code is relicensed by this p
 | JUnit 4.13.2 (test only) | Eclipse Public License 1.0 |
 | Robolectric 4.18.1 (test only) | MIT |
 | AndroidX Test Core / Ext JUnit, Compose UI Test (test only) | Apache-2.0 |
+| Barlow and Barlow Condensed fonts (`design/brand/fonts/`, used only to render repository art) | SIL Open Font License 1.1 — see `design/brand/fonts/OFL.txt` |
 
 Full licence texts for dependencies are available from their respective upstream projects.

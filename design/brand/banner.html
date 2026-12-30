@@ -1,115 +1,74 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>TailGunner banner</title>
+<title>TailGunner — README banner</title>
+<link rel="stylesheet" href="brand.css">
 <style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; width: 1280px; height: 420px; overflow: hidden; }
-  body {
-    position: relative;
-    color: #f4eee2;
-    background:
-      radial-gradient(640px 430px at 85% 40%, rgba(43, 49, 70, .86) 0%, rgba(15, 19, 30, .4) 46%, transparent 72%),
-      radial-gradient(560px 380px at 5% 112%, rgba(124, 20, 20, .34) 0%, rgba(70, 12, 12, .12) 48%, transparent 72%),
-      linear-gradient(112deg, #080a10 0%, #0b0e16 50%, #07090e 100%);
+  .card { height: 420px; }
+  .field-left { width: 672px; }
+  .field-right { left: 672px; }
+  .pin.one { left: 676px; }
+  .pin.two { left: 683px; }
+
+  .brand-row { left: 60px; top: 42px; }
+  .brand-row img { width: 68px; height: 68px; }
+  .brand-row .kicker { font-size: 15.5px; }
+  .brand-row .sub { font-size: 15px; }
+
+  .wordmark { left: 54px; top: 124px; font-size: 122px; }
+  .tagline { left: 60px; top: 238px; font-size: 41px; }
+  .blurb { left: 60px; top: 300px; width: 520px; font-size: 18.5px; line-height: 1.4; }
+  .spec { left: 60px; bottom: 30px; font-size: 12.5px; }
+
+  .g-blue { left: 700px; top: 26px; width: 300px; height: 300px; }
+  .g-chrome { left: 1026px; top: 64px; width: 198px; height: 198px; }
+
+  .gauge-label.blue { left: 700px; top: 334px; width: 300px; font-size: 16px; }
+  .gauge-label.chrome { left: 1026px; top: 270px; width: 198px; font-size: 14px; }
+
+  .rnote {
+    position: absolute;
+    left: 672px; right: 0; bottom: 24px;
+    text-align: center;
+    color: var(--ink-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
   }
-  .pinstripe {
-    position: absolute; inset: 0;
-    background: repeating-linear-gradient(118deg, rgba(226, 188, 114, .055) 0 1px, transparent 1px 30px);
-    -webkit-mask-image: linear-gradient(100deg, rgba(0, 0, 0, .25) 0%, #000 46%, rgba(0, 0, 0, .55) 100%);
-    mask-image: linear-gradient(100deg, rgba(0, 0, 0, .25) 0%, #000 46%, rgba(0, 0, 0, .55) 100%);
-    pointer-events: none;
-  }
-  .wrap {
-    position: relative; z-index: 2; width: 100%; height: 100%;
-    padding: 36px 64px; display: flex; align-items: center; justify-content: space-between; gap: 32px;
-  }
-  .left { width: 620px; flex: 0 0 620px; }
-  .brandline { display: flex; align-items: center; gap: 17px; margin-bottom: 3px; }
-  .icon { width: 72px; height: 72px; filter: drop-shadow(0 12px 20px rgba(0, 0, 0, .55)); }
-  .kicker {
-    font-size: 11.5px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase;
-    color: #c8a66a; line-height: 1.25;
-  }
-  .kicker strong {
-    display: block; margin-top: 6px; color: #929bad; font-weight: 600;
-    letter-spacing: .155em; font-size: 10.5px;
-  }
-  h1 {
-    margin: 0 0 0 -3px; font-family: Georgia, "Times New Roman", serif; font-weight: 700;
-    font-size: 96px; line-height: .92; letter-spacing: -3px; color: #faf5ea;
-    text-shadow: 0 14px 32px rgba(0, 0, 0, .42);
-  }
-  .rule {
-    width: 100%; height: 1px; margin: 15px 0 12px;
-    background: linear-gradient(90deg, #d8b575 0%, rgba(226, 188, 114, .36) 42%, rgba(226, 188, 114, 0) 100%);
-  }
-  .tagline {
-    font-size: 30px; line-height: 1.12; font-weight: 650; color: #e2bc72; letter-spacing: -.3px;
-  }
-  .sub {
-    margin-top: 9px; font-size: 16px; line-height: 1.44; color: #b6bece; max-width: 565px;
-  }
-  .specs {
-    margin-top: 16px; display: flex; align-items: center; gap: 13px;
-    font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size: 11px; font-weight: 600;
-    letter-spacing: .16em; text-transform: uppercase; color: #dcc69b; white-space: nowrap;
-  }
-  .specs i { display: block; width: 18px; height: 1px; background: rgba(226, 188, 114, .42); }
-  .visual { position: relative; width: 500px; height: 342px; flex: 0 0 500px; }
-  .orbit {
-    position: absolute; right: -120px; top: -190px; width: 620px; height: 620px; border-radius: 50%;
-    border: 1px solid rgba(226, 188, 114, .13); pointer-events: none;
-  }
-  .orbit.two {
-    right: -26px; top: -96px; width: 430px; height: 430px;
-    border-color: rgba(226, 188, 114, .07);
-  }
-  .plate {
-    position: absolute; display: block; object-fit: cover; background: #05070b;
-    border: 1px solid rgba(240, 227, 202, .21);
-    box-shadow: 0 32px 58px -26px rgba(0, 0, 0, .92), 0 8px 18px rgba(0, 0, 0, .46);
-  }
-  .plate.main { top: 0; right: 0; width: 400px; height: 228px; border-radius: 15px; z-index: 2; }
-  .plate.second {
-    top: 185px; left: 0; width: 240px; height: 137px; border-radius: 11px; z-index: 3;
-    border-color: rgba(226, 188, 114, .34);
-    box-shadow: 0 28px 46px -20px rgba(0, 0, 0, .94), 0 6px 14px rgba(0, 0, 0, .5);
-  }
-  .caption {
-    position: absolute; z-index: 4; display: flex; align-items: center; gap: 8px;
-    font-family: Consolas, "SFMono-Regular", Menlo, monospace;
-    font-size: 10.5px; font-weight: 600; line-height: 1.2; letter-spacing: .15em;
-    text-transform: uppercase; color: #d0ad6d; white-space: nowrap;
-  }
-  .caption .num { color: #778094; }
-  .caption.main { top: 236px; right: 0; }
-  .caption.second { top: 327px; left: 0; }
 </style>
 </head>
 <body>
-  <div class="pinstripe"></div>
-  <div class="wrap">
-    <div class="left">
-      <div class="brandline">
-        <img class="icon" src="../../assets/screenshots/icon-512.png" alt="">
-        <div class="kicker">Tripper Dash companion<strong>Android · Google Maps · Media · Calls</strong></div>
-      </div>
-      <h1>TailGunner</h1>
-      <div class="rule"></div>
-      <div class="tagline">The dash that has your back.</div>
-      <div class="sub">Navigation, media and calls on the round glass — with 16 original studio themes for the 2026 Royal Enfield Guerrilla 450.</div>
-      <div class="specs"><span>Android 14+</span><i></i><span>Unofficial</span><i></i><span>MIT licence</span></div>
-    </div>
-    <div class="visual">
-      <div class="orbit"></div>
-      <div class="orbit two"></div>
-      <img class="plate main" src="../../assets/screenshots/dash-blue-hour.png" alt="">
-      <div class="caption main"><span class="num">01</span><span>Blue Hour · Twilight Wing</span></div>
-      <img class="plate second" src="../../assets/screenshots/dash-liquid-chrome.png" alt="">
-      <div class="caption second"><span class="num">02</span><span>Live Liquid Chrome</span></div>
+<div class="card">
+  <div class="field-left"></div>
+  <div class="field-right"></div>
+  <span class="pin one"></span>
+  <span class="pin two"></span>
+
+  <div class="brand-row">
+    <img src="../icon/tailgunner-icon-512.png" alt="">
+    <div>
+      <div class="kicker">Tripper Dash companion</div>
+      <div class="sub">Royal Enfield Guerrilla 450 &nbsp;·&nbsp; Android</div>
     </div>
   </div>
+
+  <h1 class="wordmark">Tail<span class="g">Gunner</span></h1>
+  <p class="tagline">The dash that has your back.</p>
+  <p class="blurb">Maps, media and calls on the round glass, finished in sixteen original studio themes.</p>
+  <div class="spec">Android 14+ &nbsp;·&nbsp; Open source (MIT) &nbsp;·&nbsp; Unofficial</div>
+
+  <div class="gauge g-blue" aria-label="Blue Hour dash">
+    <div class="bezel"><div class="glass"><img src="../../assets/screenshots/dash-blue-hour.png" alt=""></div></div>
+  </div>
+  <div class="gauge-label blue"><strong>Blue Hour</strong><span>Twilight Wing</span></div>
+
+  <div class="gauge g-chrome" aria-label="Liquid Chrome dash">
+    <div class="bezel"><div class="glass"><img src="../../assets/screenshots/dash-liquid-chrome.png" alt=""></div></div>
+  </div>
+  <div class="gauge-label chrome"><strong>Liquid Chrome</strong><span>Live studio</span></div>
+
+  <div class="rnote">Real 526 × 300 dash renders, seen through the round glass</div>
+</div>
 </body>
 </html>

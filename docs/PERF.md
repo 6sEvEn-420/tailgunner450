@@ -25,11 +25,16 @@ device, app build and workload. Do not claim battery or real-ride performance fr
   PRIVACY, CHANGELOG, AGENTS, CODE_OF_CONDUCT, SUPPORT, `docs/BRAND.md`, issue forms, PR template and
   Dependabot. Updated GitHub Actions action majors to `checkout@v7`, `setup-java@v6`,
   `setup-android@v4`, `setup-gradle@v6`.
-- **Repository visuals (final polish):** editorial launch-poster banner and social preview
-  (`design/brand/banner.html`, `design/brand/social-preview.html`, rendered by
-  `design/brand/render_assets.py`): 1280x420 banner (389,527 B) and 1280x640 social preview
-  (584,857 B), both under budget. README header uses typographic spec text and numbered real-render
-  plates instead of badge rows and Markdown tables.
+- **Repository visuals (Roadside Seal):** rebuilt repository art around the product's own world —
+  oxblood and ivory fields split by twin gold pinstripes, Barlow Condensed italic wordmark, and twin
+  round gauges cut from the real 526x300 dash renders in machined bezels. Sources
+  `design/brand/{brand.css,banner.html,social-preview.html,how-it-works.html}` with self-hosted
+  Barlow / Barlow Condensed fonts (`design/brand/fonts/`, SIL OFL 1.1) and renderer
+  `design/brand/render_assets.py`. Outputs: `assets/brand/banner.png` 1280x420 (473,356 B),
+  `assets/brand/social-preview.png` 1280x640 (628,279 B), `assets/brand/how-it-works.png` 1600x900
+  (789,510 B), `assets/brand/icon-192.png` (38,766 B). README now uses a centred icon/wordmark header,
+  side-by-side real dash renders, the signal-path plate and feature/requirements/tested tables, plus
+  new `docs/POSITIONING.md` and `docs/PRESS-KIT.md`. All three images are under the 1 MB budget.
 - **Rapid theme-switch fix:** `DashTab.chooseTheme` now guards the single-entry theme art cache with
   a `Mutex` and `AtomicInteger` request token, so a slower earlier decode cannot overwrite the
   newest choice's artwork. `ThemeSwitchTest.rapidThemeTapsCommitOnlyTheLatestChoiceAndItsArt`
