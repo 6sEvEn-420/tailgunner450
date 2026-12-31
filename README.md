@@ -13,8 +13,9 @@
 
 <p align="center">
   <strong>Google Maps on the round Tripper Dash with your phone screen off.</strong><br />
-  Album art mode, handlebar stick controls, call alerts, sixteen themes and your own live photo or video
-  wallpapers — eleven themes backed by seamless 16-second HDR video loops rendered offline.
+  Album art mode, handlebar stick controls, call alerts, sixteen themes inspired by Royal Enfield's
+  available colours and Heritage colours — eleven themes backed by seamless 16-second HDR video loops
+  rendered offline — and your own live photo or video wallpapers.
 </p>
 
 <p align="center">
