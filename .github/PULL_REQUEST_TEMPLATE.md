@@ -19,7 +19,7 @@ What changed, and why?
 - [ ] No official Royal Enfield photos/logos or other third-party artwork added; original art scope in
       `NOTICE.md` is accurate.
 - [ ] Firmware safety, pacing (≤ 6 fps, ≥ 2 ms, keyframe quiet gap) and local-first privacy invariants
-      are intact (see `AGENTS.md`).
+      are intact (see `.github/CONTRIBUTING.md` and `docs/ARCHITECTURE.md`).
 - [ ] Copy is honest: no invented stats, ratings, benchmarks or unverified claims; stock-app comparisons follow `docs/COMPARISON.md`.
 - [ ] No collaborator or permission changes were made on your own; access requests go to the owner (`GOVERNANCE.md`).
 

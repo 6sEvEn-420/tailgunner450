@@ -5,7 +5,6 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import java.io.File
 
 /**
  * Stream presets. 6 fps is the hard ceiling in every mode: REau found on the bike that the dash
@@ -21,15 +20,16 @@ enum class StreamMode(val label: String, val blurb: String, val fps: Int, val bi
 
 /**
  * Presentation detail for the dash home frame only; navigation, calls and toasts are unaffected.
- * For the nine colour-field themes and Liquid Chrome each mode steps down one layer: FULL is
- * the procedural colour field or live studio, CITY the previous layered sky (lights, texture, motif,
- * horizon, rings) and MINIMAL the plain sky gradient, all with the full info layer. Blue Hour and
- * the Heritage palettes keep the earlier cheaper steps: plain gradient with info in CITY and flat
- * theme colour with only the clock in MINIMAL. Stored as its enum name in the same lightweight
- * preferences as every other rider setting; unknown values fall back to [FULL].
+ * For the nine studio colour themes and Liquid Chrome each mode steps down one layer: FULL is
+ * the looping 16-second theme film (or its poster PNG when Animated wallpaper is off), CITY the
+ * previous layered sky (lights, texture, motif, horizon, rings) and MINIMAL the plain sky
+ * gradient, all with the full info layer. Blue Hour and the Heritage palettes keep the earlier
+ * cheaper steps: plain gradient with info in CITY and flat theme colour with only the clock in
+ * MINIMAL. Stored as its enum name in the same lightweight preferences as every other rider
+ * setting; unknown values fall back to [FULL].
  */
 enum class DashMode(val label: String, val blurb: String) {
-    FULL("Full", "Theme home: your wallpaper or a procedural colour field for nine colours, Liquid Chrome's live procedural studio, Blue Hour's Twilight Wing or a Heritage sky"),
+    FULL("Full", "Theme home: your wallpaper playlist (photos or video), a looping 16s film for all eleven Guerrilla 450 colours, or a Heritage sky"),
     CITY("City", "The ten studio themes keep their layered sky; Blue Hour and Heritage show a plain gradient. Info layer always on"),
     MINIMAL("Minimal", "The ten studio themes keep the plain sky gradient with full info; Blue Hour and Heritage show only the clock")
 }
@@ -62,8 +62,10 @@ data class SettingsSnapshot(
     val wallpaperFocusY: Float = 0.5f,
     val wallpaperZoom: Float = 1f,
     val hasWallpaper: Boolean = false,
+    /** How long each photo holds in a custom wallpaper slideshow. Videos play their full length. */
+    val wallpaperIntervalSec: Int = WallpaperPlayback.DEFAULT_INTERVAL_SEC,
     val dashMode: DashMode = DashMode.FULL,
-    /** Stream Liquid Chrome's live procedural studio to the dash at 6 fps (off = exact PNG frame). */
+    /** Play theme films and custom video/slideshow wallpapers at <= 6 fps in Full mode (off = still frame). */
     val liveDashWallpaper: Boolean = true,
     /** Show the full-frame Now Playing takeover while a media session is active. */
     val albumArtOnDash: Boolean = true,
@@ -84,8 +86,6 @@ object AppSettings {
     val flow: StateFlow<SettingsSnapshot> = _flow
 
     val current: SettingsSnapshot get() = _flow.value
-    val wallpaperFile: File
-        get() = File(appContext.filesDir, "dash_wallpaper.jpg")
 
     private lateinit var appContext: Context
 
@@ -119,7 +119,10 @@ object AppSettings {
             wallpaperFocusX = prefs.getFloat("wallpaperFocusX", 0.5f),
             wallpaperFocusY = prefs.getFloat("wallpaperFocusY", 0.5f),
             wallpaperZoom = prefs.getFloat("wallpaperZoom", 1f).coerceIn(1f, 2.2f),
-            hasWallpaper = wallpaperFile.exists(),
+            hasWallpaper = WallpaperStore.hasWallpaper(appContext),
+            wallpaperIntervalSec = WallpaperPlayback.normalizeInterval(
+                prefs.getInt("wallpaperIntervalSec", WallpaperPlayback.DEFAULT_INTERVAL_SEC)
+            ),
             dashMode = parseDashMode(prefs.getString("dashMode", DashMode.FULL.name)),
             liveDashWallpaper = prefs.getBoolean("liveDashWallpaper", true),
             albumArtOnDash = prefs.getBoolean("album_art_on_dash", true),
@@ -168,6 +171,9 @@ object AppSettings {
             .putFloat("wallpaperZoom", zoom.coerceIn(1f, 2.2f))
     }
     fun setDashMode(value: DashMode) = update { it.putString("dashMode", value.name) }
+    fun setWallpaperInterval(value: Int) = update {
+        it.putInt("wallpaperIntervalSec", WallpaperPlayback.normalizeInterval(value))
+    }
     fun setLiveDashWallpaper(value: Boolean) = update { it.putBoolean("liveDashWallpaper", value) }
     fun setAlbumArtOnDash(value: Boolean) = update { it.putBoolean("album_art_on_dash", value) }
     fun setQuickLaunchEnabled(value: Boolean) = update { it.putBoolean("quickLaunchEnabled", value) }

@@ -1,98 +1,111 @@
-/* TailGunner repository art — "Broadside".
-   Flat ink on bone paper, one signal red, Archivo Black display + Archivo text.
-   Real product frames only: no gradients, bevels, shadows or rendered 3D props. */
-
+@font-face {
+  font-family: "ArchivoBlack";
+  src: url("fonts/archivo-black-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
 @font-face {
   font-family: "Archivo";
+  src: url("fonts/archivo-variable.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
   font-display: block;
-  src: url("fonts/archivo-variable.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Archivo Black";
-  font-weight: 400;
-  font-style: normal;
-  font-display: block;
-  src: url("fonts/archivo-black-400-normal.woff2") format("woff2");
 }
 
 :root {
-  --paper: #f2efe6;
-  --ink: #111111;
-  --ink-soft: rgba(17, 17, 17, 0.72);
-  --ink-mute: rgba(17, 17, 17, 0.52);
-  --red: #e1261c;
-  --font-sans: "Archivo", "Segoe UI", Arial, sans-serif;
-  --font-display: "Archivo Black", "Arial Black", Arial, sans-serif;
+  --bg: #05070B;
+  --bg-2: #0A0F17;
+  --panel: #0E141E;
+  --line: rgba(214, 226, 240, 0.10);
+  --line-strong: rgba(214, 226, 240, 0.20);
+  --ink: #F4F7FB;
+  --muted: #8B99AC;
+  --dim: #5B687B;
+  --ice: #8CC2FF;
+  --steel: #B9C6D8;
+  --chrome: #E7EEF7;
 }
 
-* { box-sizing: border-box; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
-  margin: 0;
-  padding: 0;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  background: var(--paper);
+  background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-sans);
+  font-family: "Archivo", sans-serif;
   -webkit-font-smoothing: antialiased;
-  text-rendering: geometricPrecision;
 }
 
-.card {
+.canvas {
   position: relative;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(ellipse 66% 82% at 80% 42%, rgba(140, 194, 255, 0.16), transparent 62%),
+    radial-gradient(ellipse 50% 58% at 10% 12%, rgba(185, 198, 216, 0.12), transparent 60%),
+    linear-gradient(180deg, #090D14 0%, #04060A 100%);
   overflow: hidden;
-  background: var(--paper);
-  color: var(--ink);
 }
 
-.display {
-  font-family: var(--font-display);
-  font-weight: 400;
-  line-height: 0.86;
-  letter-spacing: -0.045em;
-}
-
-.kicker {
-  font-family: var(--font-sans);
-  font-weight: 700;
-  font-size: 13px;
-  line-height: 1.2;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-.kicker.mute { color: var(--ink-soft); }
-
-.sep { color: var(--red); font-weight: 700; }
-
-.sq {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  background: var(--red);
-  flex: none;
-}
-
-.shot {
-  display: block;
-  object-fit: cover;
-}
-
-/* Flat circular crop used by the signal plate. */
-.round-shot {
+.grid-bg {
   position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(214, 226, 240, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(214, 226, 240, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(180deg, rgba(0,0,0,0.9), rgba(0,0,0,0.24));
+  pointer-events: none;
+}
+
+.bezel {
+  position: relative;
   border-radius: 50%;
   overflow: hidden;
-  background: #07090f;
-  outline: 4px solid var(--ink);
+  background: #04060A;
+  border: 2px solid rgba(231, 238, 247, 0.20);
+  box-shadow:
+    0 0 0 8px rgba(214, 226, 240, 0.03),
+    0 24px 64px rgba(0, 0, 0, 0.72),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.09);
 }
-.round-shot img {
+
+.bezel img {
   position: absolute;
-  top: 0;
-  left: -37.67%;
-  width: 175.34%;
-  height: auto;
-  max-width: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.bezel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 24%, rgba(255,255,255,0.11), transparent 38%);
+  pointer-events: none;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ice);
+  box-shadow: 0 0 14px rgba(140, 194, 255, 0.55);
 }

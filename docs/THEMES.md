@@ -1,229 +1,99 @@
 # Themes
 
-A theme is a full studio palette for the app's **own drawing**: the dash home screen (clock, date,
-rings, sky, motif, media card, equaliser, battery, toasts, status pills) and the whole phone app
-(backdrop, glass cards, hairlines, buttons, pills, toggles, check marks, typography and theme
-cards). It is purely local: nothing about the selected theme is ever sent to, or stored on, the
-dash. The dash's own theme setting is only read (`03 05`), never written. **Themes and all artwork in
-this repository are placeholder art and may be changed or replaced at any time.**
+TailGunner includes **16 themes** split across two shelves in the Dash tab: **Guerrilla 450
+colours (11)** and **Heritage editions (5)**. Theme selection stays strictly on the phone — nothing
+about your chosen theme is sent to or written on the motorcycle's dash. The dash's own theme byte
+(`03 05`) is read only.
 
-There are **16 palettes**, shown on two shelves in the Dash tab: **Guerrilla 450 colours (11)** and
-**Heritage editions (5)**. Each palette is named for its **colour and vibe**, and carries its own
-studio signature so switching themes changes the instrument's whole character, not just two accent
-colours:
+**All themes and rendered media in this repository are placeholders and may change.**
 
-- **Motif** — one signature artwork (`ThemeMotif`), all 16 different, drawn in the clear sky
-  corners of the dash home screen and on the phone's backdrop and theme cards.
-- **Lights** — key-light and second-pool centre/radius (`keyX/keyY/keyR`, `poolX/poolY/poolR` in
-  526×300 dash pixels), so every palette lights its own corner of the sky.
-- **Horizon** — six treatments (`SWEEP`, `BEAM`, `DASH`, `WAVE`, `ARCH`, `DOUBLE`), its own
-  height (`horizonY`, kept clear of the media card and status row) and a duotone colour pair.
-- **Texture** — eight subtle sky patterns (`NONE` clean, `GRID`, `DOTS`, `SCANLINE`, `DIAGONAL`,
-  `CONTOUR`, `WEAVE`, `STARS`) laid under the lights and motif.
-- **Rings** — five instrument ring styles (`TACHO`, `ORBIT`, `DIAL`, `MINIMAL`, `NONE`).
-- **Face** — five display typefaces (`GROTESK`, `CONDENSED`, `SERIF`, `MONO`, `BLACK`) applied to
-  the dash clock and the phone's headline typography.
+## Guerrilla 450 video themes (11)
 
-The dash canvas draws each one at the exact 526×300 stream geometry; the phone theme cards preview
-the same sky, lights, texture, horizon and motif mark, the Dash tab opens with a hero panel for the
-active palette, and selecting a card re-themes the whole app.
+Every factory finish ships as an **offline PC-rendered 16.0-second seamless MP4 loop**
+(`1052×600 @ 30 fps`, 480 frames, H.264 `yuv420p` `bt709`, `+faststart`, uncompressed in
+`app/src/main/res/raw/theme_*.mp4`) paired with a **lossless `1052×600` PNG poster** and a
+**`448×448` card crop** under `app/src/main/resources/com/tailgunner450/app/`.
 
-**Album art on the dash** is a separate home takeover, not a palette. With the toggle under **Media ?
-On the dash ? Album art on the dash** on (the default) and a media session playing a titled track, the
-dash home becomes the full-bleed sleeve described in [USAGE.md](USAGE.md#album-art-on-the-dash):
-cover art, cover wash, fitted *Title ? Artist* capsule, accent progress line and a pause badge. It
-sits above the theme's Full/City/Minimal home and below navigation, calls, safety states and toasts;
-turning it off or stopping playback brings the chosen theme home straight back. `NowPlayingTest` and
-`AlbumArtTest` cover the layout and fallbacks.
+Films are produced from `design/theme-videos/build_videos.py` and `render_videos.py` using
+4-pass linear HDR (`RGBA16F`), 4× stratified RGSS, SDF raymarching with 1-bounce glossy
+reflections, thin-film iridescence, chromatic dispersion, 2-iteration separable Gaussian bloom,
+optional shutter motion blur, and AgX filmic tone mapping. Every temporal frequency and camera
+path completes an exact integer cycle over `16.0 s`, so frame 480 wraps seamlessly to frame 0 with
+no crossfade blur or jump.
 
-### Procedural studio themes, Liquid Chrome and the Full → City → Minimal layers
+- **Phone UI previews** (`ThemeVideoBackdrop.kt`): play the muted 30 fps loop inside a
+  centre-cropped `TextureView` that pauses automatically when the window hides.
+- **Tripper Dash stream** (`ThemeVideoDashDecoder.kt`): decodes the exact same MP4 forward on the
+  ride render thread (`YUV_420_888`), applying a 2×2 luma box filter down to `526×300` at ≤ 6 fps.
+  No live GPU shader runs on the phone.
+- **Still fallback:** reduced motion, software canvases, tests, City/Minimal mode, custom
+  wallpapers, and Full mode with **Animated wallpaper on the dash** turned off draw the matching
+  lossless PNG poster instead.
 
-All eleven Guerrilla 450 colours carry procedural artwork. Nine colours (`cobaltcrest`, `waspseason`,
-`playanoir`, `gildedember`, `bronzepatina`, `ashfall`, `acidcanopy`, `scarletapex`, `apexnoir`) use
-original **colour-field studios**: abstract light scenes drawn entirely in code — ribbons, sweeps,
-ember veining, stratified patina, fog and pulse lines in each paint's palette. Their WebGL sources
-live in `design/theme-studios/<id>.html` (generated by `build_fields.py`), render offline to
-`raw/<id>.png` (1052x600) and are baked by `bake_assets.py` into `{id}_stage.webp` (1052x600, used
-for the Full-mode hero and 526x300 dash frame) and `{id}_card.webp` (448x448 focal crop for the
-theme-card grid). No photographic imagery, third-party artwork or shared template is used.
+| Theme | Factory finish | Film / scene | Motion chip | MP4 size |
+| --- | --- | --- | --- | ---: |
+| **Blue Hour** *(default)* | Twilight Blue (2026 Dash) | Optical Gyroid — smoked-sapphire minimal-surface glass vault with champagne-gold rim | Infinite Glass | `2.30 MB` |
+| **Porcelain Ice** | Brava Blue (Flash) | Gerstner ocean swell, porcelain foam, cobalt subsurface light | Infinite Swell | `2.48 MB` |
+| **Hornet Voltage** | Yellow Ribbon (Flash) | Stealth Carbon Turbine Array — faceted octagonal stators, hazard-gold bevels | Infinite Torque | `4.14 MB` |
+| **Ember Noir** | Playa Black (Dash) | Obsidian volcanic beach, caldera horizon glow, drifting embers | Infinite Tide | `1.08 MB` |
+| **Molten Gilt** | Gold Dip (Dash) | Curl-warped liquid gold over deep oxblood clearcoat lacquer | Infinite Gold | `5.81 MB` |
+| **Liquid Chrome** | Smoke Silver (Analogue) | CNC brushed-titanium airfoil louvers with sweeping studio reflections | Infinite Chrome | `5.05 MB` |
+| **Relic Bronze** | Peix Bronze | Underwater verdigris seabed with RGB Voronoi refractive caustics | Infinite Drift | `4.59 MB` |
+| **Moss & Ash** | Shadow Ash Green | Layered parallax monsoon ridges veiled in drifting mist | Infinite Mist | `0.71 MB` |
+| **Acid Bloom** | Apex Green (2026 Apex) | Hyperbolic emerald crystal cathedral — 6-fold mirrored dual-gyroid + iridescent plasma | Infinite Trip | `13.79 MB` |
+| **Redline Heat** | Apex Red (2026 Apex) | Midnight GP rumble kerb, rain-slick asphalt, brake-light ribbons | Infinite Apex | `1.38 MB` |
+| **Graphite Pulse** | Apex Black (2026 Apex) | Diagonal 2×2 twill stealth carbon matrix with sweeping crimson laser scan | Infinite Scan | `6.40 MB` |
 
-| Theme | Colour field in Full |
-|---|---|
-| **Porcelain Ice** | Ice-silk ribbons of cobalt and porcelain white sweep over deep navy, with a frost bloom and a few ice specks. |
-| **Hornet Voltage** | Wasp-yellow hazard bands slice diagonally across a deep violet field, edged with red and cyan fringes. |
-| **Ember Noir** | Glowing ember veins branch through velvet smoke over a dark umber ground, with gold sparks. |
-| **Molten Gilt** | Liquid gold ribbons flow across a crimson-to-oxblood field with a bright gold core and soft bokeh. |
-| **Relic Bronze** | Brushed bronze strata meet a verdigris patina slab, picked out by a soft museum light. |
-| **Moss & Ash** | Sage-lit fog drifts over charcoal slate with two low mist veils and sparse pale ash flecks. |
-| **Acid Bloom** | A single acid-lime light blade, fringed in cyan, cuts through dappled emerald canopy shadows. |
-| **Redline Heat** | A race-red light sweep with parallel speed streaks and a white-hot core crosses dark graphite weave. |
-| **Graphite Pulse** | A red ECG-style pulse line and faint echo run across a graphite field with a soft steel sheen. |
+Total theme pack: **`47.74 MB`** across 11 MP4 loops + **`5.19 MB`** across 11 poster PNGs (plus
+card crops and circular marks for `bluehour` and `quicksilver`). See
+[`design/theme-videos/pack/manifest.json`](../design/theme-videos/pack/manifest.json) for SHA-256
+hashes and seam verification metrics, and [`PLAY_STORE.md`](PLAY_STORE.md) for asset-delivery options.
 
-**Blue Hour — original Twilight Wing.** The former photographic Blue Hour pair
-(`bluehour_studio.webp`, `bluehour_atelier_backdrop.webp`) is gone; no Royal Enfield photo assets
-ship. `design/theme-studios/bluehour.html` is a flagship SDF-ray-marched WebGL studio scene: a
-cantilevered Twilight Blue lacquer wing with icy strip reflections, champagne-gold coachlines and
-two gold tail strakes rising on a forged-carbon swan-neck keel from a machined gunmetal plinth, a
-warm golden projector optic in a bronze barrel with a gold bezel and orbit crescent, a wet mirror
-floor with an amber pool, and a deep blue-hour cyclorama with leaning light shafts, dusk band,
-mist and bokeh. `build_bluehour_stage.py` bakes `bluehour_stage.webp` (1052x600),
-`bluehour_card.webp` (448x448) and `bluehour_mark.webp` (192x192 circular). The launcher and splash
-icons are a separate original **Winged T seal** (`design/icon/`), not a crop of Blue Hour.
+## Heritage editions (5)
 
-**Liquid Chrome (`quicksilver`) is fully procedural.** Its three bitmap assets
-(`quicksilver_studio.webp`, `quicksilver_stage.webp`, `quicksilver_card.webp`) are removed. The
-studio is one live AGSL `RuntimeShader` in `LiquidChromeArt.kt` that raymarches a liquid-chrome ring
-and two mercury droplets on a mirror-black steel floor in front of a brushed graphite wall, a
-machined porthole with ten bolts and specular arcs, and an overhead linear LED. Hardware-accelerated
-screens run the hero live at half resolution and ~12 fps for the slow ripples, LED shimmer and
-drifting dust motes (reduced motion holds the static frame). Exact PNG renders of that same shader
-are shipped at native sizes — `liquidchrome_dash.png` (526x300), `liquidchrome_hero.png`
-(1052x600), `liquidchrome_card.png` (448x448) and `liquidchrome_mark.png` (192x192 circular crop) —
-and are used for the 526x300 dash frame, cards, software previews and tests. In Full mode on a ride,
-`Animated wallpaper on the dash` (default on) paints the live shader straight into the 6 fps hardware
-encoder surface; switched off, or whenever the surface is software or the shader is unavailable,
-the exact baked PNG frame is streamed instead. The phone's Ride and Dash previews also layer the
-live shader under an overlay-only clock/status frame, so the preview moves too while standing by and
-during a ride. The hero chips read `Live Chrome`, `Raymarched Studio`, `Liquid Surface`, `Mirror
-Floor`, `Type Condensed`; the card tag reads `LIVE`.
+Original Canvas/vector themes drawn directly in code (`Themes.kt`):
 
-**Live studio FX.** Every studio theme and Blue Hour runs a hardware AGSL `RuntimeShader` pass
-(`StudioFx.kt`) over the baked stage. The nine colour fields share one compact pass that is
-parametrised per colour: gentle breathing zoom and drift, a travelling soft light band in the
-theme's accent colours, and theme-tinted drifting motes. Blue Hour keeps its own choreography:
-flowing lacquer pigments with a travelling clearcoat band and metallic-flake sparkles, a breathing
-golden optic with an anamorphic streak, bezel and strake glints, wet-floor ripples and pools,
-drifting mist, volumetric rays and cool/warm dust motes. Periodic terms divide 3600 s (seamless
-loop); overlays stay off the left copy zone. Compose draws the pass at half resolution (~12 fps) for
-the hero and Ride/Dash previews; the ride encoder canvas runs it at 6 fps in Full mode when
-`Animated wallpaper on the dash` is on. Software canvases, reduced motion, the toggle off or a
-failed compile fall back to the baked stage. Each hero adds its own `StudioFx.motionLabel` live-FX
-chip, and the previews layer the live backdrop under an overlay-only clock/status frame.
+| Theme | Inspiration | Signature |
+| --- | --- | --- |
+| **Gilded Madras** | 2021 120th Anniversary Twins | Black Chrome, brass Madras pinstripes, weave texture, serif clock |
+| **Kaleido Rush** | 2026 Classic 650 125th Anniversary | Colour-shift fan, clean sky, wave horizon, heavy black clock |
+| **Olive Squadron** | 1940–45 WD/RE "Flying Flea" 125 | Olive drab, stencilled star roundel, dotted sky, mono clock |
+| **Cherry Chrome** | 1965–67 Continental GT 250 | Twin chrome-bezelled gauges, cherry redline arcs, engineering grid |
+| **Tricolour Blitz** | 2025 Shotgun 650 × ICON | Tri-tone ribbons, starlit navy sky, beam horizon, condensed clock |
 
-The same art is used in the 526x300 dash frame (and phone Dash Preview) and the Dash tab's
-active-theme hero. For the nine colour fields the full-size stage stays in `ThemeStudioArt`, a
-single-entry cache that decodes only the active theme (`{id}_stage.webp` 1052x600); Blue Hour's own
-`BlueHourStudioArt` holds its stage, card and mark; one active 1052x600 stage is about 2.4 MB
-decoded in memory with no per-frame allocation or decode work. Compose loads the stage on
-`Dispatchers.IO` and draws it only once ready, so tapping a theme never blocks the UI thread on
-decoding. The 526x300 dash frame adds soft top and bottom legibility scrims over the stage so the
-white clock/date/hint and status text stay readable. Each theme also has four scene chips and a
-focal point that drives the circular hero roundel crop.
+## Home modes (`DashMode`)
 
-**Every Guerrilla card shows its studio, selected or not.** Each of the nine colour fields ships a
-compact 448x448 opaque card preview (`{id}_card.webp`) baked offline from the same stage as a focal
-square crop. `ThemeStudioCardArt` decodes each preview lazily once off the UI thread when its card
-first appears and keeps all nine while the app is visible, so the Dash tab never decodes full stages
-for the grid; only the border and check badge change when a card is selected. When the app goes to
-the background (`ON_STOP`, e.g. during a ride in Maps) the nine previews are released
-(`ThemeStudioCardArt.release()`) and reload lazily on return. Liquid Chrome's card draws the exact
-baked studio PNG, tagged `LIVE`; Blue Hour and the nine colour-field cards read `STUDIO`, each
-showing its own four scene chips plus a live-FX chip; the five Heritage cards keep their vector
-scene and traced motif.
+| Mode | Guerrilla 450 film themes (11) | Heritage editions (5) |
+| --- | --- | --- |
+| **Full** *(default)* | Seamless 16 s MP4 film (or lossless PNG poster if motion is off) + full info layer; the custom wallpaper playlist overrides the backdrop under legibility scrims | Vector signature sky + full info layer; custom wallpaper playlist override |
+| **City** | Layered vector sky (gradient, lights, texture, motif, horizon, rings) + full info layer; ignores wallpaper | Plain vertical sky gradient + full info layer |
+| **Minimal** | Plain vertical sky gradient + full info layer | Flat `bgBottom` + clock only |
 
-**Home presentation layers** (`DashMode`, stored as before under `dashMode`):
+**Album art mode** is a separate takeover: when **Media → On the dash → Album art on the dash** is
+on (default) and a titled track plays with no active navigation, the home frame becomes the cover
+sleeve with blurred wash, *Title · Artist* capsule, accent progress line, and pause badge.
+Navigation, calls, safety states, and toasts always take priority.
 
-| Mode | Nine colour fields + Liquid Chrome | Blue Hour and the five Heritage editions |
-|---|---|---|
-| **Full** *(default)* | Procedural colour field with live AGSL FX (or Liquid Chrome's live procedural studio) + full info layer; a custom wallpaper overrides the background with the same scrims. | Blue Hour's original Twilight Wing with live AGSL FX, or Heritage signature sky + horizon/rings; full info layer; wallpaper override. |
-| **City** | The previous Full layered sky (gradient, key/second light pools, texture, motif, horizon, rings) + full info layer; ignores wallpaper. | Plain vertical sky gradient + full info layer; ignores wallpaper. |
-| **Minimal** | The previous City plain vertical sky gradient + the full info layer (clock, date, media card or idle hint, status row). | Flat `bgBottom` + clock only; no date, media, hint or status. |
+**Custom wallpapers.** The **Dash → Wallpaper** card manages a local playlist of up to eight
+photos and MP4 videos under `files/wallpapers/` (`index.json` plus each photo, video and video
+poster). **Add photos** downscales images to at most `1.5×` dash size (`1578×900`);
+**Add video** accepts up to 1080p, 30 s and 80 MB and generates a `1052×600` poster. Photos hold
+for the **Photo hold** interval (`10`, `20`, `40` or `60` s) and videos play their full length, then
+the playlist loops. **Horizontal focus**, **Vertical focus**, and **Zoom** (`1.0–2.2×`) frame
+photos; videos are centre-cropped. `WallpaperPlayback` is the single schedule used by the dash
+renderer (`DashVideoDecoder` decodes imported clips at ≤ 6 fps) and by the phone preview
+(`WallpaperBackdrop` plays videos in a clipped `TextureView`). With **Animated wallpaper on the
+dash** off, only the first entry is shown as a still. City and Minimal ignore custom wallpapers.
 
-**Custom wallpapers.** **Setup ? Wallpaper ? Choose photo** opens the system photo picker. The
-chosen image is downscaled to at most about 1.5? dash size (1578?900) and saved as a JPEG in
-app-private storage (`dash_wallpaper.jpg`); it is never uploaded. **Horizontal focus**, **Vertical
-focus** and **Zoom** (1.0?2.2?) sliders reframe it live in the preview. In Full mode the wallpaper
-replaces the theme background under the same legibility scrims for every palette; City and Minimal
-keep their drawn sky. **Remove** deletes the file and returns to the theme art. Album art mode,
-navigation, calls and toasts still take precedence over the home screen.
+## Rebuild theme films
 
-Navigation, maps, safety states, the call pill and toasts are pixel-identical across all modes.
-Blue Hour's legacy City/Minimal rendering and all five Heritage themes keep their previous behaviour
-exactly. `DashModeRenderTest` pins the re-layering for every studio theme, Liquid Chrome's mode sheet,
-the legacy semantics for Blue Hour and Heritage, and calls/toasts precedence.
-`ThemeStudioArtTest` covers the nine stage assets (WebP checks, dimensions, opacity, size budget,
-unique chips/focus), lazy single-entry cache, warm/cold frame determinism and the software fallback
-where `liveWallpaper = true` renders the exact baked still for all nine themes and Blue Hour;
-`StudioFxTest` pins the ten AGSL programs' sampler interface, uniqueness and motion labels
-(Robolectric cannot compile child-sampler AGSL, so program compilation is verified on-device via
-`StudioFx` logcat and visual motion diffs); `ThemeStudioCardArtTest` covers the nine card previews
-(size budget, opaque 448x448 decode, lazy cached decode, rejected ids); `BlueHourStudioArtTest`
-pins the original `bluehour_stage.webp` (1052x600), `bluehour_card.webp` (448x448) and
-`bluehour_mark.webp` (192x192) assets, confirms the old photographic Blue Hour resources are gone,
-and checks deterministic Full rendering + software fallback; `LiquidChromeArtTest` compiles the AGSL
-program, checks live shaders refuse software canvases, validates the exact baked PNGs (sizes,
-opacity, colour range, circular mark), checks the live dash option falls back to the PNG on
-software, and renders the procedural hero and cards; and `ThemeCardStudioRenderTest` renders a
-studio card selected and unselected and asserts the interior is pixel-identical (the regression
-guard for the card art bug). `ThemeRenderTest`, `DashModeRenderTest` and `PhoneUiRenderTest` write
-the 526x300 Full/City/Minimal frames and phone sheets under `app/build/theme-sheet/` for review.
+```powershell
+python -u design/theme-videos/build_videos.py
+python -u design/theme-videos/render_videos.py
+# Or a single theme:
+python -u design/theme-videos/render_videos.py --only bluehour
+```
 
-### Guerrilla 450 colours (11)
-
-Every factory finish of the Guerrilla 450, translated into instrument light. The paint name is in
-each blurb so the theme is easy to match to the bike in the garage.
-
-| Theme | Guerrilla 450 finish | Studio signature | How the palette and layers read on the glass |
-|---|---|---|---|
-| **Blue Hour** *(default)* | **Twilight Blue** (2026 Dash) | Twilight Wing · Cobalt Lacquer · Gold Optic · Grotesk | The flagship, sampled from the paint and rebuilt as an original studio piece: a cantilevered twilight-blue lacquer wing with icy strip reflections, gold coachlines and tail strakes on a forged-carbon swan-neck keel and machined gunmetal plinth, a warm golden projector optic in a bronze barrel, and a wet mirror floor under a deep blue-hour cyclorama with leaning light shafts, mist and bokeh. Full mode runs its live AGSL FX pass; City and Minimal keep the legacy navy-cobalt layers, gold-to-ice horizon sweep, star field and grotesk clock. |
-| **Porcelain Ice** | **Brava Blue** (Flash) | Prism shards · Arch · Slant · Dial · Condensed | Porcelain-white tank and tail, cobalt graphics and blue rims. Bright marine sky, a top-right porcelain key light, slanted shards, arched porcelain-to-cobalt horizon and dial ticks. |
-| **Hornet Voltage** | **Yellow Ribbon** (Flash) | Hornet stripes · Beam · Scan · Tacho · Black | Wasp-yellow tank, blacked-out body, violet tail and rims. Warm left key light, violet right pool, hornet stripes, beam horizon, scanlines and a heavy black clock. |
-| **Ember Noir** | **Playa Black** (Dash) | Flare burst · Beam · Scan · Minimal · Serif | All-black paint with the red and golden tank flash. Smouldering midnight: red-gold flare burst, signal-red-to-gold beam horizon, scanlines, minimal arcs and a serif clock. |
-| **Molten Gilt** | **Gold Dip** (Dash) | Gilt swashes · Double · Contour · Dial · Serif | Liquid-gold tank and tail against the crimson nose and front mudguard. Molten top-left key, crimson low-right pool, nested gilt swashes, double horizon, contour lines and a serif clock. |
-| **Liquid Chrome** | **Smoke Silver** (Analogue) | Live chrome · Raymarched · Mirror floor · Condensed | Silver-grey tank and panels over blacked-out steel. The Full scene is a live procedural studio: a raymarched liquid-chrome ring and droplets on black steel under a machined porthole and linear LED, with graphite palette, grid, orbit arcs and a condensed clock around it. |
-| **Relic Bronze** | **Peix Bronze** | Patina rings · Wave · Contour · Orbit · Serif | Stealthy bronze bodywork with a cool verdigris second light. Patina rings, warm-to-verdigris wave horizon, contour lines, orbit arcs and a serif clock. |
-| **Moss & Ash** | **Shadow Ash Green** | Ash drifts · Wave · Dots · Minimal · Serif | Charcoal-green tank. Soft top-centre sage key, dry-grass pool, ash drifts, low dots, sage-to-ash wave horizon and a quiet serif clock. |
-| **Acid Bloom** | **Apex Green** (2026 Apex) | Lime slash · Beam · Scan · Orbit · Black | Deep green-teal body, fluoro-lime tank slash and blue tail. Acid-lime slash, lime-to-blue beam horizon, scanlines, blue tail pool, orbit arcs and a black clock. |
-| **Redline Heat** | **Apex Red** (2026 Apex) | Racing chevrons · Sweep · Slant · Tacho · Black | Race-red tank, dark graphite graphics, red rim tape. Red key top-right, graphite pool low-left, racing chevrons, slanted texture, tacho sweep and a heavy black clock. |
-| **Graphite Pulse** | **Apex Black** (2026 Apex) | Redline pulse · Dash · Grid · Dial · Mono | Graphite tank and side panels with red Royal Enfield graphics and red rim tape. ECG redline pulse, dashed horizon, grid, dial ticks and a mono clock. |
-
-### Heritage editions (5)
-
-| Theme | Limited edition | Studio signature | How the palette and layers read on the glass |
-|---|---|---|---|
-| **Gilded Madras** | 2021 **120th Anniversary Twins** (Interceptor & Continental GT 650) | Madras lattice · Double · Weave · Dial · Serif | Black Chrome tank, hand-painted gold Madras pinstripes, Kumbakonam brass badge and brown quilted seat. Brass-to-saddle double horizon, Madras pinstripe lattice, weave texture, warm low-left pool and a serif clock. |
-| **Kaleido Rush** | 2026 **Classic 650 125th Anniversary "Hypershift"** | Colour-shift fan · Wave · Clean · Orbit · Black | Red-gold-green colour-shift paint over a brass base, gold 125 crest, brown leather seat. A red-to-gold-and-green colour-shift fan, clean sky, wave horizon, green pool, orbit arcs and a black clock. |
-| **Olive Squadron** | 1940–45 **WD/RE "Flying Flea" 125** | Stencil star · Dash · Dots · Tacho · Mono | Olive drab (SCC 15) and service brown (SCC 2) with khaki stencil markings. Stencilled star and roundel, dotted drab sky, dashed horizon, service-brown pool and a mono field clock. |
-| **Cherry Chrome** | 1965–67 **Continental GT 250** | Ton-Up gauges · Double · Grid · Tacho · Serif | Cherry-red glassfibre tank, polychrome-silver frame, chrome and clip-ons. Ton-up cockpit: twin chrome-bezelled gauges (big speedo top-left, tach top-right) with sweep ticks, cherry redline arcs and cherry needles, over a cherry-to-chrome double horizon, steel-blue engineering grid, tacho ticks and a serif clock. |
-| **Tricolour Blitz** | 2025 **Shotgun 650 × ICON Motorsports Edition** | Tricolour ribbons · Beam · Stars · Tacho · Condensed | Red, white and blue tri-tone livery, gold contrast-cut rims, blue shock springs, red seat. Tricolour ribbons and stars, starlit navy sky, blue-to-red beam horizon, red pool and a condensed clock. |
-
-**Blue Hour** (`bluehour`) is the Twilight Blue flagship and the app's default palette: it leads
-the Guerrilla shelf, is used on first install, and is the fallback whenever a stored id no longer
-exists. Its palette is rebuilt sample-by-sample from the paint — three-stop twilight sky, cobalt key
-light, violet-indigo second pool, gold-to-ice-azure horizon, ice-azure accent, gold ETA and pale-gold
-date. Full mode now shows the original **Twilight Wing**: a cantilevered twilight-blue lacquer
-wing with icy strip reflections, gold coachlines and tail strakes on a forged-carbon swan-neck
-keel and gunmetal plinth, a warm golden projector optic in a bronze barrel, and a wet mirror floor
-with an amber pool under a blue-hour cyclorama with mist and volumetric shafts; its live AGSL pass
-adds flowing lacquer pigments, a travelling clearcoat band and fine flake sparkles, a breathing
-optic with anamorphic streak, gold glints, floor ripples, a pedestal ring pulse, rays and drifting
-dust. The City and Minimal modes keep the legacy twilight sky, afterglow, orbit
-rings and grotesk clock. The horizon glow and line show only while the home screen is showing
-without a wallpaper.
-
-The six earlier generic palettes (Carbon Amber, Midnight Lime, Ridge Copper, Monsoon Teal, Dusk
-Violet and Heritage Brass) were retired when the catalogue was trimmed to the bike's own colours and
-the heritage editions; a device that still had one of those ids stored simply lands on Blue Hour.
-No other stored setting is affected, and nothing about the selected theme is ever sent to the dash.
-All 16 ids are unchanged from the trimmed catalogue, so existing stored choices keep resolving to
-the same colours under their new colour-and-vibe names.
-
-All 16 palettes use the studio layers, driven by optional `DashTheme` fields: a **three-stop
-vertical sky** (`bgMid`) that stays visible, a **translucent key light** (`glow` painted as a fading
-pool instead of the legacy opaque one), a **second light pool** (`glow2`), a **duotone horizon**
-(`horizon` sweeping into `horizon2`) with its crown tick, matching tinted glass, panels, call pill,
-toast, hairline, wallpaper scrim, date ink and ETA ink, plus the character layers described above
-(`motif`, `horizonStyle`, `horizonY`, `pattern`, `rings`, `face`, `keyX/keyY/keyR`,
-`poolX/poolY/poolR`). The phone theme card, the active-theme hero panel and the idle preview mirror
-the same sky, lights, texture, horizon and motif. Palettes that leave `bgMid`/`glow2` unset still
-get the original two-stop, single opaque-pool renderer path, but no catalogue palette does.
-`ThemesTest` checks unique ids and colour-and-vibe names on the two shelves, Blue Hour's flagship
-values (palette and studio signature), Cherry Chrome's ton-up cockpit signature, that the six
-retired palettes stay gone, that every palette
-carries all the studio layers (one distinct motif each, every horizon/pattern/face style used,
-geometry inside the 526×300 frame and the horizon in its safe band), and contrast on **every**
-surface: `ink` ≥ 7:1 on each sky stop, the key light, the second light pool's peak and media glass,
-`muted` ≥ 4.5:1 on each sky stop, both light pools, glass, panels, call pill and toast, the status
-label on the second pool, `accent`/`etaInk`/`subInk` ≥ 4.5:1 where they carry text, and accent
-glyphs, `accent2` and horizon motifs ≥ 3:1 on the turn-card panel and sky. Themes remain
-phone-local; switching one never sends anything to the dash.
+`ThemeVideoTest`, `ThemeStudioArtTest`, `ThemeStudioCardArtTest`, `BlueHourStudioArtTest`,
+`LiquidChromeArtTest`, `ThemesTest`, and `DashModeRenderTest` verify MP4 headers, posters, cache
+bounds, contrast ratios (WCAG AA/AAA), and mode precedence.

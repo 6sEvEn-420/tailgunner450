@@ -25,7 +25,7 @@ logs or use the built-in simulator instead. For security or privacy problems, fo
 
 ## Contributing and access
 
-TailGunner welcomes contributors ? see [`CONTRIBUTING.md`](CONTRIBUTING.md) and
+TailGunner welcomes contributors — see [`CONTRIBUTING.md`](CONTRIBUTING.md) and
 [`GOVERNANCE.md`](../GOVERNANCE.md). Collaborator access is invite-only and reviewed by the owner
 personally; open an **Access request** issue if you would like to be considered.
 

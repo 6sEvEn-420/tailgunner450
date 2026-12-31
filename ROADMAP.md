@@ -1,49 +1,47 @@
 # Roadmap
 
-**TailGunner is at v1.1.0 — this is just the start.** More features are on the way across
-navigation, media and themes. This page is a direction, not a promise: there are no dates, and the
-owner decides what ships. See [`GOVERNANCE.md`](GOVERNANCE.md).
+TailGunner is at **v1.1.0**. This file tracks direction, not fixed dates or delivery promises.
+See [`GOVERNANCE.md`](GOVERNANCE.md) for how decisions are made.
 
-## Now — prove it on the motorcycle
+## Now — validate on the motorcycle
 
-- Complete the staged on-bike test plan in [`docs/VERIFICATION.md`](docs/VERIFICATION.md): real
-  `RE_*` Wi-Fi and K1G handshake, H.264 decode and latency on the round glass, physical stick codes,
-  call key injection, daylight legibility, and the first full ride with **Ride Lock** and **Album art
-  on the dash**.
-- Fix whatever the bike pass finds, starting with the items under
+- Run the staged bike pass in [`docs/VERIFICATION.md`](docs/VERIFICATION.md): real `RE_*` Wi-Fi and
+  K1G handshake, H.264 decode and latency on the round glass, physical stick codes, call control,
+  daylight legibility, and full-ride testing with **Ride Lock** and **Album art on the dash**.
+- Fix issues found on hardware, prioritizing the items under
   [Still needs the motorcycle](docs/VERIFICATION.md#still-needs-the-motorcycle).
-- Install v1.1.0 on the test phone and repeat the on-phone checks; the v1.0.0 results are
-  summarised in [`docs/VERIFICATION.md`](docs/VERIFICATION.md).
+- Benchmark the bundled 16 s MP4 film decoder (`ThemeVideoDashDecoder`) on multiple Android 14–17
+  phones for memory, CPU temperature, and loop smoothness.
 
-## Next — coming soon
+## Next
 
-- **Navigation polish.** Keep improving the screen-off navigation path, crop and round-glass
-  layout, and the turn pill / ETA chip.
-- **Media and album art mode.** Refinements to the full-bleed album art home screen, cover-art
-  handling and media controls.
-- **More studio themes and art.** New themes and finishing work; remember every theme and all
-  artwork in the repo today are placeholders and may change.
-- **Easier setup and install.** Smoother first-run guidance and build/install helpers for users and
-  contributors.
-- **Community-requested features.** Open an issue with the problem and the ride it solves.
+- **Navigation polish.** Tighten crop framing, round-visor turn pill spacing, and daylight contrast.
+- **Media and album art.** Smooth cover-art transitions, better long-title handling, and refined
+  playback controls.
+- **Theme film delivery.** Decide between keeping the 47.74 MB `1052×600` MP4 pack bundled, shipping
+  smaller `526×300` dash-native loops, or using Play Asset Delivery / optional downloads.
+- **Play Store preparation.** Complete the dual-flavor split and checklist in
+  [`docs/PLAY_STORE.md`](docs/PLAY_STORE.md) (dedicated upload keystore, R8 verification, store
+  listing screenshots, and policy-compliant API surface for a Play build).
+- **Custom live wallpapers.** Validate imported photos, 1080p MP4 loops and photo slideshows on a
+  real ride for decode cost, thermal load and loop smoothness with **Animated wallpaper on the
+  dash**; write the results into [`docs/VERIFICATION.md`](docs/VERIFICATION.md).
+- **Easier onboarding.** Clearer Shizuku troubleshooting and first-run status checks.
 
 ## Exploring
 
-- Better offline behaviour (today the offline story is Google Maps offline maps plus TailGunner's
-  home screen, media and calls; there is no built-in offline routing engine).
-- How releases should be distributed beyond building from source; the current release APK is
-  debug-signed for personal sideloading only and this has not been decided yet.
+- Improved offline behaviour beyond Google Maps offline maps and TailGunner's local home/media/calls.
+- Signed GitHub Releases for riders who prefer not to build from source.
+- More wallpaper sources (for example animated GIF support) if riders ask for it.
 
 ## Not planned
 
-- Firmware modification, ECU tuning, flashing the Tripper Dash or changing vehicle settings.
-- Accounts, ads, telemetry, cloud sync or a backend.
-- Support for other dash hardware, iOS or the Play Store.
-- Presenting TailGunner as an official Royal Enfield, Google or partner product.
+- Firmware modification, ECU tuning, flashing the Tripper Dash, or changing vehicle settings.
+- Accounts, ads, analytics, telemetry, cloud sync, or a project backend.
+- iOS support or unrelated dash hardware.
+- Presenting TailGunner as an official Royal Enfield or Google product.
 
 ## How to help
 
-- Use it, read the [troubleshooting guide](docs/TROUBLESHOOTING.md), and report what broke.
-- Try the bike checklist if you own a Guerrilla 450 with the round Tripper Dash.
-- Send focused pull requests — [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) explains how.
-  Write access is owner-approved only; ask first if that is what you need.
+Report bugs, share bike-test results, or open focused pull requests. See
+[`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) and [`GOVERNANCE.md`](GOVERNANCE.md).

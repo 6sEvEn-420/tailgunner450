@@ -32,8 +32,7 @@ contributing and is granted only by the owner, one request at a time.
 - A useful request shows a real record in this repository: merged pull requests, triaged issues,
   documentation or design work, and what you would like to maintain. Nothing is promised by asking.
 - **Only the owner** adds collaborators, changes repository settings, topics, visibility, releases,
-  signing, topics or licences. Agents and contributors must not add collaborators or grant access on
-  their own.
+  signing, or licences. Contributors must not add collaborators or grant access on their own.
 - Access can be reviewed or removed if a collaborator is inactive or breaks the code of conduct.
 
 ## Reviews and decisions

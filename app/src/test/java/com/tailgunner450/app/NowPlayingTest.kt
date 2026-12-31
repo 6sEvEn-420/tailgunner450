@@ -227,20 +227,42 @@ class NowPlayingTest {
 
     @Test
     fun renderNowPlayingReviewSheets() {
+        val S = NowPlayingLayout.STAGE_PX.toFloat()
         val stage = Bitmap.createBitmap(NowPlayingLayout.STAGE_PX, NowPlayingLayout.STAGE_PX, Bitmap.Config.ARGB_8888)
         val sc = Canvas(stage)
+        sc.save()
+        sc.scale(S / 560f, S / 560f)
         val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-        p.color = Color.rgb(16, 36, 74); sc.drawRect(0f, 0f, 560f, 560f, p)
-        p.color = Color.rgb(230, 140, 70); sc.drawCircle(360f, 220f, 210f, p)
-        p.color = Color.rgb(240, 214, 150); sc.drawCircle(140f, 430f, 120f, p)
-        p.color = Color.rgb(20, 22, 28); sc.drawRect(0f, 430f, 560f, 560f, p)
-        val media = MediaInfo(title = "Empire State Of Mind", artist = "JAŸ-Z, Alicia Keys", album = "The Blueprint 3", playing = true, packageName = "com.spotify.music", available = true, positionMs = 41_000, durationMs = 100_000, playbackSpeed = 1f, positionAtWallMs = 0L)
+        p.color = Color.rgb(14, 30, 62); sc.drawRect(0f, 0f, 560f, 560f, p)
+        // Rich studio twilight sleeve gradient + skyline bands for the review render.
+        p.shader = android.graphics.LinearGradient(
+            0f, 0f, 0f, 560f,
+            intArrayOf(Color.rgb(12, 24, 52), Color.rgb(28, 48, 86), Color.rgb(16, 18, 26)),
+            floatArrayOf(0f, 0.62f, 1f),
+            android.graphics.Shader.TileMode.CLAMP
+        )
+        sc.drawRect(0f, 0f, 560f, 560f, p)
+        p.shader = null
+        p.color = Color.rgb(235, 146, 68); sc.drawCircle(356f, 214f, 188f, p)
+        p.color = Color.rgb(245, 216, 152); sc.drawCircle(152f, 412f, 110f, p)
+        p.color = Color.rgb(16, 18, 24); sc.drawRect(0f, 428f, 560f, 560f, p)
+        sc.restore()
+        val media = MediaInfo(title = "Empire State Of Mind", artist = "JAY-Z, Alicia Keys", album = "The Blueprint 3", playing = true, packageName = "com.spotify.music", available = true, positionMs = 41_000, durationMs = 100_000, playbackSpeed = 1f, positionAtWallMs = 0L)
         val key = AlbumArtPolicy.trackKey(media.packageName, media.title, media.artist, media.album)
         // Derive the wash and accent from the stage exactly as the store worker does.
-        val backdrop = Bitmap.createBitmap(64, 36, Bitmap.Config.ARGB_8888)
-        sc.scale(64f / 560f, 36f / 560f)
-        sc.drawBitmap(stage, 0f, 0f, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
-        val accent = NowPlayingAccent.fromPixels(IntArray(48 * 48) { i -> stage.getPixel((i % 48) * 11, (i / 48) * 11) })
+        val backdrop = Bitmap.createBitmap(NowPlayingLayout.BACKDROP_W, NowPlayingLayout.BACKDROP_H, Bitmap.Config.ARGB_8888)
+        Canvas(backdrop).drawBitmap(
+            stage,
+            android.graphics.Rect(0, 0, stage.width, stage.height),
+            android.graphics.Rect(0, 0, backdrop.width, backdrop.height),
+            android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+        )
+        val accentStep = (NowPlayingLayout.STAGE_PX / 48).coerceAtLeast(1)
+        val accent = NowPlayingAccent.fromPixels(
+            IntArray(48 * 48) { i ->
+                stage.getPixel(((i % 48) * accentStep).coerceAtMost(stage.width - 1), ((i / 48) * accentStep).coerceAtMost(stage.height - 1))
+            }
+        )
         val art = AlbumArt(key, null, stage, backdrop, accent)
         val np = NowPlayingState.snapshot(media, art, enabled = true, nowMs = 0L)
         assertTrue("review snapshot must be active", np.active)

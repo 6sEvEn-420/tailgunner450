@@ -6,14 +6,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 
 /**
- * Blue Hour's original "Twilight Blue - Twilight Wing" artwork. Replaces the earlier
- * photographic Twilight Blue source assets with a bespoke procedural editorial studio render
- * (`bluehour_stage.webp`, 1052x600), a focal 448x448 card crop (`bluehour_card.webp`) and a
- * circular 192x192 hero/app roundel (`bluehour_mark.webp`). All three are original renders from
- * `design/theme-studios/bluehour.html` and covered by the MIT licence.
- *
- * The WebP files ship as Android classpath resources and are streamed into BitmapFactory on first
- * use: one decode per bitmap, shared between the ride canvas and Compose.
+ * Blue Hour's "Optical Gyroid" still artwork from the theme film's lossless poster:
+ * `bluehour_stage.png` (1052x600), `bluehour_card.png` (448x448) and
+ * `bluehour_mark.png` (192x192 circular roundel). The 16-second film is `theme_bluehour.mp4`
+ * (see [ThemeVideo]); these PNGs are the non-animated / poster path.
  */
 object BlueHourStudioArt {
     const val STAGE_WIDTH = 1052
@@ -22,9 +18,9 @@ object BlueHourStudioArt {
     const val MARK_SIZE = 192
 
     private const val RES_PREFIX = "com/tailgunner450/app/"
-    private const val STAGE_RESOURCE = RES_PREFIX + "bluehour_stage.webp"
-    private const val CARD_RESOURCE = RES_PREFIX + "bluehour_card.webp"
-    private const val MARK_RESOURCE = RES_PREFIX + "bluehour_mark.webp"
+    private const val STAGE_RESOURCE = RES_PREFIX + "bluehour_stage.png"
+    private const val CARD_RESOURCE = RES_PREFIX + "bluehour_card.png"
+    private const val MARK_RESOURCE = RES_PREFIX + "bluehour_mark.png"
 
     private fun decode(resource: String, label: String): Bitmap {
         val stream = BlueHourStudioArt::class.java.classLoader?.getResourceAsStream(resource)

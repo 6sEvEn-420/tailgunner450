@@ -18,10 +18,10 @@ import java.util.Calendar
 import java.util.GregorianCalendar
 
 /**
- * Contract for Blue Hour's original Twilight Wing artwork: the baked stage, card and mark are
- * compact original renders, decode once into ARGB_8888 bitmaps shared by Canvas and Compose, and
- * keep the live-FX software fallback byte-identical to the still stage. The old photographic
- * Royal Enfield Blue Hour resources must never ship again.
+ * Contract for Blue Hour's Optical Gyroid theme film poster, card and mark: compact lossless PNG
+ * stills, decoded once into ARGB_8888 bitmaps shared by Canvas and Compose, with the software
+ * fallback byte-identical to the poster. The old photographic Royal Enfield Blue Hour resources
+ * must never ship again.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -36,9 +36,6 @@ class BlueHourStudioArtTest {
         ) { "Missing test resource $path" }
         return stream.use { it.readBytes() }
     }
-
-    private fun ascii(bytes: ByteArray, offset: Int, length: Int): String =
-        String(bytes, offset, length, Charsets.US_ASCII)
 
     private fun assertOpaqueArtwork(bitmap: Bitmap, label: String) {
         assertFalse("$label recycled", bitmap.isRecycled)
@@ -57,17 +54,17 @@ class BlueHourStudioArtTest {
 
     @Test
     fun originalStageCardAndMarkAreCompactAndDecodeAtExpectedSizes() {
-        for (name in listOf("bluehour_stage.webp", "bluehour_card.webp", "bluehour_mark.webp")) {
+        val pngMagic = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+        for (name in listOf("bluehour_stage.png", "bluehour_card.png", "bluehour_mark.png")) {
             val bytes = resourceBytes("com/tailgunner450/app/$name")
-            assertEquals("RIFF header for $name", "RIFF", ascii(bytes, 0, 4))
-            assertEquals("WEBP header for $name", "WEBP", ascii(bytes, 8, 4))
+            assertTrue("PNG magic for $name", bytes.size > 8 && bytes.sliceArray(0 until 8).contentEquals(pngMagic))
         }
-        val stageBytes = resourceBytes("com/tailgunner450/app/bluehour_stage.webp")
-        val cardBytes = resourceBytes("com/tailgunner450/app/bluehour_card.webp")
-        val markBytes = resourceBytes("com/tailgunner450/app/bluehour_mark.webp")
-        assertTrue("stage compact: ${stageBytes.size} B", stageBytes.size < 90_000)
-        assertTrue("card compact: ${cardBytes.size} B", cardBytes.size < 35_000)
-        assertTrue("mark compact: ${markBytes.size} B", markBytes.size < 30_000)
+        val stageBytes = resourceBytes("com/tailgunner450/app/bluehour_stage.png")
+        val cardBytes = resourceBytes("com/tailgunner450/app/bluehour_card.png")
+        val markBytes = resourceBytes("com/tailgunner450/app/bluehour_mark.png")
+        assertTrue("stage lossless PNG compact: ${stageBytes.size} B", stageBytes.size < 1_500_000)
+        assertTrue("card lossless PNG compact: ${cardBytes.size} B", cardBytes.size < 600_000)
+        assertTrue("mark lossless PNG compact: ${markBytes.size} B", markBytes.size < 200_000)
 
         val stage = BlueHourStudioArt.stageBitmap
         assertEquals(1052, stage.width)

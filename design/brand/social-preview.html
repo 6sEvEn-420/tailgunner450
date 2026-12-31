@@ -1,87 +1,171 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>TailGunner — GitHub social preview</title>
+<title>TailGunner Social Preview</title>
 <link rel="stylesheet" href="brand.css">
 <style>
-  .card { width: 1280px; height: 640px; }
-
-  .topline {
-    position: absolute; left: 64px; top: 54px; margin: 0;
-    display: flex; align-items: center; gap: 10px; white-space: nowrap;
-    font-size: 13px;
+  .wrap {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    padding: 58px 68px 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
   }
-
-  .wordmark { position: absolute; left: 57px; top: 102px; margin: 0; font-size: 110px; white-space: nowrap; }
-
-  .tagline {
-    position: absolute; left: 64px; top: 226px; margin: 0;
-    font-weight: 700; font-size: 40px; line-height: 1.08;
-    letter-spacing: -0.028em; color: var(--red); white-space: nowrap;
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
   }
-
-  .blurb {
-    position: absolute; left: 64px; top: 298px; width: 548px; margin: 0;
-    font-weight: 500; font-size: 21.5px; line-height: 1.42;
-    color: var(--ink-soft);
+  .copy { max-width: 600px; }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
   }
-
-  .facts {
-    position: absolute; left: 64px; top: 404px; margin: 0;
-    display: flex; align-items: center; gap: 11px; white-space: nowrap;
-    font-weight: 700; font-size: 13px; letter-spacing: 0.13em; text-transform: uppercase;
+  .brand-row img {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
   }
-  .facts .slash { color: var(--red); }
-
-  .caption {
-    position: absolute; left: 706px; top: 92px; margin: 0;
-    font-weight: 700; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
-    color: var(--ink-soft); white-space: nowrap;
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
   }
-
-  .red-block { position: absolute; left: 690px; top: 136px; width: 616px; height: 342px; background: var(--red); }
-  .shot { position: absolute; left: 706px; top: 120px; width: 600px; height: 342px; }
-
-  .band { position: absolute; left: 0; bottom: 0; width: 1280px; height: 80px; background: var(--ink); color: var(--paper); }
-  .band .url {
-    position: absolute; left: 64px; top: 0; height: 80px; display: flex; align-items: center; gap: 12px;
-    font-weight: 600; font-size: 18px; letter-spacing: 0.01em;
+  h1 {
+    font-family: "ArchivoBlack", sans-serif;
+    font-size: 92px;
+    line-height: 0.94;
+    letter-spacing: -0.03em;
+    margin-bottom: 18px;
   }
-  .band .meta {
-    position: absolute; right: 64px; top: 0; height: 80px; display: flex; align-items: center; gap: 10px;
-    font-weight: 700; font-size: 11.5px; letter-spacing: 0.15em; text-transform: uppercase;
-    color: rgba(242, 239, 230, 0.82);
+  .lead {
+    font-size: 25px;
+    font-weight: 500;
+    line-height: 1.38;
+    color: #C7D3E2;
+    margin-bottom: 28px;
   }
-  .band .meta .slash { color: var(--red); }
-  .band .sq { width: 10px; height: 10px; }
+  .tags {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: #DCE6F4;
+    padding: 8px 13px;
+    border: 1px solid var(--line-strong);
+    background: rgba(214, 226, 240, 0.045);
+    border-radius: 6px;
+  }
+  .dials {
+    position: relative;
+    width: 470px;
+    height: 410px;
+    flex: 0 0 auto;
+  }
+  .dial-back {
+    position: absolute;
+    right: 0;
+    top: 10px;
+    width: 240px;
+    height: 240px;
+    opacity: 0.92;
+  }
+  .dial-front {
+    position: absolute;
+    left: 0;
+    bottom: 6px;
+    width: 318px;
+    height: 318px;
+  }
+  .dial-label {
+    position: absolute;
+    right: 6px;
+    bottom: 24px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: rgba(7, 9, 14, 0.85);
+    border: 1px solid var(--line-strong);
+    padding: 6px 10px;
+    border-radius: 6px;
+  }
+  .footer {
+    margin: 0 -68px;
+    height: 76px;
+    padding: 0 68px;
+    border-top: 1px solid var(--line-strong);
+    background: rgba(4, 6, 10, 0.95);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .repo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--ink);
+  }
+  .legal {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
 </style>
 </head>
 <body>
-<div class="card">
-  <p class="topline">
-    <span class="kicker">Unofficial Android companion</span>
-    <span class="sep">/</span>
-    <span class="kicker mute">Royal Enfield Guerrilla 450</span>
-  </p>
-
-  <h1 class="display wordmark">TailGunner</h1>
-  <p class="tagline">The dash that has your back.</p>
-  <p class="blurb">Google Maps with the phone screen off. Album art on the round glass. Sixteen studio themes.</p>
-
-  <p class="facts">
-    <span>Screen-off navigation</span><span class="slash">/</span>
-    <span>Album art mode</span><span class="slash">/</span>
-    <span>Open source</span>
-  </p>
-
-  <p class="caption">Blue Hour · Twilight Wing — real 526 × 300 dash frame</p>
-  <span class="red-block"></span>
-  <img class="shot" src="../../assets/screenshots/dash-blue-hour.png" alt="TailGunner dash frame, Blue Hour Twilight Wing">
-
-  <div class="band">
-    <div class="url"><span class="sq"></span>github.com/6sEvEn-420/tailgunner450</div>
-    <div class="meta">Unofficial <span class="slash">/</span> MIT <span class="slash">/</span> Not affiliated with Royal Enfield</div>
+<div class="canvas">
+  <div class="grid-bg"></div>
+  <div class="wrap">
+    <div class="top">
+      <div class="copy">
+        <div class="brand-row">
+          <img src="../../assets/brand/icon-192.png" alt="TailGunner">
+          <div class="eyebrow">Open-Source Companion · Guerrilla 450</div>
+        </div>
+        <h1>TailGunner</h1>
+        <p class="lead">The dash that has your back. Screen-off Google Maps, album art, calls, your own live photo and video wallpapers, and 16 themes on the round Tripper Dash.</p>
+        <div class="tags">
+          <span class="pill">No RE App Needed</span>
+          <span class="pill">Zero Telemetry</span>
+          <span class="pill">MIT License</span>
+        </div>
+      </div>
+      <div class="dials">
+        <div class="bezel dial-back">
+          <img src="../../assets/screenshots/dash-waspseason.png" alt="Hornet Voltage Turbine Array">
+        </div>
+        <div class="bezel dial-front">
+          <img src="../../assets/screenshots/dash-blue-hour.png" alt="Blue Hour Optical Gyroid">
+        </div>
+        <div class="dial-label">526 × 300 · Real Renders</div>
+      </div>
+    </div>
+    <div class="footer">
+      <div class="repo"><span class="dot"></span>github.com/6sEvEn-420/tailgunner450</div>
+      <div class="legal">Unofficial · Not Affiliated With Royal Enfield</div>
+    </div>
   </div>
 </div>
 </body>

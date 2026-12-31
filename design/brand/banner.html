@@ -1,64 +1,133 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>TailGunner — README banner</title>
+<title>TailGunner Banner</title>
 <link rel="stylesheet" href="brand.css">
 <style>
-  .card { width: 1280px; height: 420px; }
-
-  .topline {
-    position: absolute; left: 64px; top: 44px; margin: 0;
-    display: flex; align-items: center; gap: 10px; white-space: nowrap;
-    font-size: 12.5px;
+  .wrap {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    padding: 46px 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
-
-  .wordmark { position: absolute; left: 58px; top: 82px; margin: 0; font-size: 100px; white-space: nowrap; }
-
-  .tagline {
-    position: absolute; left: 64px; top: 190px; margin: 0;
-    font-weight: 700; font-size: 31px; line-height: 1.1;
-    letter-spacing: -0.025em; color: var(--red); white-space: nowrap;
+  .left { max-width: 680px; }
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
   }
-
-  .blurb {
-    position: absolute; left: 64px; top: 242px; width: 512px; margin: 0;
-    font-weight: 500; font-size: 18px; line-height: 1.4;
-    color: var(--ink-soft);
+  .eyebrow img {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   }
-
-  .spec {
-    position: absolute; left: 64px; bottom: 42px; margin: 0;
-    display: flex; align-items: center; gap: 10px; white-space: nowrap;
-    font-size: 11.5px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase;
+  .eyebrow-text {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
   }
-  .spec .slash { color: var(--red); }
-
-  .red-block { position: absolute; left: 704px; top: 54px; width: 568px; height: 324px; background: var(--red); }
-  .shot { position: absolute; left: 688px; top: 38px; width: 568px; height: 324px; }
+  .eyebrow-text span { color: var(--ice); margin: 0 8px; }
+  h1 {
+    font-family: "ArchivoBlack", sans-serif;
+    font-size: 84px;
+    line-height: 0.94;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    margin-bottom: 16px;
+  }
+  .sub {
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.38;
+    color: #C6D2E2;
+    margin-bottom: 26px;
+  }
+  .specs {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: nowrap;
+  }
+  .pill {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #DCE6F4;
+    padding: 7px 12px;
+    border: 1px solid var(--line-strong);
+    background: rgba(214, 226, 240, 0.045);
+    border-radius: 6px;
+  }
+  .pill.accent {
+    border-color: rgba(140, 194, 255, 0.48);
+    color: #D3E7FF;
+    background: rgba(140, 194, 255, 0.11);
+  }
+  .right {
+    position: relative;
+    width: 340px;
+    height: 340px;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .orbit {
+    position: absolute;
+    inset: -14px;
+    border-radius: 50%;
+    border: 1px dashed rgba(140, 194, 255, 0.30);
+  }
+  .main-dial {
+    width: 316px;
+    height: 316px;
+  }
+  .accent-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--chrome) 0%, var(--ice) 24%, rgba(214, 226, 240, 0.08) 100%);
+  }
 </style>
 </head>
 <body>
-<div class="card">
-  <p class="topline">
-    <span class="kicker">Unofficial Android companion</span>
-    <span class="sep">/</span>
-    <span class="kicker mute">Royal Enfield Guerrilla 450</span>
-  </p>
-
-  <h1 class="display wordmark">TailGunner</h1>
-  <p class="tagline">The dash that has your back.</p>
-  <p class="blurb">Google Maps with the phone screen off. Album art on the round glass. Sixteen studio themes.</p>
-
-  <p class="spec">
-    <span class="sq"></span>
-    <span>Android 14+</span><span class="slash">/</span>
-    <span>Open source (MIT)</span><span class="slash">/</span>
-    <span>Unofficial</span>
-  </p>
-
-  <span class="red-block"></span>
-  <img class="shot" src="../../assets/screenshots/dash-blue-hour.png" alt="TailGunner dash frame, Blue Hour Twilight Wing">
+<div class="canvas">
+  <div class="grid-bg"></div>
+  <div class="wrap">
+    <div class="left">
+      <div class="eyebrow">
+        <img src="../../assets/brand/icon-192.png" alt="TailGunner icon">
+        <div class="eyebrow-text">Royal Enfield Guerrilla 450 <span>/</span> Tripper Dash <span>/</span> Android</div>
+      </div>
+      <h1>TailGunner</h1>
+      <p class="sub">Google Maps with the phone screen off, album art on the glass,<br>your own live wallpapers, and 16 themes - eleven driven by<br>seamless 16 s HDR video loops.</p>
+      <div class="specs">
+        <span class="pill accent">Unofficial · MIT</span>
+        <span class="pill">526 × 300 H.264</span>
+        <span class="pill">≤ 6 FPS RTP</span>
+        <span class="pill">Android 14+</span>
+      </div>
+    </div>
+    <div class="right">
+      <div class="orbit"></div>
+      <div class="bezel main-dial">
+        <img src="../../assets/screenshots/dash-blue-hour.png" alt="Blue Hour Optical Gyroid on the round dash">
+      </div>
+    </div>
+  </div>
+  <div class="accent-bar"></div>
 </div>
 </body>
 </html>

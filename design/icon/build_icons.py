@@ -1,146 +1,149 @@
 #!/usr/bin/env python3
-"""Build TailGunner launcher and splash icon assets from the master Winged T SVG.
+"""Build TailGunner launcher, splash, store and preview assets from the Chrome Monolith masters.
 
-Requires Google Chrome/Chromium + Pillow. Run from anywhere:
+Run from anywhere:
 
     python design/icon/build_icons.py
 
-The master vector is design/icon/tailgunner-icon.svg. Chrome renders it at exact
-pixel sizes; Pillow verifies dimensions and trims the outputs. No third-party
-brand logos or photographs are used.
+Sources (design/icon/):
+  tailgunner-icon-1024.png            1024x1024 opaque studio master (obsidian slate + chrome T-slash)
+  tailgunner-icon-foreground-1024.png 1024x1024 transparent cut-out of the chrome T-slash + bloom
+  tailgunner-icon-squircle-1024.png   squircle-masked studio preview exported from the same render
+
+Outputs:
+  design/icon/tailgunner-icon-512.png, preview-192.png, preview-96.png, preview-48.png
+  design/icon/preview-adaptive.png    (circle-masked adaptive composite on the real background gradient)
+  assets/brand/icon-192.png           (README / social-preview icon)
+  app/src/main/res/drawable-nodpi/ic_launcher_foreground.png  (432x432 RGBA, 66dp-safe)
+  app/src/main/res/drawable-nodpi/ic_splash_icon.png          (432x432 RGBA, Android 12+ splash)
+
+The adaptive background lives in app/src/main/res/drawable/ic_launcher_background.xml; the themed
+icon silhouette lives in app/src/main/res/drawable/ic_launcher_monochrome.xml. No third-party logos
+or photographs are used.
 """
 from __future__ import annotations
 
-import os
-import re
-import shutil
-import subprocess
-import sys
-import tempfile
+import math
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
-MASTER = HERE / "tailgunner-icon.svg"
+MASTER = HERE / "tailgunner-icon-1024.png"
+FOREGROUND = HERE / "tailgunner-icon-foreground-1024.png"
 RES_NODPI = ROOT / "app" / "src" / "main" / "res" / "drawable-nodpi"
+BRAND_ICON = ROOT / "assets" / "brand" / "icon-192.png"
 
-BADGE_RADIUS = 439.0  # outer edge of the gold bezel (r=432 + half 14px stroke)
-ADAPTIVE_DIAMETER_PX = 252  # 63dp on the 432px (108dp) adaptive foreground canvas
-SPLASH_DIAMETER_PX = 428  # fills the 432px splash tile with a 2px safety margin
+# Adaptive layers are 108dp (432px at xxxhdpi). The visible mask is ~72dp and the guaranteed safe
+# zone 66dp; scaling the foreground master by 1.18 puts the T-slash about 233px wide inside 432px.
+ADAPTIVE_CANVAS = 432
+ADAPTIVE_SCALE = 1.18
+SPLASH_CANVAS = 432
+SPLASH_SCALE = 1.52
 
-
-def find_chrome() -> str:
-    env = os.environ.get("CHROME_PATH")
-    candidates = [
-        env,
-        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-        shutil.which("google-chrome"),
-        shutil.which("google-chrome-stable"),
-        shutil.which("chromium"),
-        shutil.which("chromium-browser"),
-        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    ]
-    for c in candidates:
-        if c and Path(c).exists():
-            return str(c)
-    sys.exit("Chrome/Chromium not found. Set CHROME_PATH or install Chrome.")
+# Must match app/src/main/res/drawable/ic_launcher_background.xml (108dp viewport, radial).
+BG_CENTER = (24.0 / 108.0, 18.0 / 108.0)
+BG_RADIUS = 78.0 / 108.0
+BG_STOPS = ((0.0, (28, 38, 54)), (0.55, (10, 15, 24)), (1.0, (3, 5, 8)))
 
 
-def load_parts() -> tuple[str, str]:
-    src = MASTER.read_text(encoding="utf-8")
-    defs = re.search(r"<defs>.*?</defs>", src, re.S)
-    badge = re.search(r"<!-- BADGE_START -->(.*?)<!-- BADGE_END -->", src, re.S)
-    if not defs or not badge:
-        sys.exit("Master SVG is missing <defs> or BADGE_START/BADGE_END markers.")
-    return defs.group(0), badge.group(1)
+def lerp(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[int, int, int]:
+    return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))  # type: ignore[return-value]
 
 
-def render(chrome: str, profile: Path, tmp: Path, defs: str, body: str, size: int, out: Path) -> None:
-    html = tmp / f"render-{size}.html"
-    html.write_text(
-        "<!doctype html><html><head><meta charset='utf-8'><style>"
-        "html,body{margin:0;padding:0;background:transparent;overflow:hidden}"
-        f"svg{{display:block;width:{size}px;height:{size}px}}"
-        "</style></head><body>"
-        f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024' width='{size}' height='{size}'>"
-        f"{defs}{body}</svg></body></html>",
-        encoding="utf-8",
-    )
-    shot = tmp / f"shot-{size}.png"
-    if shot.exists():
-        shot.unlink()
-    cmd = [
-        chrome,
-        "--headless=new",
-        "--disable-gpu",
-        "--hide-scrollbars",
-        "--force-device-scale-factor=1",
-        "--default-background-color=00000000",
-        f"--user-data-dir={profile}",
-        f"--window-size={size},{size}",
-        f"--screenshot={shot}",
-        html.as_uri(),
-    ]
-    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90)
-    if not shot.exists():
-        sys.exit(f"Chrome did not write {shot} (size {size}).")
-    img = Image.open(shot).convert("RGBA")
-    if img.size != (size, size):
-        img = img.resize((size, size), Image.LANCZOS)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    img.save(out, "PNG", optimize=True)
-    print(f"wrote {out.relative_to(ROOT)}  {img.size[0]}x{img.size[1]}  {out.stat().st_size / 1024:.0f} KB")
+def gradient_background(size: int) -> Image.Image:
+    """Approximate the XML radial gradient for previews."""
+    img = Image.new("RGB", (size, size))
+    px = img.load()
+    for y in range(size):
+        for x in range(size):
+            dx = x / size - BG_CENTER[0]
+            dy = y / size - BG_CENTER[1]
+            t = min(1.0, math.hypot(dx, dy) / BG_RADIUS)
+            if t <= BG_STOPS[1][0]:
+                u = t / BG_STOPS[1][0]
+                c = lerp(BG_STOPS[0][1], BG_STOPS[1][1], u)
+            else:
+                u = (t - BG_STOPS[1][0]) / (1.0 - BG_STOPS[1][0])
+                c = lerp(BG_STOPS[1][1], BG_STOPS[2][1], u)
+            px[x, y] = c
+    return img
 
 
-def badge_svg(badge: str, canvas: int, diameter: int) -> str:
-    # Map source 1024-unit badge to a transparent canvas of `canvas` px, badge diameter `diameter` px.
-    # SVG user unit = canvas/1024 output px. Desired badge radius in user units = (diameter/2) * (1024/canvas).
-    scale = (diameter / 2.0) / BADGE_RADIUS * (1024.0 / canvas)
-    cx = 512.0
-    return (
-        f"<g transform='translate({cx} {cx}) scale({scale:.8f}) translate(-512 -512)'>"
-        f"{badge}</g>"
-    )
+def scaled_layer(source: Image.Image, canvas: int, scale: float) -> Image.Image:
+    size = round(canvas * scale)
+    layer = source.resize((size, size), Image.Resampling.LANCZOS)
+    out = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
+    off = (canvas - size) // 2
+    out.paste(layer, (off, off), layer)
+    return out
+
+
+def circular_mask(size: int) -> Image.Image:
+    mask = Image.new("L", (size * 4, size * 4), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, size * 4 - 1, size * 4 - 1), fill=255)
+    return mask.resize((size, size), Image.Resampling.LANCZOS)
 
 
 def main() -> None:
-    chrome = find_chrome()
-    defs, badge = load_parts()
-    full = MASTER.read_text(encoding="utf-8")
-    # Full master body = everything inside <svg> except defs, without markers.
-    body = re.sub(r"<defs>.*?</defs>", "", full, flags=re.S)
-    body = body.split("<svg", 1)[1].split(">", 1)[1].rsplit("</svg>", 1)[0]
-    body = body.replace("<!-- BADGE_START -->", "").replace("<!-- BADGE_END -->", "")
+    if not MASTER.exists() or not FOREGROUND.exists():
+        raise SystemExit("Missing Chrome Monolith master files in design/icon/.")
 
-    with tempfile.TemporaryDirectory(prefix="tailgunner-icons-") as td:
-        tmp = Path(td)
-        profile = tmp / "chrome-profile"
-        # Full-bleed master icon: 1024, 512, and README preview sizes.
-        render(chrome, profile, tmp, defs, body, 1024, HERE / "tailgunner-icon-1024.png")
-        render(chrome, profile, tmp, defs, body, 512, HERE / "tailgunner-icon-512.png")
-        render(chrome, profile, tmp, defs, body, 192, HERE / "preview-192.png")
-        render(chrome, profile, tmp, defs, body, 96, HERE / "preview-96.png")
-        render(chrome, profile, tmp, defs, body, 48, HERE / "preview-48.png")
-        # Adaptive foreground: 432x432 transparent, badge inside the 66dp safe zone.
-        fg = badge_svg(badge, 432, ADAPTIVE_DIAMETER_PX)
-        render(chrome, profile, tmp, defs, fg, 432, RES_NODPI / "ic_launcher_foreground.png")
-        # Splash icon: 432x432 transparent, badge nearly full tile like the previous splash.
-        sp = badge_svg(badge, 432, SPLASH_DIAMETER_PX)
-        render(chrome, profile, tmp, defs, sp, 432, RES_NODPI / "ic_splash_icon.png")
+    master = Image.open(MASTER).convert("RGB")
+    fg_master = Image.open(FOREGROUND).convert("RGBA")
+    if master.size != (1024, 1024) or fg_master.size != (1024, 1024):
+        raise SystemExit("Chrome Monolith masters must be 1024x1024.")
 
-    # Sanity checks
-    fg_img = Image.open(RES_NODPI / "ic_launcher_foreground.png")
-    bbox = fg_img.getbbox()
-    print("foreground bbox:", bbox, "size:", fg_img.size)
-    if fg_img.size != (432, 432) or not fg_img.mode == "RGBA":
-        sys.exit("Foreground icon has the wrong size or mode.")
-    if bbox is None:
-        sys.exit("Foreground icon is empty.")
+    # Preview + store PNGs from the full-bleed studio master.
+    for name, size in [
+        ("tailgunner-icon-512.png", 512),
+        ("preview-192.png", 192),
+        ("preview-96.png", 96),
+        ("preview-48.png", 48),
+    ]:
+        out = HERE / name
+        master.resize((size, size), Image.Resampling.LANCZOS).save(out, "PNG", optimize=True)
+        print(f"wrote {out.relative_to(ROOT)}  {size}x{size}  {out.stat().st_size / 1024:.0f} KB")
+    BRAND_ICON.parent.mkdir(parents=True, exist_ok=True)
+    BRAND_ICON.write_bytes((HERE / "preview-192.png").read_bytes())
+    print(f"wrote {BRAND_ICON.relative_to(ROOT)}  192x192")
+
+    # Adaptive foreground (432x432 transparent, safe-zone scaled).
+    RES_NODPI.mkdir(parents=True, exist_ok=True)
+    fg = scaled_layer(fg_master, ADAPTIVE_CANVAS, ADAPTIVE_SCALE)
+    fg_path = RES_NODPI / "ic_launcher_foreground.png"
+    fg.save(fg_path, "PNG", optimize=True)
+    bbox = fg.getbbox()
+    print(f"wrote {fg_path.relative_to(ROOT)}  {fg.size[0]}x{fg.size[1]}  alpha bbox={bbox}  {fg_path.stat().st_size / 1024:.0f} KB")
+    if bbox is None or bbox[0] < 8 or bbox[1] < 8 or bbox[2] > ADAPTIVE_CANVAS - 8 or bbox[3] > ADAPTIVE_CANVAS - 8:
+        raise SystemExit("Adaptive foreground touches the 72dp mask edge; lower ADAPTIVE_SCALE.")
+
+    # Splash icon (432x432 transparent, larger T-slash for the splash circle).
+    splash = scaled_layer(fg_master, SPLASH_CANVAS, SPLASH_SCALE)
+    sp_path = RES_NODPI / "ic_splash_icon.png"
+    splash.save(sp_path, "PNG", optimize=True)
+    sb = splash.getbbox()
+    print(f"wrote {sp_path.relative_to(ROOT)}  {splash.size[0]}x{splash.size[1]}  alpha bbox={sb}  {sp_path.stat().st_size / 1024:.0f} KB")
+    if sb is None or sb[0] < 0 or sb[1] < 0 or sb[2] > SPLASH_CANVAS or sb[3] > SPLASH_CANVAS:
+        raise SystemExit("Splash foreground is clipped.")
+
+    # Adaptive preview (real gradient + foreground + circular launcher mask).
+    bg = gradient_background(ADAPTIVE_CANVAS).convert("RGBA")
+    comp = Image.alpha_composite(bg, fg)
+    comp = comp.resize((512, 512), Image.Resampling.LANCZOS)
+    mask = circular_mask(512)
+    # Soft studio drop shadow on a dark swatch page.
+    page = Image.new("RGB", (640, 640), (7, 9, 14))
+    shadow = Image.new("RGBA", (560, 560), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).ellipse((40, 54, 520, 534), fill=(0, 0, 0, 120))
+    shadow = shadow.resize((640, 640), Image.Resampling.LANCZOS)
+    page.paste(shadow, (0, 0), shadow)
+    comp.putalpha(mask)
+    page.paste(comp, (64, 58), comp)
+    preview_path = HERE / "preview-adaptive.png"
+    page.save(preview_path, "PNG", optimize=True)
+    print(f"wrote {preview_path.relative_to(ROOT)}  640x640")
 
 
 if __name__ == "__main__":

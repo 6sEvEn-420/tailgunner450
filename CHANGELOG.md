@@ -4,29 +4,60 @@ All notable changes to TailGunner are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Custom live wallpapers**: the **Dash → Wallpaper** card is now a local library of up to eight
+  photos and short MP4 videos. **Add photos** supports multi-select; **Add video** imports up to
+  1080p, 30 s and 80 MB with a generated poster still. In Full mode the library replaces the theme
+  film and loops as a playlist — photos hold for 10/20/40/60 s and videos play their full length —
+  with focus and zoom for photos. Motion follows **Animated wallpaper on the dash**; off shows the
+  first entry as a still. The old single `dash_wallpaper.jpg` migrates into the library
+  automatically. The library stays in app-private storage and is never uploaded.
+- In-app **"Screen off? Navigation keeps going."** card on the Ride tab explains that Maps keeps
+  streaming while the phone locks or sleeps and that Ride Lock turns the panel off after its delay.
+- `WallpaperPlayback`, `DashVideoDecoder` (shared by theme films and imported videos, including
+  rotated/portrait and arbitrary-size cover-crop resampling), `WallpaperBackdrop`, and
+  `WallpaperStore` library/migration logic. New tests: `WallpaperPlaybackTest`,
+  `WallpaperStoreTest`, `WallpaperLibraryUiTest`, and on-device `WallpaperVideoDeviceTest`.
+
+### Changed
+
+- Docs, themes, ecosystem notes, privacy, press kit and positioning describe the custom wallpaper
+  library, phone preview and the exact storage path accurately.
+
+### Fixed
+
+- Wallpaper library integrity: only entries created by `WallpaperStore` are accepted (canonical
+  `wp_` + 10 hex id and matching `.jpg`/`.mp4` file names). Stray or hand-edited files in
+  `files/wallpapers/` are dropped from the index on the next read, so they can never replace the
+  selected theme film on the dash.
+
 ## [1.1.0] - 2026-12-30
 
 ### Added
 
-- **Winged T Seal** app icon: original oxblood, gold and ivory roundel with a slab **T**, three
-  swept feathers each side, twin pinstripes and a small `450`. Master vector, render script, adaptive
-  launcher foreground, splash icon, monochrome vector and export previews live in `design/icon/`.
-- `docs/BRAND.md`, `docs/POSITIONING.md`, `docs/PRESS-KIT.md`, `docs/PRIVACY.md`, `ROADMAP.md`,
-  `GOVERNANCE.md`, `CONTRIBUTORS.md`, `docs/README.md`, `AGENTS.md` and `CHANGELOG.md`.
-- `docs/COMPARISON.md` ? dated, sourced notes on screen-off navigation and the stock Royal Enfield
+- **Chrome Monolith** app icon and in-app BrandMark: liquid-chrome T-slash monogram on an
+  obsidian slate plate, exported as adaptive foreground, obsidian background, themed monochrome
+  silhouette, splash icon, store/preview PNGs and `assets/brand/icon-192.png` under `design/icon/`.
+- `docs/BRAND.md`, `docs/POSITIONING.md`, `docs/PRESS-KIT.md`, `docs/PRIVACY.md`, `docs/PLAY_STORE.md`,
+  `ROADMAP.md`, `GOVERNANCE.md`, `CONTRIBUTORS.md`, `docs/README.md` and `CHANGELOG.md`.
+- `docs/COMPARISON.md` — dated, sourced notes on screen-off navigation and the stock Royal Enfield
   app.
+- `docs/ECOSYSTEM.md`: dated survey of community Tripper Dash projects (REau, TripperDash++, Dash Nav, OpenDash, Cow Tripper Dash, better-dash), their features and TailGunner's current gaps.
 - One-command build-and-install helpers: `scripts/install.ps1` and `scripts/install.sh`.
 - `.github/CODEOWNERS`, an **Access request** issue form and `.editorconfig`.
 - `assets/screenshots/dash-album-art.png` showing the album art home mode.
 - Issue forms, pull-request template and Dependabot configuration under `.github/`.
-- Repository art in the **Broadside** direction: flat ink on bone paper with one signal red,
-  Archivo Black and Archivo type, real 526×300 dash frames shown flat. Ships the README icon,
-  1280×420 banner, 1280×640 social preview and 1600×900 **How the signal travels**
-  plate under `assets/brand/`; self-hosted Archivo fonts live under `design/brand/fonts/`
-  (SIL OFL 1.1).
+- Repository art in the **Chrome Monolith** direction: obsidian slate ground, liquid-chrome plates,
+  ice highlight, Archivo Black and Archivo type, real circular bezel dash frames. Ships the README
+  banner, 1280×640 social preview and 1600×900 **How the signal travels** plate under
+  `assets/brand/`; self-hosted Archivo fonts live under `design/brand/fonts/` (SIL OFL 1.1).
 
 ### Changed
 
+- Sample media text in renders and repository art now reads **Highway Run** (was *Twilight Run*); README and docs spell out screen-off/sleep navigation and custom photo wallpapers accurately.
 - Renamed the project from **Guerrilla Dash** to **TailGunner** (tagline: *The dash that has your
   back.*). Application ID and package are now `com.tailgunner450.app`; launcher label, theme, service
   identifiers, preference and journal names follow. References to the motorcycle model
@@ -42,10 +73,20 @@ All notable changes to TailGunner are recorded here. The format follows
 - README header now carries a six-badge row in the style used on Audriva: live Android CI
   status, version `1.1.0`, platform `Android 14+`, framework `Kotlin + Compose`, license `MIT`
   and `Royal Enfield: unofficial`, over a short product specification line.
-- Replaced the nine 3D studio renders with **procedural colour-field studios**: nine abstract WebGL
-  light fields generated by `design/theme-studios/build_fields.py`, with a compact parametrised
-  AGSL live-FX pass, new hero chips and updated docs. Blue Hour ? Twilight Wing and Liquid Chrome
-  remain the two flagship studios.
+- Replaced the legacy theme-studio shaders with **eleven offline PC-HDR 16.0-second seamless looping
+  MP4 theme films** (`design/theme-videos/`, bundled uncompressed in `app/src/main/res/raw/`) paired
+  with lossless `1052×600` PNG posters and card crops. Added `ThemeVideo`, `ThemeVideoBackdrop`,
+  and `ThemeVideoDashDecoder` to play muted 30 fps loops in phone previews and sample ≤ 6 fps frames
+  straight into the Tripper Dash stream without running real-time GPU shaders.
+- Rebuilt repository brand art in the **Chrome Monolith** system (`#05070B` obsidian ground,
+  graphite panels, liquid-chrome plates, `#8CC2FF` ice highlight, Archivo Black + Archivo, real
+  circular bezel renders of the new themes) around the new icon.
+- Fixed the `NowPlayingTest` review-sheet helper (proper `Canvas(backdrop)` draw instead of scaling
+  the foreground canvas; corrected `"JAY-Z"` spelling) and regenerated `assets/screenshots/dash-album-art.png`.
+- Added `app/proguard-rules.pro` and `docs/PLAY_STORE.md` documenting the dual-flavor Play Store
+  plan, restricted-permission status, Data Safety mapping, signing, and asset-delivery options.
+- Removed obsolete `design/theme-studios/` and `design/liquid-chrome/` prototypes along with
+  internal agent-guide clutter from the public tree.
 - Highlighted **custom wallpapers** as a flagship Full-mode feature across README, positioning,
   press kit, themes and usage docs.
 - README and docs now lead with what the app is actually for: Google Maps navigation with the phone
@@ -54,14 +95,12 @@ All notable changes to TailGunner are recorded here. The format follows
   are coming), contributor access policy and the placeholder-art note throughout.
 - Updated GitHub Actions to current major versions (`checkout@v7`, `setup-java@v6`,
   `setup-android@v4`, `setup-gradle@v6`).
-- Corrected the Blue Hour Full-mode description in settings from "Atelier" to **Twilight Wing**.
+- Corrected the Blue Hour description in settings to **Optical Gyroid**.
 - Bumped version to 1.1.0 (versionCode 2).
 - Noted in README and `docs/BRAND.md` that TailGunner is open source and that the themes and all
   artwork are placeholders that may change at any time.
-- Rebuilt repository presentation as a flat print **Broadside** on bone paper with signal red and
-  Archivo type, replacing the earlier dark serif card and the oxblood/ivory gauge direction. README
-  keeps its centred header, six-badge row, real screenshots and feature/requirements/tested tables.
-  Added `docs/POSITIONING.md` and `docs/PRESS-KIT.md`.
+- Removed earlier wing-seal and cream-paper presentation notes in favour of the Chrome Monolith
+  system in `docs/BRAND.md`.
 
 ### Fixed
 

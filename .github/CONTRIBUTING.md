@@ -9,8 +9,8 @@ the [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 
 1. Read [`../README.md`](../README.md) for what the app is, and [`../docs/README.md`](../docs/README.md)
    for the guide index.
-2. For code or theme changes, read [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md),
-   [`../NOTICE.md`](../NOTICE.md) and [`../AGENTS.md`](../AGENTS.md).
+2. For code or theme changes, read [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) and
+   [`../NOTICE.md`](../NOTICE.md).
 3. Check [`../ROADMAP.md`](../ROADMAP.md) for what is next. Small fixes can go straight to a pull
    request; open an issue first for anything larger so scope is agreed before you spend time on it.
 4. Read [`../GOVERNANCE.md`](../GOVERNANCE.md) for roles, reviews and access.
@@ -53,11 +53,11 @@ be run with `--tests "com.tailgunner450.app.ThemeRenderTest"`.
 | --- | --- |
 | `app/` | Android app: Kotlin/Compose source, AIDL, resources, baked theme art, debug tools and tests |
 | `docs/` | All guides; [`docs/README.md`](../docs/README.md) is the index |
-| `design/` | Original art sources: Winged T icon master, theme studios, Liquid Chrome, brand/README art |
-| `assets/` | Shipped repository images: banner, social preview, signal plate, real screenshots |
+| `design/` | Original art sources: Chrome Monolith icon masters, PC-HDR theme video pipeline (`theme-videos/`), brand art (`brand/`) |
+| `assets/` | Shipped repository images: banner, social preview, architecture plate, real screenshots |
 | `scripts/` | Install helpers (`install.ps1`, `install.sh`) for building and sideloading |
 | `.github/` | CI, issue forms, PR template, Dependabot, CODEOWNERS and these community files |
-| Root | `README`, `CHANGELOG`, `ROADMAP`, `GOVERNANCE`, `CONTRIBUTORS`, `NOTICE`, `LICENSE`, `AGENTS` |
+| Root | `README`, `CHANGELOG`, `ROADMAP`, `GOVERNANCE`, `CONTRIBUTORS`, `NOTICE`, `LICENSE` |
 
 ## Rules for changes
 
@@ -86,9 +86,15 @@ be run with `--tests "com.tailgunner450.app.ThemeRenderTest"`.
   wake locks or foreground work that breaks the thermal ladder or Ride Lock's power-button timer.
 - **Tests covering those rules:** `StickPolicyTest`, `K1gTest`, `DashMessagesTest`, `VideoRtpTest`,
   `TxPacingTest`, `RtpSenderTest`, `ProjectionGeometryTest`, `CallPolicyTest`, `ThemesTest`,
-  `NowPlayingTest`, `AlbumArtTest` and the render tests.
+  `ThemeVideoTest`, `NowPlayingTest`, `AlbumArtTest` and the render tests.
 - **Local-first:** no accounts, telemetry, cloud services or new external requests beyond the
   documented Open-Meteo weather call.
+- **Package & bike naming:** production code lives in `com.tailgunner450.app`; display name is
+  **TailGunner**; the motorcycle model is *Royal Enfield Guerrilla 450* / *Guerrilla 450*. Do not
+  reintroduce the legacy pre-rename app name outside historical changelog notes.
+- **Theme media pipeline:** edit `design/theme-videos/build_videos.py` and re-run
+  `render_videos.py` rather than hand-editing baked MP4 or PNG outputs.
+- **Icon pipeline:** edit the Chrome Monolith masters in `design/icon/` and run `python design/icon/build_icons.py`.
 
 ## Pull requests and access
 

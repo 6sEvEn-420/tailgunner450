@@ -81,14 +81,24 @@
 
 ## Custom wallpapers
 
-- **Setup ? Wallpaper ? Choose photo** picks any image from the gallery. It is previewed inside the
-  round glass, downscaled to at most about 1.5? dash size and kept in private app storage; it is
-  never uploaded.
-- Drag **Horizontal focus**, **Vertical focus** and **Zoom** (1.0?2.2?) to frame it; the round glass
-  crops it automatically.
-- In Full mode the wallpaper replaces the theme background behind the clock, media card and status
-  row, under the same legibility scrims. City and Minimal keep their drawn sky. **Remove** deletes it
-  and returns to the theme art.
+The wallpaper library lives in the **Dash** tab, in the **Wallpaper** card below Home detail.
+
+- **Add photos** opens the system photo picker; choose one or several. **Add video** picks one short
+  MP4. The library holds up to eight entries in total.
+- Each photo is downscaled to at most about `1.5×` dash size (`1578×900`) and saved in app-private
+  storage. Videos are copied to private storage at up to `1080p`, `30 s` and `80 MB`, together with a
+  poster still used when motion is off or a decoder fails. Nothing is uploaded.
+- The thumbnail strip shows playlist order from left to right. Tap the **×** on a tile to remove
+  that entry, or **Remove all wallpapers** to clear the library. The old single-photo wallpaper from
+  earlier versions migrates into the library automatically.
+- In **Full** mode your library replaces the theme film. With **Animated wallpaper on the dash** on
+  (Home detail), it runs as a live playlist: photos hold for the **Photo hold** interval (`10`, `20`,
+  `40` or `60` s) and videos play their full length, then the playlist loops. With motion off, only
+  the first entry is shown as a still. Video wallpapers decode continuously, so switch **Animated
+  wallpaper on the dash** off to save battery and heat on long rides.
+- Drag **Horizontal focus**, **Vertical focus** and **Zoom** (`1.0–2.2×`) to frame photos for the
+  round glass. Videos are centre-cropped to fill the glass. City and Minimal ignore custom
+  wallpapers.
 - Album art mode, navigation, calls and toasts still take precedence over the home screen.
 
 ## Album art on the dash
@@ -98,7 +108,7 @@ full-screen record sleeve instead of the theme home.
 
 - Turn it on or off under **Media -> On the dash -> Album art on the dash**. It is **on by default**.
 - While a media session has a title, the dash home shows the cover art as a square sleeve over a
-  dark blurred wash of the same art, with a frosted capsule reading *Title ? Artist*, a thin accent
+  dark blurred wash of the same art, with a frosted capsule reading *Title · Artist*, a thin accent
   progress line, and a pause badge while playback is paused. If the track has no artwork yet, the
   theme accent and an equaliser tile stand in with the same caption and progress line.
 - Your chosen theme home (Full, City or Minimal) returns as soon as playback stops or the toggle is

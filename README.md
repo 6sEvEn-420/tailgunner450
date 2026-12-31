@@ -1,316 +1,205 @@
 <p align="center">
-  <img src="assets/brand/icon-192.png" width="96" height="96" alt="TailGunner Winged T Seal" />
-</p>
-
-<h1 align="center">TailGunner</h1>
-
-<p align="center">
-  <strong>The dash that has your back.</strong><br />
-  Unofficial open-source Android companion for the 2026 Royal Enfield Guerrilla 450 and its round Tripper Dash.<br />
-  Google Maps with the phone screen off, album art on the glass, media, calls and sixteen studio themes.
-</p>
-
-<p align="center">
-  <sub>No Royal Enfield app needed &nbsp;·&nbsp; Maps with the phone screen off &nbsp;·&nbsp; No accounts &nbsp;·&nbsp; No telemetry &nbsp;·&nbsp; Placeholder artwork</sub>
+  <img src="assets/brand/banner.png" width="100%" alt="TailGunner — unofficial Android companion for the 2026 Royal Enfield Guerrilla 450 and its round Tripper Dash" />
 </p>
 
 <p align="center">
   <a href="https://github.com/6sEvEn-420/tailgunner450/actions/workflows/android.yml"><img alt="Android CI" src="https://github.com/6sEvEn-420/tailgunner450/actions/workflows/android.yml/badge.svg?branch=main" /></a>
-  <a href="CHANGELOG.md"><img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-58a6ff" /></a>
-  <a href="#requirements"><img alt="Platform: Android 14+ (API 34+)" src="https://img.shields.io/badge/platform-Android%2014%2B-3DDC84" /></a>
-  <a href="#stack"><img alt="Framework: Kotlin + Jetpack Compose" src="https://img.shields.io/badge/framework-Kotlin%20%2B%20Compose-7F52FF" /></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3fb950" /></a>
-  <a href="#disclaimer"><img alt="Royal Enfield: unofficial" src="https://img.shields.io/badge/Royal%20Enfield-unofficial-9A1B1B" /></a>
+  <a href="CHANGELOG.md"><img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-5EA2FF?style=flat-square" /></a>
+  <a href="#requirements"><img alt="Android 14+" src="https://img.shields.io/badge/Android-14%2B-3DDC84?style=flat-square" /></a>
+  <a href="#stack"><img alt="Kotlin and Compose" src="https://img.shields.io/badge/Kotlin-Compose-7F52FF?style=flat-square" /></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-8CC2FF?style=flat-square" /></a>
+  <a href="#disclaimer"><img alt="Unofficial" src="https://img.shields.io/badge/Royal%20Enfield-unofficial-24292F?style=flat-square" /></a>
 </p>
 
 <p align="center">
-  <sub><a href="docs/SETUP.md"><strong>Setup</strong></a> &nbsp;·&nbsp; <a href="docs/USAGE.md">Usage</a> &nbsp;·&nbsp; <a href="ROADMAP.md">Roadmap</a> &nbsp;·&nbsp; <a href="docs/COMPARISON.md">Stock app notes</a> &nbsp;·&nbsp; <a href="docs/PRESS-KIT.md">Press kit</a> &nbsp;·&nbsp; <a href="CHANGELOG.md">Changelog</a> &nbsp;·&nbsp; <a href=".github/CONTRIBUTING.md">Contributing</a></sub>
+  <strong>Google Maps on the round Tripper Dash with your phone screen off.</strong><br />
+  Album art mode, handlebar stick controls, call alerts, sixteen themes and your own live photo or video
+  wallpapers — eleven themes backed by seamless 16-second HDR video loops rendered offline.
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/dash-blue-hour.png" width="49%" alt="TailGunner dash home in Blue Hour Twilight Wing" />
-  <img src="assets/screenshots/dash-liquid-chrome.png" width="49%" alt="TailGunner dash home in Liquid Chrome" />
+  <sub><a href="docs/SETUP.md"><strong>Setup</strong></a> &nbsp;·&nbsp; <a href="docs/USAGE.md">Usage</a> &nbsp;·&nbsp; <a href="docs/THEMES.md">Themes</a> &nbsp;·&nbsp; <a href="docs/ARCHITECTURE.md">Architecture</a> &nbsp;·&nbsp; <a href="docs/PLAY_STORE.md">Play Store plan</a> &nbsp;·&nbsp; <a href="ROADMAP.md">Roadmap</a> &nbsp;·&nbsp; <a href="CHANGELOG.md">Changelog</a></sub>
 </p>
-
-<p align="center"><sub>Real 526 × 300 dash renders: <strong>Blue Hour · Twilight Wing</strong> and <strong>Liquid Chrome</strong>. Every palette is in <a href="docs/THEMES.md">docs/THEMES.md</a>.</sub></p>
 
 <p align="center">
-  <img src="assets/screenshots/phone-ride.png" width="300" alt="TailGunner Ride tab on a phone" />
+  <img src="assets/screenshots/dash-blue-hour.png" width="49%" alt="Blue Hour Optical Gyroid on the 526 x 300 dash frame" />
+  <img src="assets/screenshots/dash-waspseason.png" width="49%" alt="Hornet Voltage Stealth Carbon Turbine Array on the 526 x 300 dash frame" />
+</p>
+<p align="center">
+  <img src="assets/screenshots/dash-acidcanopy.png" width="49%" alt="Acid Bloom Hyperbolic Emerald Crystal Vault on the 526 x 300 dash frame" />
+  <img src="assets/screenshots/dash-liquid-chrome.png" width="49%" alt="Liquid Chrome brushed-titanium louvers on the 526 x 300 dash frame" />
 </p>
 
-<p align="center"><sub>The Ride tab on a phone: round-glass preview, dash readiness, Start ride and Simulator mode.</sub></p>
+<p align="center"><sub>Real 526 × 300 dash frames: <strong>Blue Hour</strong>, <strong>Hornet Voltage</strong>, <strong>Acid Bloom</strong>, and <strong>Liquid Chrome</strong>. Full gallery in <a href="docs/THEMES.md">docs/THEMES.md</a>.</sub></p>
 
-> **Unofficial project.** Not affiliated with, endorsed by, or supported by Royal Enfield, Google,
-> Spotify, Nothing, or Shizuku. Built for personal sideloaded use. No prebuilt APKs are distributed
-> here — build from source or use the install helper.
->
-> **Open source, placeholder art.** TailGunner is open source under the MIT licence. The themes and
-> all artwork in this repository are placeholders and may be changed or replaced at any time.
+> **Unofficial open-source project.** TailGunner is built for the 2026 Royal Enfield Guerrilla 450
+> and its round Tripper Dash. It is not affiliated with, endorsed by, or supported by Royal Enfield,
+> Google, Spotify, Nothing, or Shizuku. Prebuilt APKs are not published here yet — build from source
+> or use the install helper. All theme films and artwork are placeholders and may change.
 
 ---
 
-## Contents
+## What it does
 
-- [Why TailGunner](#why-tailgunner)
-- [Overview](#overview)
-- [Features](#features)
-- [Requirements](#requirements)
-- [Tested on this repository](#tested-on-this-repository)
-- [Install and build](#install-and-build)
-- [Themes and manoeuvre icons](#themes-and-manoeuvre-icons)
-- [Documentation](#documentation)
-- [Project status and roadmap](#project-status-and-roadmap)
-- [Contributing and access](#contributing-and-access)
-- [Stack](#stack)
-- [Safety and privacy](#safety-and-privacy)
-- [Credits and licence](#credits-and-licence)
-- [Disclaimer](#disclaimer)
-
----
-
-## Why TailGunner
-
-| | |
-| --- | --- |
-| **Maps with the screen off** | Once the dash is live, **Ride Lock** turns the phone panel off while the foreground service keeps streaming Google Maps to the round glass; the phone can also sleep normally. Verified on the test phone; the moving-ride check is on the [bike list](docs/VERIFICATION.md#still-needs-the-motorcycle). |
-| **No Royal Enfield app needed** | TailGunner drives Google Maps itself on a hidden display, so the Royal Enfield app can stay closed. Royal Enfield's own FAQ says the RE app is still required to project turn-by-turn or full-map navigation. The sourced, dated notes are in [docs/COMPARISON.md](docs/COMPARISON.md). |
-| **Album art mode** | When music or a podcast is playing and you are not navigating, the dash home becomes the sleeve: full-bleed cover art, a blurred cover wash, fitted title · artist and a thin accent progress line. Toggle it under **Media → On the dash** (on by default); navigation, calls and toasts always take priority. |
-| **A theme studio, not a colour toggle** | Sixteen palettes built from the Guerrilla 450 colours and Royal Enfield heritage. All eleven colour themes carry procedural art — nine code-drawn colour fields, Blue Hour’s Twilight Wing and Liquid Chrome’s live raymarched studio — plus five Heritage skies. Artwork is placeholder art and may change. |
-| **Your own wallpaper** | Pick any photo as the dash background. It is downscaled to about 1.5× dash size, kept in private app storage and cropped automatically to the round glass; horizontal focus, vertical focus and 1.0–2.2× zoom sliders fit it. In Full mode it replaces the theme background under the same legibility scrims. |
-| **Open source, built in the open** | MIT code and original docs. Anyone can contribute via issues and pull requests; write access is owner-approved only. More features are coming — see the [roadmap](ROADMAP.md). |
+- **Google Maps navigation with the phone screen off — and asleep.** Runs two-wheeler guidance on
+  a hidden `2400 × 1140 @ 210 dpi` virtual display (`1.5×` supersampled), follows the rider arrow with
+  a `789 × 450` crop, and scales once on the GPU into the `526 × 300` H.264 stream the round
+  Tripper Dash expects. Once live, **Ride Lock** can turn the phone panel off automatically; the
+  phone can lock or go to sleep in a pocket and a foreground service keeps the map streaming to the
+  dash. The Royal Enfield app stays closed. (The phone itself must stay powered on.)
+- **Eleven seamless 16 s HDR video themes + five Heritage palettes.** Every Guerrilla 450 factory
+  colour ships as a `1052 × 600 @ 30 fps` H.264 MP4 loop (480 frames, exact periodic wrap, linear
+  HDR bloom, AgX tone mapping) paired with a lossless poster PNG for static/reduced-motion mode.
+  `ThemeVideoDashDecoder` samples the same film at ≤ 6 fps directly into the dash stream — zero
+  real-time shader load on the phone GPU.
+- **Album art mode.** When music or a podcast plays and you are not navigating, the home screen
+  switches to a full-bleed sleeve with cover wash, fitted *Title · Artist* capsule, accent progress
+  line, and pause badge. Navigation, calls, and toasts always take priority.
+- **Your own live wallpapers.** The **Dash → Wallpaper** card builds a private playlist of up to
+  eight photos (multi-select) and short muted MP4 videos. Photos hold for `10`, `20`, `40` or `60`
+  seconds and can be framed with horizontal/vertical focus and `1.0–2.2×` zoom; videos play up to
+  `30 s` at up to `1080p`. In Full mode with **Animated wallpaper on the dash** the playlist runs
+  behind the clock, media and status scrims; with motion off the first entry stays as a still.
+  Everything is stored in app-private storage and never uploaded.
+- **Handlebar stick and calls.** Zoom the map with real two-finger pinch injection, switch between
+  Media and Volume control, launch a chosen app on stick-down, and answer/end incoming calls from
+  the pill.
+- **TailGunner Line icons.** 40 original Canvas manoeuvre glyphs tuned for left-hand traffic and a
+  circular visor, including numbered roundabout exits `1–19`.
+- **Loopback bench simulator.** Exercises handshake, projection, H.264 RTP, stick codes, theme
+  reports, calls, and media without a motorcycle nearby.
 
 <p align="center">
-  <img src="assets/screenshots/dash-album-art.png" width="62%" alt="TailGunner album art mode on the 526 x 300 dash frame: square cover art, blurred cover wash, title and artist capsule, accent progress line" />
+  <img src="assets/screenshots/dash-album-art.png" width="54%" alt="Album art mode on the 526 x 300 dash frame" />
+  <img src="assets/screenshots/phone-ride.png" width="24%" alt="TailGunner Ride tab on an Android phone" />
 </p>
+<p align="center"><sub>Left: <strong>Album art mode</strong> (sample media render). Right: <strong>Ride tab</strong> on a Nothing Phone (Android 17) showing the live Blue Hour round-glass preview, standing-by panel and screen-off note.</sub></p>
 
-<p align="center"><sub><strong>Album art mode.</strong> The 526 × 300 dash frame with a cover, cover wash, <em>Title · Artist</em> capsule and accent progress line. Test render with sample media.</sub></p>
-
----
-
-## Overview
-
-TailGunner runs Google Maps two-wheeler navigation on a hidden, trusted virtual display and sends one
-clean, round-glass-friendly feed to the dash. The bike keeps its own buttons; the phone does the
-thinking, and it does not depend on the Royal Enfield app.
+## Signal path
 
 <p align="center">
-  <img src="assets/brand/how-it-works.png" width="100%" alt="TailGunner signal path: a phone running Google Maps, media and calls feeds a hidden 2400 × 1140 virtual display; a 789 × 450 crop follows the rider arrow, is downscaled once on the GPU to a 526 × 300 H.264 stream, and reaches the round Tripper Dash over local Wi-Fi." />
+  <img src="assets/brand/how-it-works.png" width="100%" alt="TailGunner signal path from phone and hidden virtual display to the 526 x 300 round Tripper Dash" />
 </p>
 
-<p align="center"><sub>Phone → hidden display → 789 × 450 crop → GPU downscale → 526 × 300 H.264 over RTP → the round glass.</sub></p>
+The phone creates a private trusted virtual display through Shizuku, keeps Maps in tilted
+heading-up guidance (tapping the compass back if Maps slips to 2D), and encodes one `526 × 300`
+H.264 feed sent over the bike's `RE_*` Wi-Fi network. Both the dash stream and the in-app preview
+come from `DashRenderer`, so what you see on the phone matches the round glass.
 
-The phone opens a hidden display with Shizuku, keeps Google Maps in its tilted guidance view and
-follows the rider arrow with a 789 × 450 crop. One GPU pass turns that crop into the 526 × 300 H.264
-stream the dash expects, sent over the bike's own Wi-Fi access point. TailGunner also draws the round
-home screen, the turn pill and ETA chip, media, calls, the album-art home mode and every theme from a
-single renderer, so what you preview on the phone is what the glass shows.
+### Limits
 
-A few things it does not do:
+- No built-in offline routing engine (offline maps come from Google Maps itself).
+- No GIF wallpapers; the custom library takes photos and MP4 video (H.264/HEVC up to 1080p).
+- No accounts, telemetry, analytics, ads, or cloud backend.
+- Cannot stream if the phone is powered off or force-stopped; the foreground service, Wi-Fi link,
+  and Shizuku helper must stay alive.
+- No firmware writes, ECU access, or vehicle-setting changes.
+- Not on the Play Store yet — see [`docs/PLAY_STORE.md`](docs/PLAY_STORE.md) for the exact policy
+  plan and signing requirements.
 
-- No built-in offline routing. Offline navigation is Google Maps' own offline maps; TailGunner still
-  provides the home screen, themes, album art, media and calls off-network.
-- No accounts, telemetry, analytics, ads or cloud sync.
-- Not a Play Store build. The release APK is unminified and debug-signed for personal sideloading.
-- It does not stream with the phone switched off or with TailGunner force-stopped; the phone must be
-  on, connected to the dash Wi-Fi, with TailGunner's foreground service and Shizuku alive.
-- No firmware writes, no ECU changes and no vehicle-setting edits. See [Safety and privacy](#safety-and-privacy).
+## Theme pack
 
----
+All eleven Guerrilla 450 factory colour loops are built offline from [`design/theme-videos/`](design/theme-videos/)
+(`47.74 MB` across 11 MP4s, `5.19 MB` across 11 lossless poster PNGs, stored uncompressed in
+`app/src/main/res/raw/`).
 
-## Features
+<p align="center">
+  <img src="assets/screenshots/themes-grid.png" width="100%" alt="All eleven Guerrilla 450 seamless HDR theme films" />
+</p>
 
-| Area | Details |
-| --- | --- |
-| Maps on the round glass | Projects Google Maps two-wheeler navigation onto a hidden 2400 × 1140 display at 210 dpi (a 1.5× supersample of Maps' 1600 × 760 dp layout). A 789 × 450 crop follows the rider arrow and is downscaled once on the GPU to 526 × 300 H.264 over RTP. Your Google account, starred places, voice and offline maps stay in Google Maps; the Royal Enfield app is not used. |
-| Screen-off streaming | **Ride Lock** powers the phone panel off 5–120 s after the dash goes live while streaming continues; the power button wakes the phone for a while and re-arms the timer. The phone can also sleep normally without Ride Lock. Calls wake the panel; it goes dark again after the call. |
-| Album art mode | With media playing and no navigation, the dash home becomes a full-bleed sleeve: square cover art over a blurred cover wash, frosted **Title · Artist** capsule, accent progress line and a pause badge. Missing art falls back to a theme accent wash and equaliser tile. Toggle under **Media → On the dash → Album art on the dash** (default on). Navigation, calls and toasts take priority. |
-| Live 3D guidance | Stays in Maps' tilted heading-up view; if Maps slips into 2D north-up, TailGunner taps its compass button back. **Traffic** and **Raised buildings** are switched on once per Maps process. |
-| Turn-by-turn for a circle | Maps notifications become a top-centre turn pill and a bottom ETA chip shaped to stay inside the visor. The icons are **TailGunner Line**, an original 40-glyph set drawn on Canvas for left-hand traffic, including numbered roundabouts 1–19. |
-| 16 studio themes | Eleven palettes drawn from Guerrilla 450 colours and five Heritage editions, each with its own motif, lights, horizon, texture, rings and display face. All eleven colour themes carry procedural art: nine code-drawn colour-field studios, **Blue Hour · Twilight Wing** (live AGSL FX) and **Liquid Chrome** (live raymarched liquid metal). Full, City and Minimal modes set how much art the glass carries. Theme art is placeholder art. |
-| Custom wallpapers | Choose any photo on **Setup → Wallpaper**; it is downscaled to about 1.5× dash size and kept in private app storage. Horizontal focus, vertical focus and 1.0–2.2× zoom controls fit it to the round glass. In Full mode it overrides the background under the same scrims; City and Minimal keep their drawn sky. |
-| Media and calls | Now-playing title, album, artist and cover art from any MediaSession app; a selectable quick-launch app on stick-down; an incoming-call pill answered with stick up and ended with stick down. The stick also switches the dash's own media screen between Media and Volume control. |
-| Ride controls | Stick left/right zooms the map with a real two-finger pinch on the hidden display. The thermal ladder steps frame rate and bitrate down as the battery warms, and the dash light/dark theme can follow the phone's night mode. |
-| Outside temperature | The dash heartbeat carries phone-local Open-Meteo weather, refreshed every 15 minutes or 25 km, with the last cached reading or a clearly labelled 28 °C fallback when offline. |
-| Simulator | A fake dash on loopback exercises the handshake, projection, RTP, stick codes, theme reports, calls and media with no motorcycle. |
-
-Layers are switched on through the optional, Google Maps-only **Maps Layers shortcut** accessibility
-service in about 2 s, or the Shizuku helper's `uiautomator` routine in 11–17 s. Nothing in that check
-touches the dash or motorcycle.
-
----
+Details for every palette, Heritage edition, and Home mode (`Full`, `City`, `Minimal`) live in
+[`docs/THEMES.md`](docs/THEMES.md).
 
 ## Requirements
 
 | | Requirement |
 | --- | --- |
-| Phone | Android 14 or newer (API 34+; built against API 36) |
-| Motorcycle | 2026 Royal Enfield Guerrilla 450 with the round Tripper Dash, for real rides |
-| Helper | [Shizuku](https://shizuku.rikka.app/) running, with TailGunner allowed — needed for the hidden display, Google Maps hand-off and Ride Lock |
-| Notifications | Notification access for Maps turns, call alerts and media sessions (album art mode, now playing) |
-| Location | While-in-use location for Wi-Fi scanning and the outside temperature |
-| Network | Internet for the weather query only; the dash link is the bike's `RE_*` Wi-Fi access point |
-| Optional | Phone-state and answer-call permissions for real call state, battery-optimisation exemption for long rides, and the Maps Layers shortcut accessibility service |
+| Phone | Android 14 or newer (`minSdk 34`, `targetSdk 36`, `compileSdk 36`) |
+| Motorcycle | 2026 Royal Enfield Guerrilla 450 with round Tripper Dash (for real rides) |
+| Helper | [Shizuku](https://shizuku.rikka.app/) running with TailGunner granted |
+| Permissions | Notification access (turns, calls, media), while-in-use location (Wi-Fi scan + weather) |
+| Network | Local `RE_*` Wi-Fi for the dash; Open-Meteo HTTPS for outside temperature only |
+| Optional | Phone-state / answer-call permissions, battery-optimisation exemption, Maps Layers shortcut accessibility service |
 
-The simulator works without Shizuku, Maps or the bike. Setup steps are in
+The simulator runs without Shizuku, Google Maps, or the motorcycle. Full setup is in
 [`docs/SETUP.md`](docs/SETUP.md).
 
----
+## Build and install
 
-## Tested on this repository
-
-| | Tested on this repository |
-| --- | --- |
-| Phone | Nothing Phone (A069P), Android 17 / Nothing OS — v1.0.0 build, without the motorcycle |
-| Motorcycle | 2026 Royal Enfield Guerrilla 450 with round Tripper Dash — not tested yet |
-| Automated build | 48 test suites / 338 tests and lint clean locally; debug and release APKs built locally; tests, lint and debug build also run in GitHub Actions |
-
-The v1.1.0 build has not been installed on the phone yet. Phone checks so far cover Shizuku helper,
-real-mode and simulator rides, Google Maps projection, stick zoom / media / volume / back, quick
-launch, the any-app picker and the Liquid Glass Stick controls deck. Album art mode and Ride Lock are
-covered by the Robolectric render tests and on-phone simulator/preview checks; the real dash ride is
-still pending. See [`docs/VERIFICATION.md`](docs/VERIFICATION.md) for the staged on-bike plan and the
-honest list under
-[Still needs the motorcycle](docs/VERIFICATION.md#still-needs-the-motorcycle).
-
----
-
-## Install and build
-
-You need JDK 17+ (developed and tested with JDK 21) and Android SDK platform 36 with platform-tools
-(`adb`). If Gradle reports an invalid `JAVA_HOME`, point it at a working JDK.
-
-**One command (builds the debug APK and installs it on the attached phone):**
+Requires JDK 17+ (tested on JDK 21) and Android SDK platform 36 with `adb`.
 
 ```powershell
-.\scripts\install.ps1          # Windows PowerShell; -Release, -SkipBuild, -CheckOnly
-./scripts/install.sh           # macOS / Linux; --release, --skip-build, --check
+# Windows — build debug APK and install to attached phone
+.\scripts\install.ps1          # flags: -Release, -SkipBuild, -CheckOnly
+
+# macOS / Linux
+./scripts/install.sh           # flags: --release, --skip-build, --check
 ```
 
-**Or run Gradle directly:**
+Direct Gradle commands:
 
 ```powershell
-$env:JAVA_HOME = 'C:\Users\<you>\.jdks\jbr-21.0.11'
-
 .\gradlew.bat testDebugUnitTest lintDebug assembleDebug assembleRelease --console=plain
 adb install -r app\build\outputs\apk\debug\app-debug.apk
 ```
 
-On macOS or Linux use `./gradlew` and forward slashes. The release APK
-(`app/build/outputs/apk/release/app-release.apk`) is debug-signed for personal sideloading only.
-Unit tests also render real frames for every theme into `app/build/theme-sheet/` using Robolectric,
-with no phone attached.
+The current release APK is unminified and debug-signed for personal sideloading while Shizuku and
+Play Store packaging decisions are finalized. Unit tests run on the JVM with Robolectric (no phone
+required) and write rendered frames to `app/build/theme-sheet/`.
 
-No prebuilt APKs are published here yet. If you installed an earlier pre-rename build, TailGunner
-uses a new application ID (`com.tailgunner450.app`): install fresh and remove the old app afterwards.
-First-run steps (Shizuku, permissions, simulator) are in [`docs/SETUP.md`](docs/SETUP.md).
+## Tested status
 
----
+| Surface | Status |
+| --- | --- |
+| Phone (no bike) | Nothing Phone (A069P), Android 17 — earlier v1.0.0 pass covered Shizuku, Maps projection, stick controls, Ride Lock and a simulator ride; 31 Dec 2026 v1.1.0 debug build passed 7 instrumented tests (theme film decode/preview, custom-video decode/import, resample + rotation). Clean app relaunch verified on the Blue Hour theme film. |
+| Motorcycle | 2026 Royal Enfield Guerrilla 450 Tripper Dash — **pending real-ride pass** |
+| Automated checks | 349 JUnit/Robolectric tests in 51 suites, 0 failures; Android Lint `No issues found.`; debug, release and androidTest APKs build |
 
-## Themes and manoeuvre icons
-
-- **[Themes](docs/THEMES.md)** — all 16 palettes, the nine colour-field studios, Blue Hour · Twilight
-  Wing, Liquid Chrome, custom wallpapers and dash display modes.
-  Wing, Liquid Chrome and dash display modes.
-- **[TailGunner Line](docs/ICONS.md)** — the 40-glyph manoeuvre set, roundabout exits 1–19, the
-  instruction parser and the debug gallery.
-
-The Winged T Seal icon lives in [`design/icon/`](design/icon/) with its vector master, build script
-and exports. **Themes and all artwork in this repository are placeholder art and may change or be
-replaced at any time.** See [`docs/BRAND.md`](docs/BRAND.md).
-
----
+See [`docs/VERIFICATION.md`](docs/VERIFICATION.md) for the staged on-bike checklist,
+[`docs/COMPARISON.md`](docs/COMPARISON.md) for dated notes comparing screen-off navigation with the
+official app, and [`docs/ECOSYSTEM.md`](docs/ECOSYSTEM.md) for other community Tripper Dash projects.
 
 ## Documentation
 
-The full index is [`docs/README.md`](docs/README.md).
+Full index: [`docs/README.md`](docs/README.md)
 
-- **Use it** — [Setup](docs/SETUP.md) · [Usage](docs/USAGE.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [First test on the bike](docs/VERIFICATION.md) · [Ride checklist](docs/RIDE_CHECKLIST.md) · [Stock app notes](docs/COMPARISON.md)
-- **Under the glass** — [Architecture and safety](docs/ARCHITECTURE.md) · [TailGunner Line icons](docs/ICONS.md) · [Themes](docs/THEMES.md)
-- **Project** — [Roadmap](ROADMAP.md) · [Governance](GOVERNANCE.md) · [Contributors](CONTRIBUTORS.md) · [Positioning](docs/POSITIONING.md) · [Press kit](docs/PRESS-KIT.md) · [Brand](docs/BRAND.md) · [Privacy](docs/PRIVACY.md) · [Security](.github/SECURITY.md) · [Contributing](.github/CONTRIBUTING.md) · [Support](.github/SUPPORT.md) · [Code of conduct](.github/CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md) · [Notice](NOTICE.md) · [Agents](AGENTS.md)
-
----
-
-## Project status and roadmap
-
-- **Current version:** 1.1.0 (versionCode 2) — the TailGunner rename, the original **Winged T Seal**
-  icon, album art mode, Ride Lock screen-off navigation and the documentation split into focused
-  guides.
-- **This is just the start.** More features are coming across navigation, media and themes. See
-  [`ROADMAP.md`](ROADMAP.md) for what is next and what is being explored; there are no dates or
-  promises.
-- **Verified without the motorcycle:** on a Nothing Phone (A069P, Android 17 / Nothing OS) on the
-  v1.0.0 build — see [Tested on this repository](#tested-on-this-repository).
-- **Still needed:** a real Guerrilla 450 and Tripper Dash for the bike-only checks (dash Wi-Fi
-  handshake, real decode and latency, physical stick codes, call key injection, album art on the
-  round glass, daylight legibility, thermal and battery behaviour over a full ride with Ride Lock).
-  The full list is under
-  [Still needs the motorcycle](docs/VERIFICATION.md#still-needs-the-motorcycle).
-- **Not included yet:** built-in offline routing. See
-  [`docs/TROUBLESHOOTING.md#not-yet-included`](docs/TROUBLESHOOTING.md#not-yet-included).
-
----
-
-## Contributing and access
-
-TailGunner is open source and welcomes contributors: bug reports, bike-test results, documentation,
-design, tests and code. You do not need write access to help — fork the repository, make a focused
-branch and open a pull request.
-
-Read [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) for checks, rules and the repository map,
-and [`GOVERNANCE.md`](GOVERNANCE.md) for how decisions are made. The owner
-([@6sEvEn-420](https://github.com/6sEvEn-420)) reviews every pull request and is the only person who
-merges. **Write access is never automatic:** if you would like to become a collaborator, open an
-**Access request** issue or contact the owner first; the owner reviews every request personally.
-Contributors are listed in [`CONTRIBUTORS.md`](CONTRIBUTORS.md).
-
----
+- **Riding & setup:** [Setup](docs/SETUP.md) · [Usage](docs/USAGE.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Verification](docs/VERIFICATION.md) · [Ride checklist](docs/RIDE_CHECKLIST.md) · [Stock app notes](docs/COMPARISON.md) · [Other Tripper projects](docs/ECOSYSTEM.md)
+- **Engineering:** [Architecture](docs/ARCHITECTURE.md) · [Themes](docs/THEMES.md) · [Icons](docs/ICONS.md) · [Play Store plan](docs/PLAY_STORE.md)
+- **Project:** [Roadmap](ROADMAP.md) · [Governance](GOVERNANCE.md) · [Contributors](CONTRIBUTORS.md) · [Privacy](docs/PRIVACY.md) · [Security](.github/SECURITY.md) · [Contributing](.github/CONTRIBUTING.md) · [Support](.github/SUPPORT.md) · [Code of conduct](.github/CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md) · [Notice](NOTICE.md)
 
 ## Stack
 
-Kotlin and Jetpack Compose (Material 3), Shizuku 13.1.5, Android `MediaCodec` / `MediaSession`, AGSL
-`RuntimeShader` for live studio FX and Liquid Chrome, and JUnit 4 + Robolectric 4.18.1 for the
-off-device render harness. `minSdk 34`, `targetSdk 36`, `compileSdk 36`.
-
----
+Kotlin, Jetpack Compose (Material 3), Shizuku 13.1.5, Android `MediaCodec` / `MediaExtractor` /
+`MediaPlayer` / `MediaSession`, JUnit 4, and Robolectric 4.18.1. Offline theme films are rendered
+with multi-pass WebGL2 (`RGBA16F` linear HDR, bloom, AgX tone mapping) and encoded via `ffmpeg`
+(`libx264`).
 
 ## Safety and privacy
 
-- **Firmware safety:** TailGunner sends only the standard K1G control and video packets the stock
-  companion sends — handshake, navigation entry, keep-alives, heartbeat, caller/music widgets, button
-  acknowledgements and the dash's zoom-label state. No firmware flashing, no ECU or vehicle-setting
-  writes, and the privileged helper exposes no arbitrary shell command method. An ignition cycle
-  always resets the dash.
-- **Local-first:** no accounts, analytics, telemetry, ads or cloud backend. Theme selection, settings,
-  wallpapers and the weather cache stay in app-private storage; album art stays in memory only;
-  `allowBackup="false"` and clearing app data removes stored data.
-- **One external request:** the outside temperature comes from
-  `https://api.open-meteo.com/v1/forecast?latitude=…&longitude=…&current=temperature_2m&timezone=auto`
-  with coordinates rounded to two decimals (about 1 km), at most every 15 minutes or after 25 km. No
-  API key, no account.
-- **Local link:** the dash connection is the bike's `RE_*` Wi-Fi access point speaking K1G and RTP.
-  Google Maps, Spotify and any other apps you use keep their own data handling.
+- **Read-only K1G protocol:** standard handshake, keep-alives, heartbeat, media/call widgets, and
+  button acknowledgements only. Unknown dash packets are ignored. The dash theme byte (`03 05`) is
+  read only.
+- **Pacing invariants:** ≤ 6 fps video, ≥ 2 ms between UDP datagrams, ~150 ms quiet gap after
+  keyframe bursts (capped at 300 ms).
+- **Local-first storage:** zero accounts, analytics, ads, or cloud sync. `allowBackup="false"`;
+  wallpapers stay in private app storage; album art stays in memory only.
+- **One external call:** `api.open-meteo.com` with coordinates rounded to two decimals (~1 km), at
+  most every 15 minutes or 25 km, with a labelled `28 °C` fallback when offline.
 
-Details: [`docs/PRIVACY.md`](docs/PRIVACY.md), [`.github/SECURITY.md`](.github/SECURITY.md) and
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Details: [`docs/PRIVACY.md`](docs/PRIVACY.md) and [`.github/SECURITY.md`](.github/SECURITY.md).
 
----
+## Contributing
 
-## Credits and licence
+Fork the repo, make a focused branch, run the Gradle checks, and open a pull request. Read
+[`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) and [`GOVERNANCE.md`](GOVERNANCE.md) first.
+The owner ([@6sEvEn-420](https://github.com/6sEvEn-420)) reviews and merges every PR; write access
+is invite-only via an **Access request** issue.
 
-Original code, documentation and procedural artwork are released under the [MIT licence](LICENSE).
-Third-party names, marks and libraries are **not** relicensed; see [`NOTICE.md`](NOTICE.md) for the
-full scope, asset provenance and library licences.
+## Licence and disclaimer
 
-Protocol behaviour was informed by the open community work of **better-dash** (Apache-2.0),
-**TripperDashPlusPlus** (PolyForm Noncommercial 1.0.0, personal reference) and **dash-nav**
-(behavioural reference only). No source files from those projects are included here.
+Original code, docs, icons, and rendered theme media are MIT-licensed ([`LICENSE`](LICENSE)).
+Third-party libraries and behavioural references are listed in [`NOTICE.md`](NOTICE.md).
 
----
-
-## Disclaimer
-
-Royal Enfield, Guerrilla 450, Tripper, Google Maps, Spotify, Android, Nothing and Shizuku are
-trademarks of their respective owners. TailGunner is an independent personal project, not an official
-Royal Enfield app or product. The name also appears in unrelated motorcycle products such as Tailgunner
-Exhausts; this project is not connected to them. The themes and all artwork in this repository are
-placeholders and may change at any time. See [`docs/BRAND.md`](docs/BRAND.md).
+Royal Enfield, Guerrilla 450, Tripper, Google Maps, Spotify, Android, Nothing, and Shizuku belong to
+their respective owners. TailGunner is an independent project and is unrelated to Tailgunner
+Exhausts or any Royal Enfield product.

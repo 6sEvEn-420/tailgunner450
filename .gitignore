@@ -7,7 +7,13 @@ local.properties
 *.jks
 *.keystore
 keystore.properties
+*.apk
+*.aab
+*.hprof
 .env
+
+# Local QA renders from the theme video pipeline (regenerate with render_videos.py)
+design/theme-videos/renders/
 
 # IDE
 .idea/

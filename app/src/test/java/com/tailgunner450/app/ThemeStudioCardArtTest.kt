@@ -15,8 +15,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Contract for the compact card previews that let every studio Guerrilla theme card show its
- * bespoke studio scene at rest: nine small WebPs, lazily decoded once and kept for the process
- * lifetime. Liquid Chrome draws its card procedurally instead.
+ * bespoke 3D world at rest: nine lossless PNGs, lazily decoded once and kept for the process
+ * lifetime. Liquid Chrome uses its own lossless card render.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -48,14 +48,14 @@ class ThemeStudioCardArtTest {
     }
 
     @Test
-    fun previewsAreSmallOpaqueWebpsWithinBudgetAndDecodeAtCardSize() {
+    fun previewsAreLosslessOpaquePngsWithinBudgetAndDecodeAtCardSize() {
         var totalBytes = 0
+        val pngMagic = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
         for (id in expectedIds) {
-            val bytes = resourceBytes("com/tailgunner450/app/${id}_card.webp")
+            val bytes = resourceBytes("com/tailgunner450/app/${id}_card.png")
             totalBytes += bytes.size
-            assertEquals("$id card RIFF", "RIFF", String(bytes, 0, 4, Charsets.US_ASCII))
-            assertEquals("$id card WEBP", "WEBP", String(bytes, 8, 4, Charsets.US_ASCII))
-            assertTrue("$id card preview must not be empty", bytes.size > 1_000)
+            assertTrue("$id card PNG magic", bytes.size > 8 && bytes.sliceArray(0 until 8).contentEquals(pngMagic))
+            assertTrue("$id card preview must contain 3D detail", bytes.size > 10_000)
 
             val preview = ThemeStudioCardArt.image(id)
             val bitmap = preview.asAndroidBitmap()
@@ -67,7 +67,7 @@ class ThemeStudioCardArtTest {
             assertEquals(ThemeStudioCardArt.SIZE * ThemeStudioCardArt.SIZE * 4, bitmap.allocationByteCount)
             assertSame("$id preview is cached after first decode", preview, ThemeStudioCardArt.image(id))
         }
-        assertTrue("Nine card previews stay within 130 KB, was $totalBytes", totalBytes <= 130_000)
+        assertTrue("Nine lossless PNG card previews stay within 3.5 MB, was $totalBytes", totalBytes <= 3_500_000)
         // All nine remain available together; the Dash tab composes every card at once.
         for (id in expectedIds) {
             assertSame("$id stays cached after other previews decode", ThemeStudioCardArt.image(id), ThemeStudioCardArt.image(id))

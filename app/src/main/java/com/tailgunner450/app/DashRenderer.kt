@@ -1,5 +1,6 @@
 package com.tailgunner450.app
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -75,13 +76,13 @@ class DashRenderer {
         val health: RideHealthState = RideHealthState.LIVE,
         /** Home-screen presentation detail; navigation, calls and toasts are identical in every mode. */
         val mode: DashMode = DashMode.FULL,
-        /** Paint the live studio shader (Liquid Chrome, Full mode) instead of the baked PNG on hardware. */
+        /** Play the theme's 16 s MP4 film in Full mode instead of its poster PNG (hardware canvas only). */
         val liveWallpaper: Boolean = false,
-        /** Seconds since boot modulo 3600; drives the live studio and Blue Hour animation on the dash. */
+        /** Monotonic stream seconds; aligns the looping theme film with the 6 fps dash stream. */
         val livePhase: Float = 0f,
         /**
          * Full mode: leave the background transparent and draw only the overlay (clock, date,
-         * media, status). The phone preview layers the live procedural studio underneath.
+         * media, status). The phone preview layers the theme film or poster underneath.
          */
         val transparentBackground: Boolean = false
     )
@@ -102,16 +103,14 @@ class DashRenderer {
     private val dst = RectF(0f, 0f, W.toFloat(), H.toFloat())
     private val src = RectF()
     private val srcI = Rect()
-    /** Ride-thread live shader for the optional animated dash wallpaper (never shared with the UI). */
-    private var liveShaders: LiquidChromeArt.LiveShaders? = null
-    private var liveShadersTried = false
-    private var liveAnnounced = false
-    private var liveFallbackLogged = false
-    /** Ride-thread AGSL FX pass for the baked studio stages and Blue Hour's Twilight Wing studio. */
-    private var studioFx: StudioFx.LiveShaders? = null
-    private var studioFxTheme: String? = null
-    private var studioFxAnnounced = false
-    private var studioFxFallbackLogged = false
+    /** Application context for opening the bundled raw MP4 theme films on the hardware stream. */
+    @Volatile
+    private var videoContext: Context? = null
+    /** Ride-thread decoder for the active theme film; never shared with the UI preview player. */
+    private var videoDecoder: ThemeVideoDashDecoder? = null
+    private var videoThemeId: String? = null
+    private var videoAnnounced = false
+    private var videoFallbackLogged = false
     private val tmpRect = RectF()
     private val tmpPath = Path()
     private val chipText = arrayOf("", "", "")
@@ -224,12 +223,8 @@ class DashRenderer {
                 fill.shader = LinearGradient(0f, H * 0.62f, 0f, H.toFloat(), withAlpha(th.scrim, 0x00), withAlpha(th.scrim, 0xCC), Shader.TileMode.CLAMP)
                 c.drawRect(0f, H * 0.62f, W.toFloat(), H.toFloat(), fill)
                 fill.shader = null
-            } else if (studio) {
-                paintThemeStudio(c, th, s)
-            } else if (procedural) {
-                paintLiquidChrome(c, s)
-            } else if (th.id == "bluehour") {
-                paintBlueHourStage(c, th, s)
+            } else if (ThemeVideo.supports(th.id)) {
+                paintThemeVideo(c, th, s)
             } else {
                 paintSky(c, th)
                 paintHorizon(c, th)
@@ -617,7 +612,7 @@ class DashRenderer {
         val hz = th.horizon ?: acc
         val sub = th.subInk ?: acc2
         when (th.motif) {
-            // Blue Hour, the only GUERRILLA palette, is drawn above by its Twilight Wing studio.
+            // Blue Hour is drawn above by its Optical Gyroid world.
             ThemeMotif.GUERRILLA -> Unit
             ThemeMotif.PRISM -> {
                 // Porcelain shards refracting through the top-right corner.
@@ -903,94 +898,71 @@ class DashRenderer {
         fill.shader = null
     }
 
-    /**
-     * Liquid Chrome's procedural studio. When the opt-in animated wallpaper is enabled and the
-     * canvas is hardware-accelerated (the encoder surface on a real ride), the live studio shader
-     * paints straight into the 6 fps stream; software previews, tests, reduced-rate fallbacks or a
-     * failed shader use the exact baked 526x300 PNG instead.
-     */
-    private fun paintLiquidChrome(c: Canvas, s: FrameState) {
-        if (s.liveWallpaper && c.isHardwareAccelerated) {
-            if (!liveShadersTried) {
-                liveShadersTried = true
-                liveShaders = LiquidChromeArt.newLiveShaders()
-            }
-            val live = liveShaders
-            if (live != null && live.draw(c, W, H, s.livePhase)) {
-                if (!liveAnnounced) {
-                    liveAnnounced = true
-                    android.util.Log.i("LiquidChrome", "live dash wallpaper active: studio shader at ${W}x$H, 6 fps")
-                }
-                return
-            }
-            if (s.liveWallpaper && !liveFallbackLogged) {
-                liveFallbackLogged = true
-                android.util.Log.i("LiquidChrome", "live dash shader unavailable; streaming exact PNG frame")
-            }
-        } else if (s.liveWallpaper && !liveFallbackLogged && !c.isHardwareAccelerated) {
-            liveFallbackLogged = true
-            android.util.Log.i("LiquidChrome", "software dash canvas; streaming exact PNG frame")
-        }
-        val art = LiquidChromeArt.dashBitmap
-        srcI.set(0, 0, art.width, art.height)
-        bitmapPaint.alpha = 255
-        c.drawBitmap(art, srcI, dst, bitmapPaint)
+    /** Attach the application context used to open bundled theme films on hardware ride canvases. */
+    fun attachVideoContext(context: Context) {
+        videoContext = context.applicationContext
+    }
+
+    /** Release the ride-thread video decoder; safe to call after every ride or teardown. */
+    fun releaseVideo() {
+        videoDecoder?.release()
+        videoDecoder = null
+        videoThemeId = null
+        videoAnnounced = false
+        videoFallbackLogged = false
     }
 
     /**
-     * One of the nine colour-field studio themes: a full-frame 1052x600 abstract light field
-     * baked from its own WebGL scene. [paintStageWithFx] streams it still on software canvases,
-     * tests, or when the optional live wallpaper is off, and layers its theme-specific AGSL FX at
-     * 6 fps on the hardware ride encoder surface.
+     * Full-mode theme home: one of the eleven Guerrilla 450 films plays at the stream's <= 6 fps
+     * when "Animated wallpaper on the dash" is on and the ride canvas is hardware accelerated.
+     * Otherwise the matching 1052x600 poster PNG is drawn (still frame, software canvas, or a
+     * decoder failure). City, Minimal, custom wallpapers, Album art and navigation keep their
+     * existing paths above.
      */
-    private fun paintThemeStudio(c: Canvas, th: DashTheme, s: FrameState) {
-        paintStageWithFx(c, th, ThemeStudioArt.entry(th.id).stage, th.id, s)
-    }
-
-    /**
-     * Blue Hour's original Twilight Wing stage (`bluehour_stage.webp`) shares the exact same
-     * live-FX pipeline as the nine studio themes: its own 1052x600 studio render with the
-     * flagship "Twilight Wing" AGSL pass at 6 fps when the live wallpaper is on.
-     */
-    private fun paintBlueHourStage(c: Canvas, th: DashTheme, s: FrameState) {
-        paintStageWithFx(c, th, BlueHourStudioArt.stageBitmap, "bluehour", s)
-    }
-
-    private fun paintStageWithFx(
-        c: Canvas,
-        th: DashTheme,
-        stage: Bitmap,
-        fxThemeId: String,
-        s: FrameState
-    ) {
+    private fun paintThemeVideo(c: Canvas, th: DashTheme, s: FrameState) {
         var liveDrawn = false
         if (s.liveWallpaper && c.isHardwareAccelerated) {
-            if (studioFxTheme != fxThemeId) {
-                studioFxTheme = fxThemeId
-                studioFx = StudioFx.newLiveShaders(fxThemeId)
-                studioFxAnnounced = false
-                studioFxFallbackLogged = false
-            }
-            val fx = studioFx
-            if (fx != null && fx.draw(c, stage, W, H, s.livePhase)) {
-                liveDrawn = true
-                if (!studioFxAnnounced) {
-                    studioFxAnnounced = true
-                    android.util.Log.i(StudioFx.TAG, "live studio FX active: $fxThemeId at ${W}x$H, 6 fps")
+            val context = videoContext
+            if (context != null) {
+                var decoder = videoDecoder
+                if (videoThemeId != th.id || decoder == null) {
+                    decoder?.release()
+                    decoder = ThemeVideoDashDecoder(context, th.id)
+                    videoDecoder = decoder
+                    videoThemeId = th.id
+                    videoAnnounced = false
+                    videoFallbackLogged = false
                 }
-            } else if (!studioFxFallbackLogged) {
-                studioFxFallbackLogged = true
-                android.util.Log.i(StudioFx.TAG, "studio FX unavailable for $fxThemeId; streaming baked stage")
+                val frame = decoder.frameAt(s.livePhase)
+                if (frame != null && !frame.isRecycled) {
+                    liveDrawn = true
+                    bitmapPaint.alpha = 255
+                    c.drawBitmap(frame, null, dst, bitmapPaint)
+                    if (!videoAnnounced) {
+                        videoAnnounced = true
+                        android.util.Log.i(
+                            ThemeVideo.TAG,
+                            "live theme film active: ${th.id} at ${W}x$H, 6 fps"
+                        )
+                    }
+                } else if (!videoFallbackLogged) {
+                    videoFallbackLogged = true
+                    android.util.Log.i(
+                        ThemeVideo.TAG,
+                        "theme film unavailable for ${th.id}; streaming still PNG"
+                    )
+                }
             }
         }
         if (!liveDrawn) {
+            val stage = ThemeVideo.dashStillBitmap(th.id)
             srcI.set(0, 0, stage.width, stage.height)
             dst.set(0f, 0f, W.toFloat(), H.toFloat())
             bitmapPaint.alpha = 255
             c.drawBitmap(stage, srcI, dst, bitmapPaint)
         }
         // Soft legibility scrims for the white clock/date/hint and status row; the art on
-        // the right stays clear while bright FX can never swallow the small copy.
+        // the right stays clear while bright film frames can never swallow the small copy.
         fill.shader = LinearGradient(
             0f, 0f, 0f, H * 0.50f, withAlpha(th.scrim, 0x8C), withAlpha(th.scrim, 0x00), Shader.TileMode.CLAMP
         )

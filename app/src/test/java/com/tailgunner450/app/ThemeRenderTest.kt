@@ -26,7 +26,7 @@ class ThemeRenderTest {
     private val fixedNow = GregorianCalendar(2026, Calendar.DECEMBER, 27, 9, 41, 0).timeInMillis
 
     private val sampleMedia = MediaInfo(
-        title = "Twilight Run",
+        title = "Highway Run",
         artist = "Guerrilla Sessions",
         album = "Monsoon EP",
         playing = true,

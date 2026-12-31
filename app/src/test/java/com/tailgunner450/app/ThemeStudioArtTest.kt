@@ -17,10 +17,10 @@ import java.util.Calendar
 import java.util.GregorianCalendar
 
 /**
- * Contract for the nine colour-field stage images: original 1052x600 WebP resources within a
+ * Contract for the nine theme film poster frames: lossless 1052x600 PNG resources within a
  * bounded size, one lazily decoded active colour at a time, no retained payloads, and stable
- * rendering shared between the hardware canvas and Compose. Blue Hour, Liquid Chrome (procedural)
- * and Heritage stay separate.
+ * rendering shared between the hardware canvas and Compose. Blue Hour's film poster, Liquid
+ * Chrome and Heritage stay separate.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -40,9 +40,6 @@ class ThemeStudioArtTest {
         ) { "Missing test resource $path" }
         return stream.use { it.readBytes() }
     }
-
-    private fun ascii(bytes: ByteArray, offset: Int, length: Int): String =
-        String(bytes, offset, length, Charsets.US_ASCII)
 
     @Test
     fun supportsExactlyTheNineNonBlueHourStudioColours() {
@@ -69,14 +66,14 @@ class ThemeStudioArtTest {
     }
 
     @Test
-    fun webpResourcesExistWithinBudgetAndDecodeAtTheStudioDimensions() {
+    fun pngResourcesExistWithinBudgetAndDecodeAtTheStudioDimensions() {
         var totalBytes = 0
+        val pngMagic = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
         for (id in expectedIds) {
-            val bytes = resourceBytes("com/tailgunner450/app/${id}_stage.webp")
+            val bytes = resourceBytes("com/tailgunner450/app/${id}_stage.png")
             totalBytes += bytes.size
-            assertEquals("$id stage RIFF header", "RIFF", ascii(bytes, 0, 4))
-            assertEquals("$id stage WEBP header", "WEBP", ascii(bytes, 8, 4))
-            assertTrue("$id stage must not be empty", bytes.size > 4_000)
+            assertTrue("$id stage PNG magic", bytes.size > 8 && bytes.sliceArray(0 until 8).contentEquals(pngMagic))
+            assertTrue("$id stage must contain rich 3D detail", bytes.size > 30_000)
 
             val entry = ThemeStudioArt.entry(id)
             assertEquals(id, entry.id)
@@ -91,7 +88,7 @@ class ThemeStudioArtTest {
             assertEquals(ThemeStudioArt.STAGE_WIDTH * ThemeStudioArt.STAGE_HEIGHT * 4, stage.allocationByteCount)
             assertSame("$id stage image shares its decoded bitmap", stage, entry.stageImage.asAndroidBitmap())
         }
-        assertTrue("Nine studio stages stay within 2.0 MB, was $totalBytes", totalBytes <= 2_000_000)
+        assertTrue("Nine lossless PNG film posters stay within 9.0 MB, was $totalBytes", totalBytes <= 9_000_000)
     }
 
     @Test

@@ -5,6 +5,8 @@ navigation on a Tripper Dash. Official apps change and model rollouts differ, so
 are tied to the sources listed at the bottom, checked on 30 December 2026**. Re-check before citing
 this page in a post or review.
 
+Community projects are covered separately in [ECOSYSTEM.md](ECOSYSTEM.md).
+
 ## Short version
 
 - **TailGunner does not use or need the Royal Enfield app.** It drives Google Maps itself on a hidden

@@ -45,6 +45,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -351,14 +352,43 @@ private fun AppRoot() {
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         tick++
     }
-    val wallpaperPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+    val wallpaperPhotoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(WallpaperPlayback.MAX_ITEMS)
+    ) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        scope.launch {
+            val wasEmpty = !AppSettings.current.hasWallpaper
+            val result = withContext(Dispatchers.IO) { WallpaperStore.importPhotos(context, uris) }
+            if (result.isSuccess) {
+                if (wasEmpty) AppSettings.setWallpaperTransform(0.5f, 0.5f, 1f) else AppSettings.refresh()
+                wallpaperTick++
+                tick++
+                val added = result.getOrDefault(0)
+                toast = when {
+                    added < uris.size -> "Added $added of ${uris.size} photos (${WallpaperPlayback.MAX_ITEMS} max)"
+                    added == 1 -> "Photo added to the dash wallpaper library"
+                    else -> "Added $added photos to the dash wallpaper library"
+                }
+            } else {
+                AppSettings.refresh()
+                toast = "Couldn't import those photos: ${result.exceptionOrNull()?.message ?: "unknown error"}"
+            }
+        }
+    }
+    val wallpaperVideoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val result = withContext(Dispatchers.IO) { WallpaperStore.import(context, uri) }
-            wallpaperTick++
-            tick++
-            if (result.isFailure) toast = "Couldn't import that image: ${result.exceptionOrNull()?.message ?: "unknown error"}"
-            else toast = "Wallpaper saved for the dash"
+            val wasEmpty = !AppSettings.current.hasWallpaper
+            val result = withContext(Dispatchers.IO) { WallpaperStore.importVideo(context, uri) }
+            if (result.isSuccess) {
+                if (wasEmpty) AppSettings.setWallpaperTransform(0.5f, 0.5f, 1f) else AppSettings.refresh()
+                wallpaperTick++
+                tick++
+                toast = "Video added to the dash wallpaper library"
+            } else {
+                AppSettings.refresh()
+                toast = "Couldn't add that video: ${result.exceptionOrNull()?.message ?: "unknown error"}"
+            }
         }
     }
 
@@ -390,11 +420,31 @@ private fun AppRoot() {
     val idleRenderer = remember { DashRenderer() }
     // One serial worker for the idle preview so a cancelled render can never overlap the next one.
     val idleDispatcher = remember { Dispatchers.Default.limitedParallelism(1) }
-    // Decode the wallpaper only when it changes, not on every focus/zoom slider tick. Old bitmaps
-    // are left to the GC rather than recycled while a preview draw may still be reading them.
-    val wallpaper by produceState<Bitmap?>(initialValue = null, settings.hasWallpaper, wallpaperTick) {
+    // Load the local wallpaper library whenever it changes; all decoding stays off the UI thread.
+    val wallpaperLibrary by produceState<List<WallpaperItem>>(
+        initialValue = emptyList(),
+        settings.hasWallpaper,
+        wallpaperTick
+    ) {
         value = withContext(Dispatchers.IO) {
-            if (AppSettings.current.hasWallpaper) runCatching { WallpaperStore.load() }.getOrNull() else null
+            if (AppSettings.current.hasWallpaper) {
+                runCatching { WallpaperStore.library(context.applicationContext) }.getOrDefault(emptyList())
+            } else {
+                emptyList()
+            }
+        }
+    }
+    // Decode the first wallpaper's still only when the library content changes, not on every
+    // focus/zoom slider tick. This still backs the static preview and a video's poster fallback.
+    val wallpaper by produceState<Bitmap?>(
+        initialValue = null,
+        settings.hasWallpaper,
+        wallpaperLibrary.firstOrNull()?.id,
+        wallpaperTick
+    ) {
+        val first = wallpaperLibrary.firstOrNull()
+        value = withContext(Dispatchers.IO) {
+            if (first == null) null else runCatching { WallpaperStore.loadStill(context.applicationContext, first) }.getOrNull()
         }
     }
     var minuteTick by remember { mutableIntStateOf(0) }
@@ -421,7 +471,7 @@ private fun AppRoot() {
     }
     val idlePreview by produceState<Bitmap?>(
         initialValue = null,
-        theme.id, settings.dashMode, settings.clock24h, settings.showDate, wallpaper,
+        theme.id, settings.dashMode, settings.liveDashWallpaper, settings.clock24h, settings.showDate, wallpaper, wallpaperLibrary,
         settings.wallpaperFocusX, settings.wallpaperFocusY, settings.wallpaperZoom,
         media, visibleArt, call, settings.simulator, ride.running, minuteTick,
         settings.albumArtOnDash, albumArtState, playTick
@@ -431,7 +481,10 @@ private fun AppRoot() {
         val snapshot = AppSettings.current
         val frame = withContext(idleDispatcher) {
             ensureActive()
-            renderIdleFrame(idleRenderer, context.applicationContext, theme, snapshot, wallpaper, media, visibleArt, call, albumArtState)
+            renderIdleFrame(
+                idleRenderer, context.applicationContext, theme, snapshot, wallpaper, wallpaperLibrary,
+                media, visibleArt, call, albumArtState
+            )
         }
         ensureActive()
         value = frame
@@ -439,17 +492,21 @@ private fun AppRoot() {
     // While a ride is running the visor shows only the service's actual published frame, never a
     // stale idle render; if the first service frame has not arrived yet the glass stays neutral.
     val preview = if (ride.running) ride.preview else idlePreview
-    // Liquid Chrome Full mode on the Ride/Dash previews: the preview bitmap carries only the
-    // clock/media/status overlay and this flag tells RoundDash to paint the live studio underneath.
+    // Full mode with motion on layers the live backdrop (theme film, or the rider's own video /
+    // photo slideshow) under the overlay-only preview bitmap.
     val previewLive = if (ride.running) {
         ride.previewLiveBackdrop
     } else {
         val idleNp = NowPlayingState.snapshot(
             media, albumArtState, settings.albumArtOnDash, System.currentTimeMillis()
         ).active
-        liveThemeBackdrop(theme, settings, wallpaper, idleNp) &&
+        val customLive = WallpaperPlayback.livePreview(
+            wallpaperLibrary, settings.liveDashWallpaper, settings.dashMode, idleNp, navigating = false
+        )
+        val themeLive = liveThemeBackdrop(theme, settings, wallpaper, idleNp) &&
             (LiquidChromeArt.isTheme(theme.id) || theme.id == "bluehour" ||
                 ThemeStudioArt.peek(theme.id) != null)
+        customLive || themeLive
     }
 
     // Does the one thing the Shizuku setup card asks for at the current step.
@@ -608,6 +665,7 @@ private fun AppRoot() {
                                                     call = call,
                                                     preview = preview,
                                                     previewLive = previewLive,
+                                                    wallpaperItems = wallpaperLibrary,
                                                     simStats = simStats,
                                                     shizukuStep = shizukuStep,
                                                     shizukuDenied = shizukuDenied,
@@ -700,13 +758,44 @@ private fun AppRoot() {
                                                         }
                                                     )
                                                     .padding(horizontal = 18.dp),
+                                                wallpaperItems = wallpaperLibrary,
                                                 onPickWallpaper = {
-                                                    wallpaperPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                                    if (wallpaperLibrary.size >= WallpaperPlayback.MAX_ITEMS) {
+                                                        toast = "Wallpaper library is full (${WallpaperPlayback.MAX_ITEMS} items). Remove one first."
+                                                    } else {
+                                                        wallpaperPhotoPicker.launch(
+                                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                                        )
+                                                    }
+                                                },
+                                                onPickVideo = {
+                                                    if (wallpaperLibrary.size >= WallpaperPlayback.MAX_ITEMS) {
+                                                        toast = "Wallpaper library is full (${WallpaperPlayback.MAX_ITEMS} items). Remove one first."
+                                                    } else {
+                                                        wallpaperVideoPicker.launch(
+                                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
+                                                        )
+                                                    }
+                                                },
+                                                onRemoveWallpaper = { id ->
+                                                    scope.launch {
+                                                        val removed = withContext(Dispatchers.IO) {
+                                                            runCatching { WallpaperStore.remove(context.applicationContext, id) }.getOrDefault(false)
+                                                        }
+                                                        AppSettings.refresh()
+                                                        wallpaperTick++
+                                                        tick++
+                                                        if (removed) toast = "Wallpaper removed"
+                                                    }
                                                 },
                                                 onClearWallpaper = {
-                                                    WallpaperStore.clear()
-                                                    wallpaperTick++
-                                                    toast = "Wallpaper removed"
+                                                    scope.launch {
+                                                        withContext(Dispatchers.IO) { WallpaperStore.clear(context.applicationContext) }
+                                                        AppSettings.refresh()
+                                                        wallpaperTick++
+                                                        tick++
+                                                        toast = "Wallpapers removed"
+                                                    }
                                                 }
                                             )
                                         }
@@ -975,11 +1064,7 @@ internal fun AppHeader(
         if (stacked) {
             // 200%+ font at narrow widths: brand + status share one row, title gets its own full-width row.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BrandMark(
-                    accent = MaterialTheme.colorScheme.primary,
-                    accent2 = MaterialTheme.colorScheme.secondary,
-                    tile = 38.dp
-                )
+                BrandMark(tile = 38.dp)
                 Spacer(Modifier.width(10.dp))
                 Text(
                     "GUERRILLA 450",
@@ -997,11 +1082,7 @@ internal fun AppHeader(
             headline(Modifier.fillMaxWidth())
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BrandMark(
-                    accent = MaterialTheme.colorScheme.primary,
-                    accent2 = MaterialTheme.colorScheme.secondary,
-                    tile = if (compact) 32.dp else 38.dp
-                )
+                BrandMark(tile = if (compact) 32.dp else 38.dp)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -1313,7 +1394,8 @@ internal fun RideTab(
     onTestLock: () -> Unit,
     modifier: Modifier = Modifier,
     wide: Boolean = false,
-    previewLive: Boolean = false
+    previewLive: Boolean = false,
+    wallpaperItems: List<WallpaperItem> = emptyList()
 ) {
     val shizukuReady = shizukuStep == ShizukuStep.READY
     val readyGates = if (settings.simulator) {
@@ -1351,6 +1433,8 @@ internal fun RideTab(
             preview = preview,
             previewLive = previewLive,
             theme = theme,
+            settings = settings,
+            wallpaperItems = wallpaperItems,
             readyGates = readyGates,
             running = ride.running,
             phase = ride.phase,
@@ -1469,6 +1553,33 @@ internal fun RideTab(
                 if (simStats.lastError.isNotBlank()) {
                     Spacer(Modifier.height(6.dp))
                     Text("Simulator: ${simStats.lastError}", style = MaterialTheme.typography.bodySmall, color = Bad)
+                }
+            }
+        }
+
+        if (!ride.running) {
+            CardBox {
+                Row(verticalAlignment = Alignment.Top) {
+                    Icon(
+                        Icons.Default.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "Screen off? Navigation keeps going.",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = InkText
+                        )
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            "Once the dash is live, the phone can lock or sleep in your pocket while Google Maps keeps streaming. Ride Lock turns the screen off for you after the chosen delay. The phone stays powered on and connected to the dash Wi-Fi.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Muted
+                        )
+                    }
                 }
             }
         }
@@ -1845,7 +1956,9 @@ internal fun RidePreviewHero(
     simulator: Boolean,
     fps: Int,
     measuredKbps: Int,
-    previewLive: Boolean = false
+    previewLive: Boolean = false,
+    settings: SettingsSnapshot? = null,
+    wallpaperItems: List<WallpaperItem> = emptyList()
 ) {
     val gaugeSlot = metricArcDiameter(42.dp)
     val largeFont = LocalDensity.current.fontScale > 1.35f
@@ -1855,7 +1968,14 @@ internal fun RidePreviewHero(
         // in the info panel on its own line, so nothing covers the transmitted frame.
         CardBox(padding = 14, modifier = Modifier.testTag("rideVisorCard")) {
             Box(Modifier.fillMaxWidth()) {
-                RoundDash(preview, theme, Modifier.testTag("rideVisor"), liveBackdrop = previewLive)
+                RoundDash(
+                    preview,
+                    theme,
+                    Modifier.testTag("rideVisor"),
+                    liveBackdrop = previewLive,
+                    settings = settings,
+                    wallpaperItems = wallpaperItems
+                )
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
@@ -1980,7 +2100,10 @@ internal fun DashTab(
     header: (@Composable () -> Unit)? = null,
     bottomPadding: Dp = 108.dp,
     modifier: Modifier = Modifier,
-    previewLive: Boolean = false
+    previewLive: Boolean = false,
+    wallpaperItems: List<WallpaperItem> = emptyList(),
+    onPickVideo: () -> Unit = {},
+    onRemoveWallpaper: (String) -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     var themeInfoOpen by remember { mutableStateOf(false) }
@@ -2040,7 +2163,12 @@ internal fun DashTab(
             item(key = "header") { header() }
         }
         // Gallery-first: the active theme leads as its own full-width piece, then the shelves.
-        item(key = "hero") { ActiveThemeHero(theme) }
+        item(key = "hero") {
+            ActiveThemeHero(
+                theme,
+                live = settings.dashMode == DashMode.FULL && settings.liveDashWallpaper
+            )
+        }
         item(key = "themes") {
             CardBox {
                 SectionHead(
@@ -2119,7 +2247,7 @@ internal fun DashTab(
                     DividerLine()
                     ToggleRow(
                         title = "Animated wallpaper on the dash",
-                        subtitle = "Studio scenes, Blue Hour and Liquid Chrome run their live FX at 6 fps in Full mode. Off streams the crisp still frame (less GPU and battery).",
+                        subtitle = "Plays the theme's 16-second film, or your own video and photo playlist, in Full mode. Off streams a still frame instead (less GPU and battery).",
                         checked = settings.liveDashWallpaper,
                         onCheckedChange = { AppSettings.setLiveDashWallpaper(it) }
                     )
@@ -2128,13 +2256,18 @@ internal fun DashTab(
         }
         item(key = "wallpaper") {
             CardBox {
+                val photoCount = wallpaperItems.count { it.kind == WallpaperKind.PHOTO }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Label("Wallpaper")
                     Spacer(Modifier.weight(1f))
-                    if (settings.hasWallpaper) Pill("Saved", Good) else Pill("None", Muted)
+                    when {
+                        wallpaperItems.isEmpty() -> Pill("None", Muted)
+                        wallpaperItems.size == 1 -> Pill("1 saved", Good)
+                        else -> Pill("${wallpaperItems.size} saved", Good)
+                    }
                 }
                 Spacer(Modifier.height(12.dp))
-                if (!settings.hasWallpaper) {
+                if (wallpaperItems.isEmpty()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
                             DashedArchPlus(
@@ -2144,10 +2277,10 @@ internal fun DashTab(
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("No wallpaper yet", style = MaterialTheme.typography.titleMedium, color = InkText)
+                            Text("No custom wallpaper yet", style = MaterialTheme.typography.titleMedium, color = InkText)
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                "Choose a photo to fill the round home screen, or keep the theme's own artwork.",
+                                "Add photos for a slideshow or a short MP4 for a live wallpaper. Or keep the theme's own artwork.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Muted
                             )
@@ -2155,44 +2288,93 @@ internal fun DashTab(
                     }
                     Spacer(Modifier.height(12.dp))
                 }
-                RoundDash(preview, theme, liveBackdrop = previewLive)
-                Spacer(Modifier.height(12.dp))
+                RoundDash(
+                    preview,
+                    theme,
+                    liveBackdrop = previewLive,
+                    settings = settings,
+                    wallpaperItems = wallpaperItems
+                )
+                Spacer(Modifier.height(10.dp))
                 Text(
-                    "Any photo is downscaled to about 1.5× dash size and kept in private app storage. The round glass crops it automatically.",
+                    "In Full mode your library replaces the theme film. With Animated wallpaper on it runs as a live playlist: photos hold for the interval, videos play their full length. Off shows the first entry as a still. City and Minimal keep the theme art.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Muted
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PrimaryButton(
-                        text = if (settings.hasWallpaper) "Choose another" else "Choose photo",
+                        text = "Add photos",
                         onClick = onPickWallpaper,
                         modifier = Modifier.weight(1f)
                     )
-                    if (settings.hasWallpaper) {
-                        GhostButton("Remove", onClearWallpaper, Modifier.width(104.dp), contentColor = Bad)
-                    }
+                    GhostButton(
+                        text = "Add video",
+                        onClick = onPickVideo,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
-                if (settings.hasWallpaper) {
-                    DividerLine()
-                    SliderLine(
-                        label = "Horizontal focus",
-                        value = settings.wallpaperFocusX,
-                        range = 0f..1f,
-                        onChange = { AppSettings.setWallpaperTransform(it, settings.wallpaperFocusY, settings.wallpaperZoom) }
+                if (wallpaperItems.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        for (item in wallpaperItems) {
+                            WallpaperTile(
+                                item = item,
+                                onRemove = { onRemoveWallpaper(item.id) }
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Playlist order is left to right. Photos are downscaled to about 1.5× dash size; videos are capped at 1080p, 30 s and 80 MB. Everything stays on this phone.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted
                     )
-                    SliderLine(
-                        label = "Vertical focus",
-                        value = settings.wallpaperFocusY,
-                        range = 0f..1f,
-                        onChange = { AppSettings.setWallpaperTransform(settings.wallpaperFocusX, it, settings.wallpaperZoom) }
-                    )
-                    SliderLine(
-                        label = "Zoom",
-                        value = settings.wallpaperZoom,
-                        range = 1f..2.2f,
-                        onChange = { AppSettings.setWallpaperTransform(settings.wallpaperFocusX, settings.wallpaperFocusY, it) }
-                    )
+                    if (photoCount > 0 && wallpaperItems.size > 1) {
+                        Spacer(Modifier.height(12.dp))
+                        Label("Photo hold")
+                        Spacer(Modifier.height(7.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (sec in WallpaperPlayback.INTERVAL_OPTIONS) {
+                                Chip(
+                                    text = "${sec}s",
+                                    selected = settings.wallpaperIntervalSec == sec,
+                                    onClick = { AppSettings.setWallpaperInterval(sec) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("wallpaperInterval-$sec")
+                                )
+                            }
+                        }
+                    }
+                    if (photoCount > 0) {
+                        DividerLine()
+                        SliderLine(
+                            label = "Horizontal focus",
+                            value = settings.wallpaperFocusX,
+                            range = 0f..1f,
+                            onChange = { AppSettings.setWallpaperTransform(it, settings.wallpaperFocusY, settings.wallpaperZoom) }
+                        )
+                        SliderLine(
+                            label = "Vertical focus",
+                            value = settings.wallpaperFocusY,
+                            range = 0f..1f,
+                            onChange = { AppSettings.setWallpaperTransform(settings.wallpaperFocusX, it, settings.wallpaperZoom) }
+                        )
+                        SliderLine(
+                            label = "Zoom",
+                            value = settings.wallpaperZoom,
+                            range = 1f..2.2f,
+                            onChange = { AppSettings.setWallpaperTransform(settings.wallpaperFocusX, settings.wallpaperFocusY, it) }
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    GhostButton("Remove all wallpapers", onClearWallpaper, Modifier.fillMaxWidth(), contentColor = Bad)
                 }
             }
         }
@@ -2214,6 +2396,75 @@ internal fun DashTab(
                     onCheckedChange = { AppSettings.setShowDate(it) }
                 )
             }
+        }
+    }
+}
+
+/** One thumbnail in the custom wallpaper strip, with a small remove control. */
+@Composable
+private fun WallpaperTile(
+    item: WallpaperItem,
+    onRemove: () -> Unit
+) {
+    val context = LocalContext.current
+    val thumb by produceState<Bitmap?>(initialValue = null, item.id) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { WallpaperStore.loadThumb(context.applicationContext, item) }.getOrNull()
+        }
+    }
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        Modifier
+            .size(width = 112.dp, height = 64.dp)
+            .clip(shape)
+            .background(Surface2)
+            .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
+            .testTag("wallpaperTile-${item.id}")
+    ) {
+        val bmp = thumb
+        if (bmp != null && !bmp.isRecycled) {
+            Image(
+                bitmap = bmp.asImageBitmap(),
+                contentDescription = if (item.kind == WallpaperKind.VIDEO) "Video wallpaper" else "Photo wallpaper",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        val tag = if (item.kind == WallpaperKind.VIDEO) {
+            "VIDEO · ${WallpaperPlayback.clock(item.durationMs)}"
+        } else {
+            "PHOTO"
+        }
+        Text(
+            tag,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.6.sp),
+            color = Color.White,
+            maxLines = 1,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 6.dp, bottom = 5.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(Color.Black.copy(alpha = 0.58f))
+                .padding(horizontal = 4.dp, vertical = 2.dp)
+        )
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .padding(3.dp)
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.64f))
+                .clickable(role = Role.Button) { onRemove() }
+                .semantics { contentDescription = "Remove ${if (item.kind == WallpaperKind.VIDEO) "video" else "photo"} wallpaper" }
+                .testTag("removeWallpaper-${item.id}"),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Default.Close,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(14.dp)
+            )
         }
     }
 }
@@ -2308,7 +2559,7 @@ private fun DrawScope.drawHeroScrims(scrim: Color) {
 /** Hero panel for the active palette: scene, name, blurb, full colour strip and studio chips. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ActiveThemeHero(theme: DashTheme) {
+internal fun ActiveThemeHero(theme: DashTheme, live: Boolean = true) {
     val palette = remember(theme) { UiPalette.from(theme) }
     val shape = RoundedCornerShape(22.dp)
     val ink = Color(theme.ink)
@@ -2390,17 +2641,16 @@ internal fun ActiveThemeHero(theme: DashTheme) {
             )
             .border(1.dp, palette.accent.copy(alpha = 0.5f), shape)
     ) {
+        val heroClip = ThemeVideoClip.Rounded(with(LocalDensity.current) { 22.dp.toPx() })
         if (studio && entry != null) {
-            // Live AGSL FX pass over the baked studio stage, with the hero scrims above it.
-            LiveStudioBackdrop(theme.id, entry.stageImage, Modifier.matchParentSize())
+            // The theme's 16-second loop (or its poster when Animated wallpaper is off), with scrims above.
+            ThemeVideoBackdrop(theme.id, entry.stageImage, Modifier.matchParentSize(), live = live, clip = heroClip)
             Box(Modifier.matchParentSize().drawBehind { drawHeroScrims(scrim) })
         } else if (procedural) {
-            // Live AGSL scene with the same scrims over it so the copy keeps its contrast.
-            LiquidChromeBackdrop(Modifier.matchParentSize(), live = true, staticImage = LiquidChromeArt.heroImage)
+            ThemeVideoBackdrop(theme.id, LiquidChromeArt.heroImage, Modifier.matchParentSize(), live = live, clip = heroClip)
             Box(Modifier.matchParentSize().drawBehind { drawHeroScrims(scrim) })
         } else if (atelier) {
-            // Blue Hour's original Twilight Wing runs its flagship AGSL pass over the new stage.
-            LiveStudioBackdrop("bluehour", BlueHourStudioArt.stageImage, Modifier.matchParentSize())
+            ThemeVideoBackdrop("bluehour", BlueHourStudioArt.stageImage, Modifier.matchParentSize(), live = live, clip = heroClip)
             Box(Modifier.matchParentSize().drawBehind { drawHeroScrims(scrim) })
         }
         // One oversized editorial moment per screen: a ghosted 450 behind the live theme stage.
@@ -2488,22 +2738,22 @@ internal fun ActiveThemeHero(theme: DashTheme) {
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             if (procedural) {
-                // Liquid Chrome is a live procedural scene, not a baked colour-field stage.
-                StudioChip("Live Chrome", ink, palette.line)
-                StudioChip("Raymarched Studio", ink, palette.line)
-                StudioChip("Liquid Surface", ink, palette.line)
-                StudioChip("Mirror Floor", ink, palette.line)
+                // Liquid Chrome is a 16-second film of brushed-titanium airfoil louvres.
+                StudioChip("HDR Film", ink, palette.line)
+                StudioChip("16s Loop", ink, palette.line)
+                StudioChip("Brushed Titanium", ink, palette.line)
+                StudioChip("Infinite Chrome", ink, palette.line)
             } else if (studio) {
-                // Each bespoke studio theme has four scene descriptors plus its live FX chip.
+                // Each bespoke infinite-flow film has four descriptors plus its loop chip.
                 for (chip in ThemeStudioArt.chips(theme.id)) StudioChip(chip, ink, palette.line)
-                StudioChip(StudioFx.motionLabel(theme.id), ink, palette.line)
+                StudioChip(ThemeVideo.motionLabel(theme.id), ink, palette.line)
             } else if (richArt) {
-                // Blue Hour's original Twilight Wing descriptors plus its live FX chip.
-                StudioChip("Cobalt Lacquer", ink, palette.line)
-                StudioChip("Gold Optic", ink, palette.line)
-                StudioChip("Aero Strakes", ink, palette.line)
-                StudioChip("Obsidian Plinth", ink, palette.line)
-                StudioChip(StudioFx.motionLabel("bluehour"), ink, palette.line)
+                // Blue Hour's Optical Gyroid descriptors plus its loop chip.
+                StudioChip("Optical Gyroid", ink, palette.line)
+                StudioChip("Abbe Dispersion", ink, palette.line)
+                StudioChip("Raytraced Glass", ink, palette.line)
+                StudioChip("Thin-Film Gold", ink, palette.line)
+                StudioChip(ThemeVideo.motionLabel("bluehour"), ink, palette.line)
             } else {
                 StudioChip("Motif ${theme.motif.label}", ink, palette.line)
                 StudioChip("Horizon ${theme.horizonStyle.label}", ink, palette.line)
@@ -2594,7 +2844,7 @@ internal fun ThemeCard(theme: DashTheme, selected: Boolean, onClick: () -> Unit,
             .height(cardHeight)
             .clip(shape)
             // Preview scene and scrim are drawn once per size/theme change. Every Guerrilla card
-            // shows its studio, selected or not; Blue Hour keeps its Twilight Wing path, Liquid Chrome draws
+            // shows its studio, selected or not; Blue Hour keeps its Optical Gyroid path, Liquid Chrome draws
             // the procedural studio and Heritage keeps its vector sky.
             .then(
                 if (procedural) {
@@ -2639,8 +2889,8 @@ internal fun ThemeCard(theme: DashTheme, selected: Boolean, onClick: () -> Unit,
             .padding(12.dp)
     ) {
         if (procedural) {
-            // Static AGSL frame on cards; only the active hero animates.
-            LiquidChromeBackdrop(Modifier.matchParentSize(), live = false, staticImage = LiquidChromeArt.cardImage)
+            // Static poster on cards; only the active hero plays the film.
+            Canvas(Modifier.matchParentSize()) { drawLiquidChromeCard() }
             Box(
                 Modifier.matchParentSize().drawBehind {
                     drawRect(
@@ -4063,11 +4313,7 @@ internal fun SetupTab(
     val aboutPane: @Composable () -> Unit = {
         CardBox {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BrandMark(
-                    accent = MaterialTheme.colorScheme.primary,
-                    accent2 = MaterialTheme.colorScheme.secondary,
-                    tile = 46.dp
-                )
+                BrandMark(tile = 46.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("TailGunner", style = MaterialTheme.typography.titleLarge, color = InkText)
@@ -4239,14 +4485,25 @@ internal fun RoundDash(
     bitmap: Bitmap?,
     theme: DashTheme,
     modifier: Modifier = Modifier,
-    liveBackdrop: Boolean = false
+    liveBackdrop: Boolean = false,
+    settings: SettingsSnapshot? = null,
+    wallpaperItems: List<WallpaperItem> = emptyList()
 ) {
-    val studioStage = if (liveBackdrop && ThemeStudioArt.supports(theme.id)) {
-        ThemeStudioArt.peek(theme.id)?.stageImage
+    // Custom wallpapers take priority over a theme film in Full mode. The service/idle renderer
+    // only sets liveBackdrop for custom wallpapers when the library has a video or slideshow.
+    val customSettings = if (liveBackdrop && wallpaperItems.isNotEmpty()) settings else null
+    val customBackdrop = customSettings != null
+    val liveStage = if (liveBackdrop && !customBackdrop && ThemeVideo.supports(theme.id)) {
+        when {
+            LiquidChromeArt.isTheme(theme.id) -> LiquidChromeArt.heroImage
+            theme.id == "bluehour" -> BlueHourStudioArt.stageImage
+            else -> ThemeStudioArt.peek(theme.id)?.stageImage
+        }
     } else {
         null
     }
-    val liveShown = liveBackdrop && (LiquidChromeArt.isTheme(theme.id) || theme.id == "bluehour" || studioStage != null)
+    val stageForGlass = liveStage.takeIf { liveBackdrop && !customBackdrop }
+    val liveShown = customBackdrop || stageForGlass != null
     Box(
         modifier
             .fillMaxWidth()
@@ -4257,27 +4514,29 @@ internal fun RoundDash(
             .clip(DashGlassShape)
             .background(Color.Black)
     ) {
-        // Live preview: the published bitmap is only the clock/status overlay; the animated
-        // theme backdrop (Liquid Chrome, a studio FX pass, or Blue Hour's Twilight Wing) runs
-        // underneath on the phone GPU.
-        if (liveShown) {
-            when {
-                LiquidChromeArt.isTheme(theme.id) -> LiquidChromeBackdrop(
-                    Modifier.matchParentSize(),
-                    live = true,
-                    staticImage = LiquidChromeArt.heroImage
-                )
-                theme.id == "bluehour" -> LiveStudioBackdrop(
-                    "bluehour",
-                    BlueHourStudioArt.stageImage,
-                    Modifier.matchParentSize()
-                )
-                studioStage != null -> LiveStudioBackdrop(
-                    theme.id,
-                    studioStage,
-                    Modifier.matchParentSize()
-                )
-            }
+        // Live preview: the published bitmap is only the clock/status overlay; the rider's own
+        // wallpaper or the theme film runs underneath, clipped to the round glass.
+        if (customSettings != null) {
+            WallpaperBackdrop(
+                items = wallpaperItems,
+                settings = customSettings,
+                live = true,
+                modifier = Modifier.matchParentSize(),
+                clip = ThemeVideoClip.RoundVisor
+            )
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .drawBehind { drawWallpaperScrims(Color(theme.scrim)) }
+            )
+        } else if (stageForGlass != null) {
+            ThemeVideoBackdrop(
+                theme.id,
+                stageForGlass,
+                Modifier.matchParentSize(),
+                live = true,
+                clip = ThemeVideoClip.RoundVisor
+            )
         }
         if (bitmap != null && !bitmap.isRecycled) {
             Image(
@@ -4302,6 +4561,7 @@ private fun renderIdleFrame(
     theme: DashTheme,
     s: SettingsSnapshot,
     wallpaper: Bitmap?,
+    wallpaperItems: List<WallpaperItem>,
     media: MediaInfo,
     albumArt: Bitmap?,
     call: CallInfo,
@@ -4322,8 +4582,12 @@ private fun renderIdleFrame(
     }
     val nowMs = System.currentTimeMillis()
     val np = NowPlayingState.snapshot(media, nowArt, s.albumArtOnDash, nowMs)
-    val liveBackdrop = liveThemeBackdrop(theme, s, wallpaper, np.active)
-    if (liveBackdrop && ThemeStudioArt.supports(theme.id)) {
+    val customLive = WallpaperPlayback.livePreview(
+        wallpaperItems, s.liveDashWallpaper, s.dashMode, np.active, navigating = false
+    )
+    val themeLive = liveThemeBackdrop(theme, s, wallpaper, np.active)
+    val liveBackdrop = customLive || themeLive
+    if (themeLive && ThemeStudioArt.supports(theme.id)) {
         // Overlay-only previews skip background painting, so make sure the studio stage is in the
         // single-entry cache before the UI tries to compose its live FX backdrop (cold-start ride tab).
         runCatching { ThemeStudioArt.entry(theme.id) }
@@ -4369,8 +4633,9 @@ private fun renderIdleFrame(
 }
 
 /**
- * True when the phone preview should layer the live theme backdrop (Liquid Chrome's AGSL studio,
- * one of the nine studio FX passes, or Blue Hour's animated Twilight Wing) under its overlay.
+ * True when the phone preview should layer the live theme film (one of the eleven Guerrilla 450
+ * 16-second loops) under its overlay. A custom wallpaper library suppresses this path: custom
+ * wallpapers are handled by [WallpaperPlayback] and [WallpaperBackdrop].
  */
 private fun liveThemeBackdrop(
     theme: DashTheme,
@@ -4379,7 +4644,7 @@ private fun liveThemeBackdrop(
     nowPlaying: Boolean,
     navigating: Boolean = false
 ): Boolean = s.liveDashWallpaper && s.dashMode == DashMode.FULL && wallpaper == null && !nowPlaying && !navigating &&
-    (LiquidChromeArt.isTheme(theme.id) || ThemeStudioArt.supports(theme.id) || theme.id == "bluehour")
+    ThemeVideo.supports(theme.id)
 
 private fun granted(context: Context, permission: String): Boolean =
     ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

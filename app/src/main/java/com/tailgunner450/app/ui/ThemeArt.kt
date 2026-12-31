@@ -383,8 +383,8 @@ private fun DrawScope.drawStudioCardScene(w: Float, h: Float, stage: ImageBitmap
 }
 
 /**
- * Baked 448x448 preview for a studio theme card: a focal square crop of that theme's procedural
- * colour field, so every Guerrilla card shows its field without decoding the full-resolution
+ * Baked 448x448 preview for a studio theme card: a focal square crop of that theme's rendered
+ * 3D world, so every Guerrilla card shows its scene without decoding the full-resolution
  * stage. Cover-cropped around the centre to the card's aspect.
  */
 internal fun DrawScope.drawStudioCardPreview(image: ImageBitmap, w: Float, h: Float) {
@@ -405,7 +405,7 @@ internal fun DrawScope.drawStudioCardPreview(image: ImageBitmap, w: Float, h: Fl
     )
 }
 
-/** Blue Hour's circular editorial roundel: a close crop of its original Twilight Wing mark. */
+/** Blue Hour's circular editorial roundel: a close crop of its Optical Gyroid mark. */
 private fun DrawScope.drawBlueHourStudioMark(cx: Float, cy: Float, span: Float, gold: Color) {
     val r = span * 0.42f
     val clip = Path().apply { addOval(Rect(cx - r, cy - r, cx + r, cy + r)) }
@@ -424,7 +424,7 @@ private fun DrawScope.drawBlueHourStudioMark(cx: Float, cy: Float, span: Float, 
 }
 
 /**
- * Circular editorial mark for a studio theme: a close crop of the colour field inside the stage,
+ * Circular editorial mark for a studio theme: a close crop of the focal scene inside the stage,
  * keeping the small hero roundel crisp and readable instead of shrinking the whole 1052x600 scene.
  */
 private fun DrawScope.drawStudioThemeMark(

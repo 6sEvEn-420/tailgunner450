@@ -88,9 +88,9 @@ traffic colours and raised buildings. Check:
    Maps' own **Color scheme** setting, so check the map with Maps set to match (Automatic with
    Dash Auto, Night with Dash Dark).
 
-6. **Album art on the dash**: with the **Album art on the dash** toggle on (Media ? On the dash,
+6. **Album art on the dash**: with the **Album art on the dash** toggle on (Media → On the dash,
    default on), play a track with cover art and no navigation. The dash home should become the
-   full-bleed sleeve: square cover over a blurred cover wash, frosted *Title ? Artist* capsule, accent
+   full-bleed sleeve: square cover over a blurred cover wash, frosted *Title · Artist* capsule, accent
    progress line and a pause badge while paused. Turn the toggle off and confirm the chosen theme
    home returns. Start a Maps navigation while the song plays and confirm the map and turn prompts
    take priority; when navigation ends, the sleeve should return if the track is still playing.
@@ -139,22 +139,38 @@ These exist only in debuggable builds. Release APKs have no debug receiver and n
 
 ## Verification
 
-The latest automated pass was run for **TailGunner 1.1.0** on 30 Dec 2026:
+The latest automated pass was run for **TailGunner 1.1.0 + custom live wallpapers** on 31 Dec 2026:
 
-- **Build and tests:** `testDebugUnitTest lintDebug assembleDebug assembleRelease --console=plain`
-  passed on Windows with JDK 21 and Android SDK 36: **338 tests in 48 suites, 0 failures, 0 errors,
-  0 skipped; lint `No issues found.`** Both debug and release APKs build.
-  Tests also write Robolectric native-graphics sheets for every palette, the three dash home modes, phone chrome,
-  Media, Setup, landscape two-pane, 320 dp / 200% font accessibility and the Stick controls deck into
-  `app/build/theme-sheet/`.
-- **On the phone:** verified on a Nothing Phone (A069P, Android 17 / Nothing OS) without the
-  motorcycle on the v1.0.0 build before the rename: Shizuku helper and real/simulator rides, Google
-  Maps projection, stick zoom / media / volume / back, quick launch, the any-app picker and the
-  Liquid Glass Stick controls deck. **The 1.1.0 build has not yet been installed on the phone** —
-  install it, run Stage 0 (simulator) and check the new Winged T launcher/splash icon, then repeat the
-  phone checks when convenient.
+- **Build and tests:** `testDebugUnitTest`, `lintDebug`, `assembleDebug`, `assembleRelease` and
+  `assembleDebugAndroidTest` all passed on Windows with JDK 21 and Android SDK 36: **349 tests in 51
+  suites, 0 failures, 0 errors, 0 skipped; lint `No issues found.`** Debug APK: `84,895,054 B`
+  (`80.96 MB`); release APK (unminified, debug-signed sideload): `77,641,478 B` (`74.04 MB`),
+  including the 11 uncompressed `1052 × 600` MP4 theme loops under `res/raw/`; androidTest APK:
+  `834,488 B`. Tests also write Robolectric native-graphics sheets for every palette, the three dash
+  home modes, phone chrome, Media, Setup, landscape two-pane, 320 dp / 200% font accessibility, the
+  Stick controls deck and the new custom wallpaper library (`wallpaper-library.png`,
+  `wallpaper-live-preview.png`) into `app/build/theme-sheet/`.
+- **New wallpaper coverage:** `WallpaperPlaybackTest` (playlist schedule, wraps, live-preview
+  gating), `WallpaperStoreTest` (legacy `dash_wallpaper.jpg` migration, photo import, removal,
+  clear, and canonical-ID validation that rejects stray/non-library entries such as the
+  verification fixtures that once put a repo diagram on the dash), `WallpaperLibraryUiTest`
+  (library strip, photo-hold chips, remove/add callbacks, live preview render), plus on-device
+  `WallpaperVideoDeviceTest` (file-backed custom MP4 decode + loop, `importVideo` metadata/poster)
+  and `WallpaperResampleDeviceTest` (640×360 colour-quadrant cover crop and rotation metadata).
+- **On the phone:** earlier v1.0.0 checks on a Nothing Phone (A069P, Android 17 / Nothing OS) without
+  the motorcycle covered Shizuku helper and real/simulator rides, Google Maps projection, stick zoom /
+  media / volume / back, quick launch, the any-app picker and the Liquid Glass Stick controls deck.
+  On 31 Dec 2026 the final 1.1.0 debug build was installed; all four instrumented classes passed on
+  device in 38.5 s (**7 tests**): `ThemeVideoDeviceTest`, `ThemeVideoUiDeviceTest` (MediaPlayer /
+  TextureView backdrop + clipping), `WallpaperVideoDeviceTest` and `WallpaperResampleDeviceTest`.
+  The stray manual test wallpaper library (`wp_a`, `wp_b`, `wp_c`) that briefly appeared on the dash
+  was removed from app storage and the app relaunched clean: `files/wallpapers/` is empty and the
+  Ride preview shows the selected **Blue Hour** theme film. **Still to check on the phone:** import
+  a real 1080p phone video and watch a live custom wallpaper on the preview and in a simulator ride;
+  check the Chrome Monolith launcher icon/splash and finish a full Stage 0 simulator walkthrough.
 - **Still unverified:** the bike-only checks are listed under
-  [Still needs the motorcycle](#still-needs-the-motorcycle).
+  [Still needs the motorcycle](#still-needs-the-motorcycle). Imported 1080p video decode cost and
+  thermal behaviour at ≤ 6 fps also need a real ride.
 
 This page is the public record of what has been verified on the phone, what the simulator and
 Robolectric suites cover, and what still needs the motorcycle. Keep it current when a check is

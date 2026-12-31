@@ -143,10 +143,9 @@ object DashThemes {
 
     val all: List<DashTheme> = listOf(
         // ---------------------------------------------------------------- Guerrilla 450 factory colours
-        // 2026 Dash, Twilight Blue - the flagship. The dedicated Twilight Wing path replaces
-        // the usual horizon, texture and ring layers with an ink-black cyclorama, negative fill,
-        // overhead haze and a reflective studio floor beneath the Twilight Wing sculpture.
-        // A warm golden projector optic and the lacquer's cobalt reflections carry the colour.
+        // 2026 Dash, Twilight Blue - the flagship. The dedicated Optical Gyroid infinite-flow
+        // world replaces the usual horizon, texture and ring layers with a smoked-sapphire minimal
+        // surface glass vault, Abbe chromatic dispersion, raytraced reflections and gold rims.
         DashTheme(
             "bluehour", "Blue Hour", "Twilight Blue — cobalt dusk, lit in profile",
             bgTop = 0xFF07162E.toInt(), bgBottom = 0xFF01030A.toInt(),

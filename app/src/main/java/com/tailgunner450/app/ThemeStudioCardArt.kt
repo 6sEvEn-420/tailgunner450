@@ -6,14 +6,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 
 /**
- * Compact 448x448 card previews for the nine colour-field studios. Each WebP is a
- * focal crop of that theme's original procedural studio render, baked at 448x448 so every card
- * shows its own colour field without decoding the full-resolution stage or drawing a
- * separate mark. Liquid Chrome (`quicksilver`) draws a live procedural card instead.
- *
- * The nine previews are small opaque RGB WebPs and decode lazily once when their card scrolls near
- * the viewport, then stay cached until the app is hidden. The full-resolution stage in
- * [ThemeStudioArt] remains reserved for the active-theme hero and the dash canvas.
+ * Crisp 448x448 lossless PNG card previews for the nine Guerrilla 450 theme films. Each PNG is a
+ * focal crop of that theme's lossless poster frame, decoded lazily once when its card scrolls
+ * near the viewport and released when the app is hidden.
  */
 object ThemeStudioCardArt {
     const val SIZE = 448
@@ -38,20 +33,14 @@ object ThemeStudioCardArt {
     @Volatile
     private var readyMask = 0
 
-    /** Number of previews decoded so far (test hook; bounded at nine). */
     internal val decodedCount: Int get() = Integer.bitCount(readyMask)
 
-    /**
-     * Lock-free lookup for Compose draw calls: returns the already-decoded preview or null when
-     * the card still needs its one lazy load. Never blocks the UI thread on a decode.
-     */
     fun peek(id: String): ImageBitmap? {
         val index = indexOf(id)
         if (index < 0 || (readyMask shr index) and 1 == 0) return null
         return previews[index]
     }
 
-    /** Frees the decoded previews when the app is hidden; the next visible card reloads lazily via IO. */
     fun release() {
         synchronized(this) {
             previews.fill(null)
@@ -59,11 +48,6 @@ object ThemeStudioCardArt {
         }
     }
 
-    /**
-     * The card preview for studio theme [id], decoded on first use and then cached for the process
-     * lifetime. Synchronised only on a cache miss, so steady-state draws take the volatile fast
-     * path without locking or allocating. Call from a background dispatcher for first use.
-     */
     fun image(id: String): ImageBitmap {
         val index = indexOf(id)
         require(index >= 0) { "No studio card preview for theme: $id" }
@@ -72,7 +56,7 @@ object ThemeStudioCardArt {
         }
         synchronized(this) {
             previews[index]?.let { return it }
-            val resource = "$RESOURCE_PREFIX${id}_card.webp"
+            val resource = "$RESOURCE_PREFIX${id}_card.png"
             val stream = ThemeStudioCardArt::class.java.classLoader?.getResourceAsStream(resource)
                 ?: error("$id card preview resource is missing: $resource")
             val options = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }

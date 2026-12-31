@@ -17,9 +17,10 @@ requests.
 
 ## What stays on the phone
 
-- **Settings and cached weather** live in app-private SharedPreferences. Wallpaper imports live in
-  app-private storage. `android:allowBackup="false"` keeps them out of Android cloud backup; clearing
-  app data deletes them.
+- **Settings and cached weather** live in app-private SharedPreferences. The wallpaper library
+  (photos, imported MP4 copies, generated video posters and `index.json`) lives in app-private
+  `files/wallpapers/`. `android:allowBackup="false"` keeps both out of Android cloud backup;
+  removing a wallpaper deletes its files, and clearing app data deletes everything.
 - **Cover art** is decoded from the player's own MediaSession and held in memory only. It is never
   uploaded or written to disk.
 - **Maps, media and calls** are read through Android's own notification listener and MediaSession

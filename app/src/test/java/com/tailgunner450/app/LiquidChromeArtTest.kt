@@ -36,7 +36,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.io.FileOutputStream
 
-/** Liquid Chrome (`quicksilver`): live procedural studio, exact baked PNGs and AGSL source. */
+/** Liquid Chrome (`quicksilver`): bundled 16s theme film, lossless stills and poster crops. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h900dp-xhdpi")
@@ -57,21 +57,12 @@ class LiquidChromeArtTest {
     }
 
     @Test
-    fun agslProgramCompilesAndAcceptsUniforms() {
-        val shader = LiquidChromeArt.compileForTest()
-        assertNotNull(shader)
-        shader.setFloatUniform("iResolution", 526f, 300f)
-        shader.setFloatUniform("iTime", 2.4f)
-        shader.setFloatUniform("uYShift", 0f)
-    }
-
-    @Test
-    fun liveShadersRefuseSoftwareCanvasSoCallersUseTheBakedPng() {
-        val live = LiquidChromeArt.newLiveShaders()
-        assertNotNull(live)
-        val software = Bitmap.createBitmap(64, 40, Bitmap.Config.ARGB_8888)
-        assertFalse(live!!.draw(AndroidCanvas(software), 64, 40, 1.5f))
-        software.recycle()
+    fun quicksilverShipsItsOwnLoopingFilmAndRawResource() {
+        val raw = ThemeVideo.rawRes("quicksilver")
+        assertTrue(raw != 0)
+        assertEquals("theme_quicksilver", ThemeVideo.rawName("quicksilver"))
+        assertTrue(ThemeVideo.supports("quicksilver"))
+        assertEquals("Infinite Chrome", ThemeVideo.motionLabel("quicksilver"))
     }
 
     @Test
@@ -110,12 +101,12 @@ class LiquidChromeArtTest {
                 val lum = (r * 30 + g * 59 + b * 11) / 100
                 if (lum < minLum) minLum = lum
                 if (lum > maxLum) maxLum = lum
-                if (lum > 200) bright++
+                if (lum > 150) bright++
                 if (b - r > 20 && b > 60) cool++
             }
         }
         assertTrue("graphite shadows present (min lum $minLum)", minLum < 40)
-        assertTrue("chrome highlights present (max lum $maxLum)", maxLum > 225)
+        assertTrue("AgX chrome highlights present (max lum $maxLum)", maxLum > 175)
         assertTrue("enough bright chrome pixels: $bright", bright > 120)
         assertTrue("icy blue accents present: $cool", cool > 400)
 
@@ -178,7 +169,7 @@ class LiquidChromeArtTest {
     }
 
     @Test
-    fun liveDashPreviewPaintsOverlayOverTheLiveStudioBackdrop() {
+    fun liveDashPreviewPaintsOverlayOverTheVideoBackdrop() {
         val theme = DashThemes.byId(LiquidChromeArt.THEME_ID)
         val now = java.util.GregorianCalendar(
             2026, java.util.Calendar.DECEMBER, 29, 9, 41, 0
@@ -245,8 +236,8 @@ class LiquidChromeArtTest {
         }
         compose.waitForIdle()
         compose.onAllNodesWithText("Liquid Chrome").assertCountEquals(2)
-        compose.onNodeWithText("LIVE CHROME").assertIsDisplayed()
-        compose.onNodeWithText("RAYMARCHED STUDIO").assertIsDisplayed()
+        compose.onNodeWithText("HDR FILM").assertIsDisplayed()
+        compose.onNodeWithText("16S LOOP").assertIsDisplayed()
         compose.onNodeWithText("LIVE").assertIsDisplayed()
         saveSheet("liquid-chrome-phone.png")
     }

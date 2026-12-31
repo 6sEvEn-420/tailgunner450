@@ -80,8 +80,9 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md) and [VERIFICATION.md](VERIFICATION.md
      for the Traffic / Raised buildings check (about 2 s instead of the helper's 11–17 s
      `uiautomator` routine). Android may grey out Accessibility for a sideloaded app: open
      **App info → ⋮ → Allow restricted settings**, then enable it. The ride works without it.
-3. **Setup ? Wallpaper**: optionally choose a photo for the dash background (focus and
-   zoom sliders appear once one is saved). **Dash tab**: pick a theme and clock format.
+3. **Dash → Wallpaper**: optionally add photos or a short MP4 to build a live wallpaper playlist for
+   the dash (**Add photos** supports multi-select; focus and zoom sliders appear when photos are
+   present). **Themes**: pick a palette and clock format.
 4. **Layers are automatic**: nothing to set here. At the first ride start in each Google Maps
    process the app switches on Google Maps' **Traffic** and **Raised buildings** layers (see
    [Riding](USAGE.md)), confirms both and leaves Maps in browse mode for you to start navigation.

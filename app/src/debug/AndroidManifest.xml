@@ -33,5 +33,12 @@
             android:name=".DebugManeuverGallery"
             android:exported="true"
             tools:ignore="ExportedActivity" />
+        <!-- Debug-only host used by app/src/androidTest to verify real GPU film playback while the
+             phone stays locked; never merged into release builds. -->
+        <activity
+            android:name=".VideoBackdropTestActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true" />
     </application>
 </manifest>

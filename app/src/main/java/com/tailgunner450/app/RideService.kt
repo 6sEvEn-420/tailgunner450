@@ -286,10 +286,15 @@ class RideService : Service() {
     /** When we last commanded the panel ourselves; display events right after are echoes. */
     @Volatile private var lastPanelCmdAt = 0L
 
-    // wallpaper cache (render thread only)
+    // wallpaper library + video decoder (render thread only)
+    private var wpItems: List<WallpaperItem> = emptyList()
+    private var wpIndexStamp = -1L
+    private var wpIndexCheckedAt = 0L
     private var wpBitmap: Bitmap? = null
-    private var wpStamp = -1L
-    private var wpCheckedAt = 0L
+    private var wpBitmapId: String? = null
+    private var wpVideo: DashVideoDecoder? = null
+    private var wpVideoId: String? = null
+    private var wpVideoFailedId: String? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -393,6 +398,7 @@ class RideService : Service() {
     private fun beginRide(simulator: Boolean) {
         AppSettings.init(applicationContext)
         AppSettings.refresh()
+        renderer.attachVideoContext(applicationContext)
         rideGen++
         finished = false
         stopping = false
@@ -433,8 +439,7 @@ class RideService : Service() {
         toastUntil = 0L
         ackPenalty = 0
         thermalLevel = "Cool"
-        wpStamp = -1L
-        wpBitmap = null
+        resetWallpaperRuntime()
         phaseText = "Starting…"
         // startForeground() already posted "Starting…"; don't re-notify the identical text.
         synchronized(notifLock) { lastNotifText = "Starting…" }
@@ -848,6 +853,8 @@ class RideService : Service() {
                     runCatching { r.join(900) }
                 }
                 renderThread = null
+                renderer.releaseVideo()
+                releaseWallpaperDecoder()
                 running = false
             } else {
                 // A newer ride owns the service now: only stop our own renderer thread.
@@ -1241,19 +1248,22 @@ class RideService : Service() {
      * the preview has been drawn.
      */
     /**
-     * Publishes the phone-side preview (about 1.25 Hz). When a live theme (Liquid Chrome, one of
-     * the nine studio themes, or Blue Hour) is in Full mode with the animated wallpaper on, the
+     * Publishes the phone-side preview (about 1.25 Hz). When a live backdrop is active (a theme
+     * film, or the rider's own photo slideshow / video wallpaper in Full mode with motion on) the
      * preview bitmap carries only the clock/media/status overlay on a transparent canvas and
-     * [RideSession.previewLiveBackdrop] tells the UI to paint the live AGSL backdrop underneath, so
-     * the phone preview moves just like the dash stream.
+     * [RideSession.previewLiveBackdrop] tells the UI to play that backdrop underneath; the phone
+     * preview moves just like the dash stream.
      */
     private fun publishPreview(st: DashRenderer.FrameState, temp: Bitmap?) {
         try {
             val bmp = createBitmap(W, H, Bitmap.Config.ARGB_8888)
-            val liveBackdrop = (LiquidChromeArt.isTheme(st.theme.id) ||
-                ThemeStudioArt.supports(st.theme.id) || st.theme.id == "bluehour") &&
+            val customLive = WallpaperPlayback.livePreview(
+                wpItems, st.liveWallpaper, st.mode, st.nowPlaying, st.navigating
+            )
+            val themeLive = ThemeVideo.supports(st.theme.id) &&
                 st.liveWallpaper && st.mode == DashMode.FULL && st.wallpaper == null &&
                 !st.nowPlaying && !st.navigating
+            val liveBackdrop = customLive || themeLive
             try {
                 if (liveBackdrop) {
                     renderer.draw(Canvas(bmp), st.copy(liveWallpaper = false, transparentBackground = true))
@@ -1264,7 +1274,7 @@ class RideService : Service() {
                 bmp.recycle()
                 throw e
             }
-            if (liveBackdrop && ThemeStudioArt.supports(st.theme.id)) {
+            if (themeLive && ThemeStudioArt.supports(st.theme.id)) {
                 // Keep the active studio stage decoded so the UI can compose the live FX backdrop
                 // behind this overlay-only preview even after a service/process restart.
                 runCatching { ThemeStudioArt.entry(st.theme.id) }
@@ -1309,10 +1319,15 @@ class RideService : Service() {
         )
         val nowMs = System.currentTimeMillis()
         val nowPlaying = NowPlayingState.snapshot(media, art, s.albumArtOnDash, nowMs)
+        // Maps and the album-art takeover cover the background, so skip decoding a custom video
+        // or re-scheduling wallpapers while either is in front.
+        val wp = if (navMode || nowPlaying.active) null else wallpaperVisual(s, nowElapsed)
         return DashRenderer.FrameState(
             theme = DashThemes.byId(s.themeId),
-            wallpaper = wallpaper(),
-            focusX = s.wallpaperFocusX, focusY = s.wallpaperFocusY, zoom = s.wallpaperZoom,
+            wallpaper = wp?.bitmap,
+            focusX = wp?.focusX ?: s.wallpaperFocusX,
+            focusY = wp?.focusY ?: s.wallpaperFocusY,
+            zoom = wp?.zoom ?: s.wallpaperZoom,
             clock24h = s.clock24h, showDate = s.showDate,
             now = nowMs,
             linkLabel = label, linkLive = live, simulator = simulatorMode,
@@ -1339,30 +1354,120 @@ class RideService : Service() {
             health = health,
             mode = s.dashMode,
             liveWallpaper = s.liveDashWallpaper,
-            livePhase = (SystemClock.elapsedRealtime() / 1000f) % 3600f
+            livePhase = ThemeVideo.continuousSecondsMillis(SystemClock.elapsedRealtime() - worldClockOriginMs)
         )
     }
 
-    private fun wallpaper(): Bitmap? {
-        val s = AppSettings.current
-        if (!s.hasWallpaper) {
-            if (wpBitmap != null) {
-                wpBitmap = null
-                wpStamp = -1L
-            }
-            return null
+    private val worldClockOriginMs: Long = SystemClock.elapsedRealtime()
+
+    private data class WallpaperVisual(
+        val bitmap: Bitmap,
+        val focusX: Float,
+        val focusY: Float,
+        val zoom: Float
+    )
+
+    /**
+     * Picks the wallpaper frame for this render tick. In Full mode a custom library plays as one
+     * looping playlist (photos for the rider's interval, videos decoded at <= 6 fps); with motion
+     * off the first entry is shown as a still. City/Minimal ignore wallpapers entirely, and an
+     * empty library returns null so the theme's film or sky draws instead.
+     */
+    private fun wallpaperVisual(s: SettingsSnapshot, nowElapsed: Long): WallpaperVisual? {
+        if (s.dashMode != DashMode.FULL) return null
+        refreshWallpaperItems(nowElapsed)
+        val items = wpItems
+        if (items.isEmpty()) return null
+        val live = s.liveDashWallpaper
+        val slot = if (live) WallpaperPlayback.locate(items, nowElapsed - worldClockOriginMs, s.wallpaperIntervalSec) else null
+        val item = items.getOrNull(slot?.index ?: 0) ?: return null
+        if (item.kind == WallpaperKind.VIDEO && live) {
+            val frame = videoFrame(item, (slot?.elapsedMs ?: 0L) / 1000f)
+            if (frame != null) return WallpaperVisual(frame, 0.5f, 0.5f, 1f)
+            // Decoder failure or unsupported codec: fall through to the stored poster still.
         }
-        val now = SystemClock.elapsedRealtime()
-        if (now - wpCheckedAt > 2500) {
-            wpCheckedAt = now
-            val f = AppSettings.wallpaperFile
-            val stamp = if (f.exists()) f.lastModified() else -1L
-            if (stamp != wpStamp) {
-                wpStamp = stamp
-                wpBitmap = if (stamp > 0) runCatching { android.graphics.BitmapFactory.decodeFile(f.absolutePath) }.getOrNull() else null
-            }
+        val still = stillBitmap(item) ?: return null
+        val photo = item.kind == WallpaperKind.PHOTO
+        return WallpaperVisual(
+            still,
+            if (photo) s.wallpaperFocusX else 0.5f,
+            if (photo) s.wallpaperFocusY else 0.5f,
+            if (photo) s.wallpaperZoom else 1f
+        )
+    }
+
+    private fun refreshWallpaperItems(nowElapsed: Long) {
+        if (wpIndexStamp >= 0L && wpIndexCheckedAt > 0L && nowElapsed - wpIndexCheckedAt in 0..2500L) return
+        wpIndexCheckedAt = nowElapsed
+        val stamp = WallpaperStore.indexStamp(applicationContext)
+        if (stamp == wpIndexStamp) return
+        wpIndexStamp = stamp
+        val library = runCatching { WallpaperStore.library(applicationContext) }.getOrDefault(emptyList())
+        wpItems = library
+        val video = wpVideoId
+        if (video != null && library.none { it.id == video && it.kind == WallpaperKind.VIDEO }) {
+            wpVideo?.release()
+            wpVideo = null
+            wpVideoId = null
+            wpVideoFailedId = null
         }
-        return wpBitmap
+        val bmpId = wpBitmapId
+        if (bmpId != null && library.none { it.id == bmpId }) {
+            wpBitmap = null
+            wpBitmapId = null
+        }
+    }
+
+    private fun stillBitmap(item: WallpaperItem): Bitmap? {
+        if (wpBitmapId == item.id && wpBitmap != null) return wpBitmap
+        val f = WallpaperStore.stillFile(applicationContext, item)
+        if (!f.exists()) return null
+        val bmp = runCatching { android.graphics.BitmapFactory.decodeFile(f.absolutePath) }.getOrNull() ?: return null
+        wpBitmap = bmp
+        wpBitmapId = item.id
+        return bmp
+    }
+
+    private fun videoFrame(item: WallpaperItem, elapsedSeconds: Float): Bitmap? {
+        if (wpVideoFailedId == item.id) return null
+        var decoder = wpVideo
+        if (decoder == null || wpVideoId != item.id) {
+            decoder?.release()
+            val file = WallpaperStore.fileFor(applicationContext, item)
+            if (!file.exists()) {
+                wpVideoFailedId = item.id
+                return null
+            }
+            decoder = DashVideoDecoder(
+                DashVideoDecoder.VideoSource.File(file.absolutePath),
+                tag = TAG
+            )
+            wpVideo = decoder
+            wpVideoId = item.id
+            wpVideoFailedId = null
+        }
+        val frame = decoder.frameAt(elapsedSeconds)
+        if (frame == null) {
+            wpVideoFailedId = item.id
+            Log.w(TAG, "custom wallpaper video decode failed for ${item.id}; using its poster")
+        }
+        return frame
+    }
+
+    private fun releaseWallpaperDecoder() {
+        wpVideo?.release()
+        wpVideo = null
+        wpVideoId = null
+        wpVideoFailedId = null
+    }
+
+    private fun resetWallpaperRuntime() {
+        releaseWallpaperDecoder()
+        wpItems = emptyList()
+        wpIndexStamp = -1L
+        wpIndexCheckedAt = 0L
+        wpBitmap = null
+        wpBitmapId = null
     }
 
     // ------------------------------------------------------------------ monitor loop

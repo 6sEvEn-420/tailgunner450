@@ -32,6 +32,13 @@ RideService (foreground, specialUse|location)
  │                    keyframe quiet-window callbacks at actual send time, so MediaCodec never waits
  ├─ DashEncoder      MediaCodec H.264 Baseline 4.1 CBR 526×300, surface input, keyframe on demand
  ├─ DashRenderer     Canvas drawing: home, Maps crop, turn card, call pill, toast (also preview)
+ ├─ ThemeVideo       11 offline PC-HDR 16 s MP4 theme loops + lossless PNG posters (res/raw + resources)
+ ├─ ThemeVideoDashDecoder  MediaCodec YUV_420_888 → 2×2 box-filtered 526×300 dash frames at ≤ 6 fps
+ ├─ ThemeVideoBackdrop     Muted 30 fps TextureView loop for phone previews (auto-pauses on hide)
+ ├─ WallpaperStore         local library: photos, imported MP4s, video posters, index.json
+ ├─ WallpaperPlayback      pure playlist schedule shared by the phone preview and dash renderer
+ ├─ DashVideoDecoder       MediaCodec clip decoder for theme films and imported wallpaper videos
+ ├─ WallpaperBackdrop      live custom photo slideshow / muted TextureView video in previews
  ├─ MediaCenter      MediaSessionManager metadata + transport controls
  ├─ AmbientWeather   phone-local Open-Meteo outside temperature for the heartbeat temp byte
  │                    (15 min / 25 km refresh on a daemon thread, cached in prefs, 28 °C fallback;

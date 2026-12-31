@@ -14,6 +14,7 @@ android {
         targetSdk = 36
         versionCode = 2
         versionName = "1.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildFeatures {
@@ -37,8 +38,13 @@ android {
         }
         release {
             // Shizuku loads PrivilegedService by class name and that class uses hidden APIs.
-            // Keep it unshrunk for personal sideloaded builds.
+            // Keep it unshrunk for personal sideloaded builds; proguard-rules.pro is prepared for
+            // future store/release builds (see docs/PLAY_STORE.md).
             isMinifyEnabled = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             signingConfig = signingConfigs.getByName("debug")
         }
     }
@@ -48,6 +54,12 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "/META-INF/DEPENDENCIES"
         }
+    }
+
+    androidResources {
+        // Keep the bundled theme films uncompressed so MediaPlayer / MediaExtractor can stream
+        // them from res/raw via a file descriptor without copying 48 MB into app storage.
+        noCompress += "mp4"
     }
 
     testOptions {
@@ -91,4 +103,8 @@ dependencies {
     testImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+
+    // On-device contract for the MediaCodec theme-film decoder (runs without a motorcycle).
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
 }
