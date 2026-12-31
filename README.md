@@ -173,7 +173,7 @@ required) and write rendered frames to `app/build/theme-sheet/`.
 
 | Surface | Status |
 | --- | --- |
-| Phone (no bike) | Nothing Phone (A069P), Android 17 — earlier v1.0.0 pass covered Shizuku, Maps projection, stick controls, Ride Lock and a simulator ride; 31 Dec 2026 v1.1.0 debug build passed 7 instrumented tests (theme film decode/preview, custom-video decode/import, resample + rotation). Clean app relaunch verified on the Blue Hour theme film. |
+| Phone (no bike) | Nothing Phone (A069P), Android 17 — earlier v1.0.0 pass covered Shizuku, Maps projection, stick controls, Ride Lock and a simulator ride; 31 Dec 2026 v1.1.0 debug build passed 7 instrumented tests (theme film decode/preview, custom-video decode/import, resample + rotation). Clean app relaunch verified on the Blue Hour theme film; later debug QA covered the volume pill and quick launch (the Media tab row and stick Down open Spotify directly even with the Dual Apps copy installed). |
 | Motorcycle | 2026 Royal Enfield Guerrilla 450 Tripper Dash — **pending real-ride pass** |
 | Automated checks | 368 JUnit/Robolectric tests in 55 suites, 0 failures; Android Lint `No issues found.`; debug, release and androidTest APKs build |
 

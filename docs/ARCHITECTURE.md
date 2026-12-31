@@ -50,11 +50,14 @@ RideService (foreground, specialUse|location)
  ├─ MapsLayersAccessibilityService  optional, Google Maps-only accessibility shortcut used for
  │                    the Traffic / Raised buildings check (IMapsLayersAutomation binder)
  └─ Shizuku helper (PrivilegedService, separate process): hidden trusted virtual display,
-    Maps task move/start (fixed command), PiP app-op block/restore, panel power, key allow-list,
-    compass tap, two-finger pinch zoom on the hidden display, phone night mode (reads the original,
-    journals it in /data/local/tmp, restores on release / client death / next start), and the
-    once-per-Maps-process Layers check on the phone display (Traffic + Raised buildings, journal
-    in /data/local/tmp; asks the app's accessibility shortcut first, uiautomator fallback)
+    Maps task move/start (fixed command), quick-launch app start (fixed `am start -n` on the
+    chosen launcher activity; used by stick down and the phone row so Dual Apps / work-profile
+    copies don't bring the system profile chooser), PiP app-op block/restore, panel power, key
+    allow-list, compass tap, two-finger pinch zoom on the hidden display, phone night mode (reads
+    the original, journals it in /data/local/tmp, restores on release / client death / next
+    start), and the once-per-Maps-process Layers check on the phone display (Traffic + Raised
+    buildings, journal in /data/local/tmp; asks the app's accessibility shortcut first,
+    uiautomator fallback)
 ```
 
 Source layout: `app/src/main/java/com/tailgunner450/app/` (Kotlin + `PrivilegedService.java`),
