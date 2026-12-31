@@ -19,6 +19,9 @@ controls, eleven seamless 16-second HDR video themes, and your own live photo an
     app closed.
   - **Ride Lock** turns the phone panel off while the stream keeps running; navigation keeps
     going when the phone locks or sleeps in a pocket.
+  - **Maps follows the dash's light/dark theme.** Dash Dark switches night mode on; Dash Auto tracks
+    sunrise and sunset where you ride (pair Google Maps Color scheme: Automatic with Auto, Night
+    with Dark).
   - **Album art mode** switches the idle home screen to a full-bleed record sleeve when music plays.
   - Purpose-built for the `526 × 300` stream framed inside a `263 px` circular visor.
   - **TailGunner Line:** 40 original Canvas manoeuvre glyphs tuned for left-hand traffic.

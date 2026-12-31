@@ -78,7 +78,9 @@ look drawn from the icon: obsidian slate ground, silver-chrome metal, and one ic
   cluster, also used as the README banner's right-hand dial) and `assets/brand/navigation-demo.png`
   (1600×1080 demo plate). Rebuild after the test: `python design/brand/build_navigation_demo.py`.
   The map artwork is an original simulation and the bottom cluster is redrawn, not copied from
-  Royal Enfield artwork.
+  Royal Enfield artwork. The plate notes the dash-synced light/dark map: Dash Dark switches night
+  mode on; Dash Auto follows sunrise/sunset at the rider's location (pair Google Maps → Navigation
+  → Color scheme Automatic with Auto, Night with Dark).
 - **Rebuild:** `python design/brand/render_assets.py` (uses headless Chrome/Edge + Pillow).
 - **Live showcase loops:** `LiveRenderSheetTest` renders transparent 526×300 `live-overlay-<id>.png`
   frames with the real DashRenderer clock/media/status overlay; `python design/brand/build_live_showcase.py`

@@ -48,6 +48,11 @@
   Tripper Dash expects. Once live, **Ride Lock** can turn the phone panel off automatically; the
   phone can lock or go to sleep in a pocket and a foreground service keeps the map streaming to the
   dash. The Royal Enfield app stays closed. (The phone itself must stay powered on.)
+- **Maps light/dark follows the dash.** With **Follow the dash's light/dark theme** on (the
+  default), **Dash Dark** switches the phone into night mode and **Dash Auto** follows sunrise and
+  sunset where you are riding; your own night mode comes back when the ride ends. Set Google Maps'
+  **Color scheme** to match: **Automatic** with Dash Auto, **Night** with Dash Dark (Maps' navigation
+  colours use its own setting, not the phone's night mode).
 - **Eleven seamless 16 s HDR video themes + five Heritage palettes.** Every Guerrilla 450 factory
   colour ships as a `1052 × 600 @ 30 fps` H.264 MP4 loop (480 frames, exact periodic wrap, linear
   HDR bloom, AgX tone mapping) paired with a lossless poster PNG for static/reduced-motion mode.
@@ -97,9 +102,11 @@ come from `DashRenderer`, so what you see on the phone matches the round glass.
 cluster.** The upper 526 × 300 frame carries Google Maps, the rider chevron, a top-centre turn card
 (“120 m — Residency Rd”) and the bottom-left ETA pill (**09:47 · 6 min · 2.4 km**). Below the
 stream, the bike draws its own heading ribbon, speed, gear, fuel, clock, temperature, odometer and
-bezel mark. The streamed frame is a real `DashRenderer` render over a Google-Maps-style simulated
-map; the native cluster follows the stock Tripper Dash layout. See
-[`docs/BRAND.md`](docs/BRAND.md) for the build pipeline.
+bezel mark. The map's light or dark look follows the dash too: **Dash Dark** goes night mode,
+**Dash Auto** tracks local sunrise and sunset (pair Maps → Navigation → **Color scheme** to
+**Automatic** for Auto, **Night** for Dark). The streamed frame is a real `DashRenderer` render
+over a Google-Maps-style simulated map; the native cluster follows the stock Tripper Dash layout.
+See [`docs/BRAND.md`](docs/BRAND.md) for the build pipeline.
 
 ### Limits
 

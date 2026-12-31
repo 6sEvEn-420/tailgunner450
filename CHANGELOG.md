@@ -37,6 +37,9 @@ All notable changes to TailGunner are recorded here. The format follows
   the real theme films plus the DashRenderer overlay (`design/brand/build_live_showcase.py`,
   `LiveRenderSheetTest`). Caption notes they are inspired by the real colours the Guerrilla 450
   comes in (Twilight Blue, Shadow Ash Green, Gold Dip, Smoke Silver).
+- README, the navigation demo plate, press kit and brand notes call out the dash-synced
+  light/dark map: Dash Dark switches Maps to night mode, Dash Auto follows local sunrise/sunset
+  (with the Google Maps Color scheme pairing: Automatic for Auto, Night for Dark).
 - Banner and social-preview copy mention live photo/video wallpapers; phone-ride screenshot
   replaced with a real device capture showing the screen-off note.
 - Docs, themes, ecosystem notes, privacy, press kit and positioning describe the custom wallpaper

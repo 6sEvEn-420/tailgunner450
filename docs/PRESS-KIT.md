@@ -36,6 +36,10 @@ short videos as live dash wallpapers.
 
 - **Screen-off Google Maps.** Hidden `2400 × 1140 @ 210 dpi` display (`1.5×` supersampled),
   `789 × 450` rider-arrow crop, single-pass GPU downscale to `526 × 300` H.264 over RTP.
+- **Dash-synced light/dark map.** Follow the dash's theme report: **Dash Dark** puts the phone in
+  night mode, **Dash Auto** tracks sunrise/sunset where you ride, and your original night mode
+  returns at ride end. Pair Google Maps → Navigation → **Color scheme**: **Automatic** with Auto,
+  **Night** with Dark, so the map's navigation colours match the cluster.
 - **Eleven seamless 16 s HDR video loops.** Rendered offline with WebGL2 (`RGBA16F`, 4× RGSS,
   Gaussian bloom, AgX tone mapping) and encoded via `ffmpeg` (`libx264`). Decoded on-device via
   `MediaCodec` at ≤ 6 fps for the dash stream and looped muted at 30 fps in phone previews.
