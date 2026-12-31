@@ -22,15 +22,15 @@
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/dash-blue-hour.png" width="49%" alt="Blue Hour Optical Gyroid on the 526 x 300 dash frame" />
-  <img src="assets/screenshots/dash-waspseason.png" width="49%" alt="Hornet Voltage Stealth Carbon Turbine Array on the 526 x 300 dash frame" />
+  <img src="assets/screenshots/dash-blue-hour-live.webp" width="49%" alt="Blue Hour live dash render on the 526 x 300 dash frame" />
+  <img src="assets/screenshots/dash-moss-ash-live.webp" width="49%" alt="Moss and Ash live dash render on the 526 x 300 dash frame" />
 </p>
 <p align="center">
-  <img src="assets/screenshots/dash-acidcanopy.png" width="49%" alt="Acid Bloom Hyperbolic Emerald Crystal Vault on the 526 x 300 dash frame" />
-  <img src="assets/screenshots/dash-liquid-chrome.png" width="49%" alt="Liquid Chrome brushed-titanium louvers on the 526 x 300 dash frame" />
+  <img src="assets/screenshots/dash-relic-bronze-live.webp" width="49%" alt="Relic Bronze live dash render on the 526 x 300 dash frame" />
+  <img src="assets/screenshots/dash-liquid-chrome-live.webp" width="49%" alt="Liquid Chrome live dash render on the 526 x 300 dash frame" />
 </p>
 
-<p align="center"><sub>Real 526 × 300 dash frames: <strong>Blue Hour</strong>, <strong>Hornet Voltage</strong>, <strong>Acid Bloom</strong>, and <strong>Liquid Chrome</strong>. Full gallery in <a href="docs/THEMES.md">docs/THEMES.md</a>.</sub></p>
+<p align="center"><sub>Live 16-second <strong>526 × 300</strong> render loops: <strong>1. Blue Hour</strong>, <strong>2. Moss &amp; Ash</strong>, <strong>3. Relic Bronze</strong>, <strong>4. Liquid Chrome</strong> — inspired by the real colours the Guerrilla 450 comes in (Twilight Blue, Shadow Ash Green, Peix Bronze and Smoke Silver). Full gallery in <a href="docs/THEMES.md">docs/THEMES.md</a>.</sub></p>
 
 > **Unofficial open-source project.** TailGunner is built for the 2026 Royal Enfield Guerrilla 450
 > and its round Tripper Dash. It is not affiliated with, endorsed by, or supported by Royal Enfield,
@@ -153,7 +153,7 @@ required) and write rendered frames to `app/build/theme-sheet/`.
 | --- | --- |
 | Phone (no bike) | Nothing Phone (A069P), Android 17 — earlier v1.0.0 pass covered Shizuku, Maps projection, stick controls, Ride Lock and a simulator ride; 31 Dec 2026 v1.1.0 debug build passed 7 instrumented tests (theme film decode/preview, custom-video decode/import, resample + rotation). Clean app relaunch verified on the Blue Hour theme film. |
 | Motorcycle | 2026 Royal Enfield Guerrilla 450 Tripper Dash — **pending real-ride pass** |
-| Automated checks | 349 JUnit/Robolectric tests in 51 suites, 0 failures; Android Lint `No issues found.`; debug, release and androidTest APKs build |
+| Automated checks | 350 JUnit/Robolectric tests in 52 suites, 0 failures; Android Lint `No issues found.`; debug, release and androidTest APKs build |
 
 See [`docs/VERIFICATION.md`](docs/VERIFICATION.md) for the staged on-bike checklist,
 [`docs/COMPARISON.md`](docs/COMPARISON.md) for dated notes comparing screen-off navigation with the

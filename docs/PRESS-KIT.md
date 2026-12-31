@@ -75,10 +75,16 @@ short videos as live dash wallpapers.
 | Banner | 1280 × 420 PNG | [../assets/brand/banner.png](../assets/brand/banner.png) |
 | Social preview | 1280 × 640 PNG | [../assets/brand/social-preview.png](../assets/brand/social-preview.png) |
 | Architecture plate | 1600 × 900 PNG | [../assets/brand/how-it-works.png](../assets/brand/how-it-works.png) |
-| Dash — Blue Hour (Optical Gyroid) | 526 × 300 PNG | [../assets/screenshots/dash-blue-hour.png](../assets/screenshots/dash-blue-hour.png) |
-| Dash — Hornet Voltage | 526 × 300 PNG | [../assets/screenshots/dash-waspseason.png](../assets/screenshots/dash-waspseason.png) |
-| Dash — Acid Bloom | 526 × 300 PNG | [../assets/screenshots/dash-acidcanopy.png](../assets/screenshots/dash-acidcanopy.png) |
-| Dash — Liquid Chrome | 526 × 300 PNG | [../assets/screenshots/dash-liquid-chrome.png](../assets/screenshots/dash-liquid-chrome.png) |
+| Dash — Blue Hour live loop | 480 × 274 animated WebP | [../assets/screenshots/dash-blue-hour-live.webp](../assets/screenshots/dash-blue-hour-live.webp) |
+| Dash — Moss & Ash live loop | 480 × 274 animated WebP | [../assets/screenshots/dash-moss-ash-live.webp](../assets/screenshots/dash-moss-ash-live.webp) |
+| Dash — Relic Bronze live loop | 480 × 274 animated WebP | [../assets/screenshots/dash-relic-bronze-live.webp](../assets/screenshots/dash-relic-bronze-live.webp) |
+| Dash — Liquid Chrome live loop | 480 × 274 animated WebP | [../assets/screenshots/dash-liquid-chrome-live.webp](../assets/screenshots/dash-liquid-chrome-live.webp) |
+| Dash — Blue Hour poster | 526 × 300 PNG | [../assets/screenshots/dash-blue-hour.png](../assets/screenshots/dash-blue-hour.png) |
+| Dash — Moss & Ash poster | 526 × 300 PNG | [../assets/screenshots/dash-moss-ash.png](../assets/screenshots/dash-moss-ash.png) |
+| Dash — Relic Bronze poster | 526 × 300 PNG | [../assets/screenshots/dash-relic-bronze.png](../assets/screenshots/dash-relic-bronze.png) |
+| Dash — Liquid Chrome poster | 526 × 300 PNG | [../assets/screenshots/dash-liquid-chrome.png](../assets/screenshots/dash-liquid-chrome.png) |
+| Dash — Hornet Voltage poster | 526 × 300 PNG | [../assets/screenshots/dash-waspseason.png](../assets/screenshots/dash-waspseason.png) |
+| Dash — Acid Bloom poster | 526 × 300 PNG | [../assets/screenshots/dash-acidcanopy.png](../assets/screenshots/dash-acidcanopy.png) |
 | Dash — Album art mode | 526 × 300 PNG | [../assets/screenshots/dash-album-art.png](../assets/screenshots/dash-album-art.png) |
 | Theme pack grid | 1200 px wide PNG | [../assets/screenshots/themes-grid.png](../assets/screenshots/themes-grid.png) |
 | Phone — Ride tab | 824 × 1691 PNG | [../assets/screenshots/phone-ride.png](../assets/screenshots/phone-ride.png) |

@@ -142,7 +142,7 @@ These exist only in debuggable builds. Release APKs have no debug receiver and n
 The latest automated pass was run for **TailGunner 1.1.0 + custom live wallpapers** on 31 Dec 2026:
 
 - **Build and tests:** `testDebugUnitTest`, `lintDebug`, `assembleDebug`, `assembleRelease` and
-  `assembleDebugAndroidTest` all passed on Windows with JDK 21 and Android SDK 36: **349 tests in 51
+  `assembleDebugAndroidTest` all passed on Windows with JDK 21 and Android SDK 36: **350 tests in 52
   suites, 0 failures, 0 errors, 0 skipped; lint `No issues found.`** Debug APK: `84,895,054 B`
   (`80.96 MB`); release APK (unminified, debug-signed sideload): `77,641,478 B` (`74.04 MB`),
   including the 11 uncompressed `1052 × 600` MP4 theme loops under `res/raw/`; androidTest APK:
