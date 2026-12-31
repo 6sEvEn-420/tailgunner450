@@ -11,7 +11,7 @@ same top/bottom legibility scrims the dash stream draws, composites the live ove
 
     assets/screenshots/dash-blue-hour-live.webp       (Blue Hour / Twilight Blue)
     assets/screenshots/dash-moss-ash-live.webp        (Moss & Ash / Shadow Ash Green)
-    assets/screenshots/dash-relic-bronze-live.webp    (Relic Bronze / Peix Bronze)
+    assets/screenshots/dash-acidcanopy-live.webp      (Acid Bloom / Apex Green)
     assets/screenshots/dash-liquid-chrome-live.webp   (Liquid Chrome / Smoke Silver)
 
 plus matching `dash-*.png` poster frames. Animated WebP keeps the dash gradients clean and files
@@ -40,11 +40,11 @@ WEBP_QUALITY = 60
 WEBP_METHOD = 4
 
 # (theme id, output slug, scrim RGB from Themes.kt) in README order:
-# 1 Blue Hour, 2 Moss & Ash, 3 Relic Bronze, 4 Liquid Chrome.
+# 1 Blue Hour, 2 Moss & Ash, 3 Acid Bloom, 4 Liquid Chrome.
 SHOWCASE = [
     ("bluehour", "dash-blue-hour", (3, 10, 28)),
     ("ashfall", "dash-moss-ash", (5, 8, 7)),
-    ("bronzepatina", "dash-relic-bronze", (8, 6, 4)),
+    ("acidcanopy", "dash-acidcanopy", (2, 7, 8)),
     ("quicksilver", "dash-liquid-chrome", (7, 9, 12)),
 ]
 

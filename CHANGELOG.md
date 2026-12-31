@@ -25,10 +25,10 @@ All notable changes to TailGunner are recorded here. The format follows
 ### Changed
 
 - The README hero grid now shows four live 16-second render loops — **Blue Hour**, **Moss & Ash**,
-  **Relic Bronze** and **Liquid Chrome** — as compact animated WebP files built from the real theme
+  **Acid Bloom** and **Liquid Chrome** — as compact animated WebP files built from the real theme
   films plus the DashRenderer overlay (`design/brand/build_live_showcase.py`,
   `LiveRenderSheetTest`). Caption notes they are inspired by the real colours the Guerrilla 450
-  comes in (Twilight Blue, Shadow Ash Green, Peix Bronze, Smoke Silver).
+  comes in (Twilight Blue, Shadow Ash Green, Apex Green, Smoke Silver).
 - Banner and social-preview copy mention live photo/video wallpapers; phone-ride screenshot
   replaced with a real device capture showing the screen-off note.
 - Docs, themes, ecosystem notes, privacy, press kit and positioning describe the custom wallpaper

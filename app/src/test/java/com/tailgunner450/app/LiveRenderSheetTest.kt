@@ -16,10 +16,10 @@ import java.util.GregorianCalendar
 
 /**
  * Renders transparent DashRenderer overlays for the four live-render showcase loops in the README
- * (Blue Hour, Moss & Ash, Relic Bronze, Liquid Chrome). `design/brand/build_live_showcase.py`
- * composites these overlays over the real 16 s theme MP4 frames and builds the animated GIFs and
- * static 526x300 review frames under `assets/screenshots/`. Local review artifacts only; no golden
- * pixels are asserted beyond the transparent background and visible overlay ink.
+ * (Blue Hour, Moss & Ash, Acid Bloom, Liquid Chrome). `design/brand/build_live_showcase.py`
+ * composites these overlays over the real 16 s theme MP4 frames and builds the animated WebP
+ * loops and static 526x300 review frames under `assets/screenshots/`. Local review artifacts only;
+ * no golden pixels are asserted beyond the transparent background and visible overlay ink.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -28,7 +28,7 @@ class LiveRenderSheetTest {
     private val showcase = listOf(
         "bluehour" to "dash-blue-hour",
         "ashfall" to "dash-moss-ash",
-        "bronzepatina" to "dash-relic-bronze",
+        "acidcanopy" to "dash-acidcanopy",
         "quicksilver" to "dash-liquid-chrome"
     )
 

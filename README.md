@@ -26,11 +26,11 @@
   <img src="assets/screenshots/dash-moss-ash-live.webp" width="49%" alt="Moss and Ash live dash render on the 526 x 300 dash frame" />
 </p>
 <p align="center">
-  <img src="assets/screenshots/dash-relic-bronze-live.webp" width="49%" alt="Relic Bronze live dash render on the 526 x 300 dash frame" />
+  <img src="assets/screenshots/dash-acidcanopy-live.webp" width="49%" alt="Acid Bloom live dash render on the 526 x 300 dash frame" />
   <img src="assets/screenshots/dash-liquid-chrome-live.webp" width="49%" alt="Liquid Chrome live dash render on the 526 x 300 dash frame" />
 </p>
 
-<p align="center"><sub>Live 16-second <strong>526 × 300</strong> render loops: <strong>1. Blue Hour</strong>, <strong>2. Moss &amp; Ash</strong>, <strong>3. Relic Bronze</strong>, <strong>4. Liquid Chrome</strong> — inspired by the real colours the Guerrilla 450 comes in (Twilight Blue, Shadow Ash Green, Peix Bronze and Smoke Silver). Full gallery in <a href="docs/THEMES.md">docs/THEMES.md</a>.</sub></p>
+<p align="center"><sub>Live 16-second <strong>526 × 300</strong> render loops: <strong>1. Blue Hour</strong>, <strong>2. Moss &amp; Ash</strong>, <strong>3. Acid Bloom</strong>, <strong>4. Liquid Chrome</strong> — inspired by the real colours the Guerrilla 450 comes in (Twilight Blue, Shadow Ash Green, Apex Green and Smoke Silver). Full gallery in <a href="docs/THEMES.md">docs/THEMES.md</a>.</sub></p>
 
 > **Unofficial open-source project.** TailGunner is built for the 2026 Royal Enfield Guerrilla 450
 > and its round Tripper Dash. It is not affiliated with, endorsed by, or supported by Royal Enfield,

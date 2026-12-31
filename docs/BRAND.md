@@ -71,11 +71,11 @@ look drawn from the icon: obsidian slate ground, silver-chrome metal, and one ic
 - **Live showcase loops:** `LiveRenderSheetTest` renders transparent 526×300 `live-overlay-<id>.png`
   frames with the real DashRenderer clock/media/status overlay; `python design/brand/build_live_showcase.py`
   composites them over the 16 s theme films (`design/theme-videos/pack/`) with the matching legibility
-  scrims. It writes `assets/screenshots/dash-{blue-hour,moss-ash,relic-bronze,liquid-chrome}-live.webp`
+  scrims. It writes `assets/screenshots/dash-{blue-hour,moss-ash,acidcanopy,liquid-chrome}-live.webp`
   (480×274 animated WebP, 10 fps, 16 s loop, README order) and native 526×300 `dash-*.png` posters.
   Animated WebP autoplays in GitHub Markdown like a GIF while keeping the gradients crisp and the files
   compact. These four are inspired by real Guerrilla 450 colours: Twilight Blue, Shadow Ash Green,
-  Peix Bronze and Smoke Silver.
+  Apex Green and Smoke Silver.
 - **Social preview upload:** GitHub Settings → General → Social preview →
   `assets/brand/social-preview.png`.
 
