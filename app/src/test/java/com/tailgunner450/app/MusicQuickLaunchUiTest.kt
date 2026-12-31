@@ -102,9 +102,15 @@ class MusicQuickLaunchUiTest {
         assertTrue(QuickLaunchApps.isInstalled(context, "com.spotify.music"))
         val spotifyIntent = QuickLaunchApps.intentFor(context, "com.spotify.music")
         assertNotNull(spotifyIntent)
-        // Explicit own-profile component avoids the work-profile chooser on dual-profile phones.
+        // Plain explicit component start (no ACTION_MAIN / CATEGORY_LAUNCHER). The quick-launch
+        // paths still send this through the Shizuku helper because on a phone with a Dual Apps /
+        // work-profile copy the system can show the Personal/Work chooser for a direct start too.
         assertEquals("com.spotify.music", spotifyIntent?.component?.packageName)
         assertEquals("com.spotify.music.MainActivity", spotifyIntent?.component?.className)
+        assertNull(spotifyIntent?.action)
+        assertNull(spotifyIntent?.categories)
+        val wantedFlags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+        assertEquals(wantedFlags, spotifyIntent?.flags?.and(wantedFlags))
         val spotify = QuickLaunchApps.resolve(context, QuickLaunchApps.DEFAULT_PACKAGE, QuickLaunchApps.DEFAULT_LABEL)
         assertEquals("Spotify", spotify?.label)
         assertFalse(QuickLaunchApps.isInstalled(context, "com.example.missing"))
@@ -179,6 +185,7 @@ class MusicQuickLaunchUiTest {
         installApp(context, "com.whatsapp", "WhatsApp")
         var pkg by mutableStateOf(QuickLaunchApps.DEFAULT_PACKAGE)
         var label by mutableStateOf(QuickLaunchApps.DEFAULT_LABEL)
+        var opened by mutableStateOf(0)
         val theme = DashThemes.byId("bluehour")
         compose.setContent {
             val call by CompanionBus.call.collectAsState()
@@ -213,7 +220,8 @@ class MusicQuickLaunchUiTest {
                             quickLaunchLabel = label,
                             onQuickLaunchEnabled = {},
                             onQuickLaunchApp = { p, l -> pkg = p; label = l },
-                            onOpenQuickLaunchPicker = { pickerOpen = true }
+                            onOpenQuickLaunchPicker = { pickerOpen = true },
+                            onOpenQuickLaunch = { opened++ }
                         )
                     }
                     if (pickerOpen) {
@@ -234,6 +242,8 @@ class MusicQuickLaunchUiTest {
         compose.onNodeWithText("Quick launch · tap to open").assertIsDisplayed()
         saveSheet("media-quicklaunch-bluehour.png")
 
+        compose.onNodeWithContentDescription("Open Spotify").performClick()
+        compose.runOnIdle { assertEquals(1, opened) }
         compose.onNodeWithContentDescription("Change quick-launch app").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Choose quick-launch app").assertIsDisplayed()

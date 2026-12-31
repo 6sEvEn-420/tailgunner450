@@ -60,22 +60,29 @@ object QuickLaunchApps {
     }
 
     /**
-     * Explicit launcher intent for [packageName]. Resolving the component ourselves avoids the
-     * cross-profile chooser that a bare package launch can show when a work profile also has the
-     * same app installed.
+     * Explicit launcher intent for [packageName]: a plain component start with no ACTION_MAIN /
+     * CATEGORY_LAUNCHER, using the launcher activity resolved in this profile. Quick launch still
+     * prefers the Shizuku helper (`am start -n`) over this intent: on phones with a Dual Apps or
+     * work-profile copy of the app, Android's cross-profile resolver can show the Personal/Work
+     * chooser even for an explicit start. This intent is the direct fallback and the source of
+     * the resolved component and label.
      */
     fun intentFor(context: Context, packageName: String): Intent? {
         if (!validPackage(packageName)) return null
+        val flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
         val activity = resolveActivityInfo(context, packageName)
         if (activity != null) {
-            return Intent(Intent.ACTION_MAIN)
-                .addCategory(Intent.CATEGORY_LAUNCHER)
+            return Intent()
                 .setComponent(ComponentName(activity.packageName, activity.name))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .addFlags(flags)
         }
         return runCatching { context.packageManager.getLaunchIntentForPackage(packageName) }
             .getOrNull()
-            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ?.let { launch ->
+                val component = launch.component
+                if (component != null) Intent().setComponent(component).addFlags(flags)
+                else launch.addFlags(flags)
+            }
     }
 
     fun isInstalled(context: Context, packageName: String): Boolean =

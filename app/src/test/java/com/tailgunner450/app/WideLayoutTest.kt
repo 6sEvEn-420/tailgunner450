@@ -179,6 +179,7 @@ class WideLayoutTest {
                         onQuickLaunchEnabled = {},
                         onQuickLaunchApp = { _, _ -> },
                         onOpenQuickLaunchPicker = {},
+                        onOpenQuickLaunch = {},
                         modifier = Modifier.fillMaxSize(),
                         wide = true
                     )

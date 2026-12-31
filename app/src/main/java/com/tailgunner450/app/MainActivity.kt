@@ -541,9 +541,31 @@ private fun AppRoot() {
 
     fun stopRide() = RideService.stop(context)
 
+    /**
+     * Opens the quick-launch app from the phone UI. While a ride is running its Shizuku helper
+     * opens it; otherwise a one-shot Shizuku helper does, falling back to a plain startActivity
+     * only when Shizuku isn't ready. Both avoid the system Personal/Work chooser that a direct
+     * startActivity shows when the app also exists in Dual Apps / a work profile.
+     */
+    fun openQuickApp() {
+        val pkg = AppSettings.current.quickLaunchPackage
+        if (RideSession.state.value.running) {
+            RideService.launchQuickApp(context)
+            return
+        }
+        val component = QuickLaunchApps.componentFor(context, pkg)
+        val viaHelper = component != null && ShizukuBridge.launchComponent(context, component) { ok ->
+            if (!ok) QuickLaunchApps.open(context, pkg)
+        }
+        if (!viaHelper) QuickLaunchApps.open(context, pkg)
+    }
+
     fun openMusicApp() {
         val settingsNow = AppSettings.current
-        if (QuickLaunchApps.open(context, settingsNow.quickLaunchPackage)) return
+        if (QuickLaunchApps.resolve(context, settingsNow.quickLaunchPackage, settingsNow.quickLaunchLabel) != null) {
+            openQuickApp()
+            return
+        }
         val intent = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (runCatching { context.startActivity(intent) }.isFailure) {
@@ -838,6 +860,7 @@ private fun AppRoot() {
                                                     onQuickLaunchEnabled = { AppSettings.setQuickLaunchEnabled(it) },
                                                     onQuickLaunchApp = { pkg, label -> AppSettings.setQuickLaunchApp(pkg, label) },
                                                     onOpenQuickLaunchPicker = { showQuickAppPicker = true },
+                                                    onOpenQuickLaunch = { openQuickApp() },
                                                     modifier = mediaModifier,
                                                     wide = wideMode
                                                 )
@@ -3031,6 +3054,7 @@ internal fun MediaTab(
     onQuickLaunchEnabled: (Boolean) -> Unit,
     onQuickLaunchApp: (String, String) -> Unit,
     onOpenQuickLaunchPicker: () -> Unit,
+    onOpenQuickLaunch: () -> Unit,
     modifier: Modifier = Modifier,
     wide: Boolean = false
 ) {
@@ -3088,7 +3112,7 @@ internal fun MediaTab(
                     icon = quickIcon,
                     onClick = {
                         if (quickTarget != null) {
-                            QuickLaunchApps.open(context, quickLaunchPackage)
+                            onOpenQuickLaunch()
                         } else {
                             onOpenQuickLaunchPicker()
                         }

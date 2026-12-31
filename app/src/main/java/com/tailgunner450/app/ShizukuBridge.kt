@@ -1,7 +1,12 @@
 package com.tailgunner450.app
 
+import android.content.ComponentName
 import android.content.Context
+import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import rikka.shizuku.Shizuku
@@ -85,6 +90,60 @@ object ShizukuBridge {
         if (_step.value != ShizukuStep.PERMISSION_NEEDED) return
         _denied.value = false
         runCatching { Shizuku.requestPermission(REQUEST_CODE) }
+    }
+
+    /**
+     * Opens [component] in this profile through a one-shot Shizuku helper process (the helper runs
+     * `am start -n <component>` as the shell user). Quick launch goes through here because a plain
+     * startActivity from this app reaches an app that also has a Dual Apps / work-profile copy
+     * through Android's cross-profile Personal/Work chooser instead of opening it (seen with
+     * Spotify on Nothing OS / Android 17). Returns false when Shizuku isn't ready or binding
+     * failed; otherwise [onResult] is called once on the main thread with the helper's answer
+     * (false means the caller should fall back to a direct startActivity).
+     */
+    fun launchComponent(context: Context, component: String, onResult: (Boolean) -> Unit): Boolean {
+        if (!ready()) return false
+        val app = context.applicationContext
+        val args = Shizuku.UserServiceArgs(ComponentName(app.packageName, PrivilegedService::class.java.name))
+            .daemon(false)
+            .processNameSuffix("helper")
+            .debuggable(BuildConfig.DEBUG)
+            .version(BuildConfig.VERSION_CODE)
+        val main = Handler(Looper.getMainLooper())
+        var settled = false
+        lateinit var conn: ServiceConnection
+        fun finish(ok: Boolean, unbind: Boolean) {
+            if (settled) return
+            settled = true
+            if (unbind) runCatching { Shizuku.unbindUserService(args, conn, true) }
+            main.post { onResult(ok) }
+        }
+        conn = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+                if (service == null) {
+                    finish(false, true)
+                    return
+                }
+                Thread({
+                    val ok = runCatching {
+                        IDashPrivileged.Stub.asInterface(service).launchActivity(component)
+                    }.getOrDefault(false)
+                    finish(ok, true)
+                }, "quick-launch").apply { isDaemon = true; start() }
+            }
+
+            override fun onServiceDisconnected(name: ComponentName?) = finish(false, false)
+            override fun onBindingDied(name: ComponentName?) = finish(false, true)
+        }
+        if (runCatching { Shizuku.bindUserService(args, conn) }.isFailure) return false
+        main.postDelayed({
+            if (!settled) {
+                settled = true
+                runCatching { Shizuku.unbindUserService(args, conn, true) }
+                onResult(false)
+            }
+        }, 4000)
+        return true
     }
 
     fun stepFor(installed: Boolean, running: Boolean, granted: Boolean): ShizukuStep = when {

@@ -61,6 +61,14 @@ All notable changes to TailGunner are recorded here. The format follows
 
 ### Fixed
 
+- **Quick launch opens the app instead of the Personal/Work chooser:** on phones with a Dual Apps
+  or work-profile copy of the quick-launch app (Spotify here), a plain `startActivity` and a
+  launcher-style `ACTION_MAIN` + `CATEGORY_LAUNCHER` intent both landed on Android's cross-profile
+  chooser. Quick launch now builds a plain explicit component intent and sends it through a
+  Shizuku helper `am start -n` (the running ride's helper from the phone row while a ride is on,
+  a one-shot helper otherwise), falling back to a direct start only when Shizuku isn't ready.
+  `MusicApps.kt`, `ShizukuBridge.launchComponent`, `RideService.ACTION_QUICK_LAUNCH`; covered by
+  `MusicQuickLaunchUiTest`.
 - Wallpaper library integrity: only entries created by `WallpaperStore` are accepted (canonical
   `wp_` + 10 hex id and matching `.jpg`/`.mp4` file names). Stray or hand-edited files in
   `files/wallpapers/` are dropped from the index on the next read, so they can never replace the

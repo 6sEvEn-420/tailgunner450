@@ -74,6 +74,8 @@ class RideService : Service() {
         const val ACTION_END_CALL = "com.tailgunner450.app.action.END_CALL"
         const val ACTION_PROJECT = "com.tailgunner450.app.action.PROJECT"
         const val ACTION_GIVEBACK = "com.tailgunner450.app.action.GIVEBACK"
+        /** Opens the rider's quick-launch app through the running ride's Shizuku helper. */
+        const val ACTION_QUICK_LAUNCH = "com.tailgunner450.app.action.QUICK_LAUNCH"
         /** Debug builds only: exercises the Ride Lock panel path without waiting for a live dash. */
         const val ACTION_TEST_LOCK = "com.tailgunner450.app.action.TEST_LOCK"
         /** Debug builds only: pretend the dash reported a theme ("auto" / "dark" / anything else clears). */
@@ -144,6 +146,15 @@ class RideService : Service() {
         /** Hand Google Maps back to the phone for the rest of the current navigation session. */
         fun returnMaps(context: Context) {
             runCatching { context.startService(Intent(context, RideService::class.java).setAction(ACTION_GIVEBACK)) }
+        }
+
+        /**
+         * Opens the rider's quick-launch app from the phone UI while a ride is running. The ride's
+         * Shizuku helper does the launch (see [ShizukuBridge.launchComponent] for why a plain
+         * startActivity is not enough on phones with a Dual Apps / work copy of the app).
+         */
+        fun launchQuickApp(context: Context) {
+            runCatching { context.startService(Intent(context, RideService::class.java).setAction(ACTION_QUICK_LAUNCH)) }
         }
 
         /** Debug-only entry point that asks the helper to put the panel to sleep now. */
@@ -329,6 +340,13 @@ class RideService : Service() {
             }
             ACTION_GIVEBACK -> {
                 if (running) manualReturn = true
+                return START_NOT_STICKY
+            }
+            ACTION_QUICK_LAUNCH -> {
+                if (running) onControlThread {
+                    val quick = AppSettings.current
+                    launchQuickMusic(quick.quickLaunchPackage, quick.quickLaunchLabel)
+                }
                 return START_NOT_STICKY
             }
             ACTION_TEST_LOCK -> {

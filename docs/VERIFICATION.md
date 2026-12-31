@@ -147,12 +147,12 @@ These exist only in debuggable builds. Release APKs have no debug receiver and n
 ## Verification
 
 The latest automated pass was run for **TailGunner 1.1.0 + custom live wallpapers + volume-mode
-pill** on 31 Dec 2026:
+pill + quick-launch fix** on 31 Dec 2026:
 
 - **Build and tests:** `testDebugUnitTest`, `lintDebug`, `assembleDebug` and `assembleRelease`
   passed on Windows with JDK 21 and Android SDK 36: **368 tests in 55 suites, 0 failures, 0 errors,
-  0 skipped; lint `No issues found.`** Debug APK: `84,913,054 B` (`80.98 MB`); release APK
-  (unminified, debug-signed sideload): `77,657,862 B` (`74.06 MB`), including the 11 uncompressed
+  0 skipped; lint `No issues found.`** Debug APK: `84,921,426 B` (`80.99 MB`); release APK
+  (unminified, debug-signed sideload): `77,674,246 B` (`74.08 MB`), including the 11 uncompressed
   `1052 × 600` MP4 theme loops under `res/raw/`; androidTest APK: `834,488 B` (unchanged sources;
   7 instrumented tests passed on the phone on 31 Dec 2026). Tests also write Robolectric
   native-graphics sheets for every palette, the three dash home modes, phone chrome, Media, Setup,
@@ -200,6 +200,15 @@ pill** on 31 Dec 2026:
   "Media: Up=Play/Pause, Down=Volume" toast; no crashes or `FATAL EXCEPTION` lines. Review shots
   are kept with the design mock outside the repo. The dash's native media screen is firmware-drawn,
   so the pill there (like the old hint toasts) still needs the motorcycle / real dash check.
+- **Quick launch on the phone (31 Dec 2026):** on the same Nothing Phone with Spotify also present
+  in the Dual Apps user, a plain `startActivity` and a launcher-style explicit intent both opened
+  Android's Personal/Work chooser instead of Spotify (old and new builds). The fixed debug build
+  installed 20:47 opened `com.spotify.music/.MainActivity` directly in three checks: the **Open
+  Spotify** row on the Media tab with no ride running (one-shot Shizuku helper), the same row
+  during a simulator ride (`RideService` helper, logcat `stick quick launch: com.spotify.music
+  component=com.spotify.music/com.spotify.music.MainActivity ... viaHelper=true opened=true`), and
+  the simulator's stick **Down (15)** (`0x15` → same logcat line). No chooser, no crash. The real
+  bike stick code still needs the motorcycle.
 - **Still unverified:** the bike-only checks are listed under
   [Still needs the motorcycle](#still-needs-the-motorcycle). Imported 1080p video decode cost and
   thermal behaviour at ≤ 6 fps also need a real ride.
