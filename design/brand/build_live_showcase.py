@@ -11,13 +11,12 @@ same top/bottom legibility scrims the dash stream draws, composites the live ove
 
     assets/screenshots/dash-blue-hour-live.webp       (Blue Hour / Twilight Blue)
     assets/screenshots/dash-moss-ash-live.webp        (Moss & Ash / Shadow Ash Green)
-    assets/screenshots/dash-acidcanopy-live.webp      (Acid Bloom / Apex Green)
+    assets/screenshots/dash-molten-gilt-live.webp     (Molten Gilt / Gold Dip)
     assets/screenshots/dash-liquid-chrome-live.webp   (Liquid Chrome / Smoke Silver)
 
-plus matching `dash-*.png` poster frames. Animated WebP keeps the dash gradients clean and files
-small enough for a README; GitHub Markdown renders it as an autoplaying loop like a GIF. Requires
-Pillow with WebP support and an ffmpeg binary (uses `imageio_ffmpeg.get_ffmpeg_exe()` when
-installed, otherwise ffmpeg on PATH).
+plus matching `dash-*.png` poster frames. Animated WebP keeps the dash gradients clean and renders
+as an autoplaying loop in GitHub Markdown. Requires Pillow with WebP support and an ffmpeg binary
+(uses `imageio_ffmpeg.get_ffmpeg_exe()` when installed, otherwise ffmpeg on PATH).
 """
 from __future__ import annotations
 
@@ -34,18 +33,21 @@ OVERLAYS = ROOT / "app" / "build" / "theme-sheet"
 OUT = ROOT / "assets" / "screenshots"
 
 W, H = 526, 300
-LOOP_W, LOOP_H = 480, 274
-FPS = 10
-WEBP_QUALITY = 60
+# Native dash resolution and source frame rate: crisp 30 fps live loops, not downscaled previews.
+LOOP_W, LOOP_H = 526, 300
+FPS = 30
 WEBP_METHOD = 4
 
-# (theme id, output slug, scrim RGB from Themes.kt) in README order:
-# 1 Blue Hour, 2 Moss & Ash, 3 Acid Bloom, 4 Liquid Chrome.
+# (theme id, output slug, scrim RGB from Themes.kt, WebP quality) in README order:
+# 1 Blue Hour, 2 Moss & Ash, 3 Molten Gilt, 4 Liquid Chrome.
+# Keep minimize_size=False: Pillow/libwebp's animated size minimiser visibly blocks smooth skies
+# and chrome at README sizes. Quality is tuned per theme instead so gradients stay clean while the
+# 30 fps native 526x300 loops stay as compact as possible.
 SHOWCASE = [
-    ("bluehour", "dash-blue-hour", (3, 10, 28)),
-    ("ashfall", "dash-moss-ash", (5, 8, 7)),
-    ("acidcanopy", "dash-acidcanopy", (2, 7, 8)),
-    ("quicksilver", "dash-liquid-chrome", (7, 9, 12)),
+    ("bluehour", "dash-blue-hour", (3, 10, 28), 84),
+    ("ashfall", "dash-moss-ash", (5, 8, 7), 88),
+    ("gildedember", "dash-molten-gilt", (11, 6, 3), 82),
+    ("quicksilver", "dash-liquid-chrome", (7, 9, 12), 82),
 ]
 
 
@@ -112,7 +114,9 @@ def decode_frames(ff: str, theme_id: str) -> list[bytes]:
     return frames
 
 
-def build_loop(ff: str, theme_id: str, slug: str, scrim: Image.Image, overlay: Image.Image) -> None:
+def build_loop(
+    ff: str, theme_id: str, slug: str, scrim: Image.Image, overlay: Image.Image, quality: int
+) -> None:
     fg = foreground(scrim, overlay, (LOOP_W, LOOP_H))
     frames: list[Image.Image] = []
     for raw in decode_frames(ff, theme_id):
@@ -126,16 +130,19 @@ def build_loop(ff: str, theme_id: str, slug: str, scrim: Image.Image, overlay: I
         append_images=frames[1:],
         duration=round(1000 / FPS),
         loop=0,
-        quality=WEBP_QUALITY,
+        quality=quality,
         method=WEBP_METHOD,
     )
-    print(f"wrote {out.relative_to(ROOT)}  {len(frames)} frames @ {FPS} fps  {out.stat().st_size / 1024:.0f} KB")
+    print(
+        f"wrote {out.relative_to(ROOT)}  {len(frames)} frames @ {FPS} fps, q{quality}  "
+        f"{out.stat().st_size / 1024:.0f} KB"
+    )
 
 
 def main() -> int:
     ff = ffmpeg_exe()
     OUT.mkdir(parents=True, exist_ok=True)
-    for theme_id, slug, rgb in SHOWCASE:
+    for theme_id, slug, rgb, quality in SHOWCASE:
         overlay_path = OVERLAYS / f"live-overlay-{theme_id}.png"
         if not overlay_path.exists():
             raise SystemExit(
@@ -149,7 +156,7 @@ def main() -> int:
             raise SystemExit(f"{overlay_path} is {overlay.size}, expected {(W, H)}")
         scrim = scrim_layer(rgb)
         build_static(theme_id, slug, scrim, overlay)
-        build_loop(ff, theme_id, slug, scrim, overlay)
+        build_loop(ff, theme_id, slug, scrim, overlay, quality)
     return 0
 
 

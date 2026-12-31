@@ -12,10 +12,10 @@
 </p>
 
 <p align="center">
-  <strong>Google Maps on the round Tripper Dash with your phone screen off.</strong><br />
-  Album art mode, handlebar stick controls, call alerts, sixteen themes inspired by Royal Enfield's
-  available colours and Heritage colours — eleven themes backed by seamless 16-second HDR video loops
-  rendered offline — and your own live photo or video wallpapers.
+  <strong>Google Maps on the round Tripper Dash with your phone screen off — and asleep in your pocket.</strong><br />
+  Album art mode, on-dash media and call controls with the handlebar stick, sixteen themes inspired by
+  Royal Enfield's available and Heritage colours, and your own custom live photo or video wallpapers —
+  eleven themes backed by seamless 16-second HDR video loops rendered offline.
 </p>
 
 <p align="center">
@@ -27,11 +27,11 @@
   <img src="assets/screenshots/dash-moss-ash-live.webp" width="49%" alt="Moss and Ash live dash render on the 526 x 300 dash frame" />
 </p>
 <p align="center">
-  <img src="assets/screenshots/dash-acidcanopy-live.webp" width="49%" alt="Acid Bloom live dash render on the 526 x 300 dash frame" />
+  <img src="assets/screenshots/dash-molten-gilt-live.webp" width="49%" alt="Molten Gilt live dash render on the 526 x 300 dash frame" />
   <img src="assets/screenshots/dash-liquid-chrome-live.webp" width="49%" alt="Liquid Chrome live dash render on the 526 x 300 dash frame" />
 </p>
 
-<p align="center"><sub>Live 16-second <strong>526 × 300</strong> render loops: <strong>1. Blue Hour</strong>, <strong>2. Moss &amp; Ash</strong>, <strong>3. Acid Bloom</strong>, <strong>4. Liquid Chrome</strong> — inspired by the real colours the Guerrilla 450 comes in (Twilight Blue, Shadow Ash Green, Apex Green and Smoke Silver). Full gallery in <a href="docs/THEMES.md">docs/THEMES.md</a>.</sub></p>
+<p align="center"><sub>Live 30 fps <strong>526 × 300</strong> render loops: <strong>1. Blue Hour</strong>, <strong>2. Moss &amp; Ash</strong>, <strong>3. Molten Gilt</strong>, <strong>4. Liquid Chrome</strong> — inspired by the real colours the Guerrilla 450 comes in (Twilight Blue, Shadow Ash Green, Gold Dip and Smoke Silver). Full gallery in <a href="docs/THEMES.md">docs/THEMES.md</a>.</sub></p>
 
 > **Unofficial open-source project.** TailGunner is built for the 2026 Royal Enfield Guerrilla 450
 > and its round Tripper Dash. It is not affiliated with, endorsed by, or supported by Royal Enfield,

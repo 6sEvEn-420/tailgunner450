@@ -75,14 +75,15 @@ short videos as live dash wallpapers.
 | Banner | 1280 × 420 PNG | [../assets/brand/banner.png](../assets/brand/banner.png) |
 | Social preview | 1280 × 640 PNG | [../assets/brand/social-preview.png](../assets/brand/social-preview.png) |
 | Architecture plate | 1600 × 900 PNG | [../assets/brand/how-it-works.png](../assets/brand/how-it-works.png) |
-| Dash — Blue Hour live loop | 480 × 274 animated WebP | [../assets/screenshots/dash-blue-hour-live.webp](../assets/screenshots/dash-blue-hour-live.webp) |
-| Dash — Moss & Ash live loop | 480 × 274 animated WebP | [../assets/screenshots/dash-moss-ash-live.webp](../assets/screenshots/dash-moss-ash-live.webp) |
-| Dash — Acid Bloom live loop | 480 × 274 animated WebP | [../assets/screenshots/dash-acidcanopy-live.webp](../assets/screenshots/dash-acidcanopy-live.webp) |
-| Dash — Liquid Chrome live loop | 480 × 274 animated WebP | [../assets/screenshots/dash-liquid-chrome-live.webp](../assets/screenshots/dash-liquid-chrome-live.webp) |
+| Dash — Blue Hour live loop | 526 × 300 @ 30 fps animated WebP | [../assets/screenshots/dash-blue-hour-live.webp](../assets/screenshots/dash-blue-hour-live.webp) |
+| Dash — Moss & Ash live loop | 526 × 300 @ 30 fps animated WebP | [../assets/screenshots/dash-moss-ash-live.webp](../assets/screenshots/dash-moss-ash-live.webp) |
+| Dash — Molten Gilt live loop | 526 × 300 @ 30 fps animated WebP | [../assets/screenshots/dash-molten-gilt-live.webp](../assets/screenshots/dash-molten-gilt-live.webp) |
+| Dash — Liquid Chrome live loop | 526 × 300 @ 30 fps animated WebP | [../assets/screenshots/dash-liquid-chrome-live.webp](../assets/screenshots/dash-liquid-chrome-live.webp) |
 | Dash — Blue Hour poster | 526 × 300 PNG | [../assets/screenshots/dash-blue-hour.png](../assets/screenshots/dash-blue-hour.png) |
 | Dash — Moss & Ash poster | 526 × 300 PNG | [../assets/screenshots/dash-moss-ash.png](../assets/screenshots/dash-moss-ash.png) |
-| Dash — Acid Bloom poster | 526 × 300 PNG | [../assets/screenshots/dash-acidcanopy.png](../assets/screenshots/dash-acidcanopy.png) |
+| Dash — Molten Gilt poster | 526 × 300 PNG | [../assets/screenshots/dash-molten-gilt.png](../assets/screenshots/dash-molten-gilt.png) |
 | Dash — Liquid Chrome poster | 526 × 300 PNG | [../assets/screenshots/dash-liquid-chrome.png](../assets/screenshots/dash-liquid-chrome.png) |
+| Dash — Acid Bloom poster | 526 × 300 PNG | [../assets/screenshots/dash-acidcanopy.png](../assets/screenshots/dash-acidcanopy.png) |
 | Dash — Hornet Voltage poster | 526 × 300 PNG | [../assets/screenshots/dash-waspseason.png](../assets/screenshots/dash-waspseason.png) |
 | Dash — Album art mode | 526 × 300 PNG | [../assets/screenshots/dash-album-art.png](../assets/screenshots/dash-album-art.png) |
 | Theme pack grid | 1200 px wide PNG | [../assets/screenshots/themes-grid.png](../assets/screenshots/themes-grid.png) |
