@@ -72,7 +72,7 @@ Original Canvas/vector themes drawn directly in code (`Themes.kt`):
 **Album art mode** is a separate takeover: when **Media → On the dash → Album art on the dash** is
 on (default) and a titled track plays with no active navigation, the home frame becomes the cover
 sleeve with blurred wash, *Title · Artist* capsule, accent progress line, and pause badge.
-Navigation, calls, safety states, and toasts always take priority.
+Navigation, calls, safety states, toasts and the volume-mode pill draw above the album sleeve.
 
 **Custom wallpapers.** The **Dash → Wallpaper** card manages a local playlist of up to eight
 photos and MP4 videos under `files/wallpapers/` (`index.json` plus each photo, video and video

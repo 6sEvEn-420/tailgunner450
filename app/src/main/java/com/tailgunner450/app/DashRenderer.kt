@@ -15,6 +15,7 @@ import android.graphics.Typeface
 import android.text.TextPaint
 import android.text.TextUtils
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withClip
 import androidx.core.graphics.withSave
 import androidx.core.graphics.withScale
 import androidx.core.graphics.withTranslation
@@ -84,7 +85,9 @@ class DashRenderer {
          * Full mode: leave the background transparent and draw only the overlay (clock, date,
          * media, status). The phone preview layers the theme film or poster underneath.
          */
-        val transparentBackground: Boolean = false
+        val transparentBackground: Boolean = false,
+        /** Resolved volume-mode pill; null draws nothing. */
+        val volumePill: VolumePillVisual? = null
     )
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -115,6 +118,10 @@ class DashRenderer {
     private val tmpPath = Path()
     private val chipText = arrayOf("", "", "")
     private val chipColor = IntArray(3)
+    // Volume pill: cached "level/max" readout so the render loop does not allocate every frame.
+    private var volumeReadout = ""
+    private var volumeReadoutLevel = Int.MIN_VALUE
+    private var volumeReadoutMax = Int.MIN_VALUE
 
 
     // Now Playing's cover-accent underglow, rebuilt only when the track accent changes.
@@ -176,6 +183,8 @@ class DashRenderer {
         } else {
             paintHome(canvas, s)
         }
+        // The volume pill docks on the lowest clear band of the screen underneath.
+        s.volumePill?.let { paintVolumePill(canvas, s, it) }
         // Calls and toasts are last so they keep precedence over every safety state.
         if (s.call.phase != CallPhase.IDLE) paintCallPill(canvas, s)
         s.toast?.let { paintToast(canvas, s, it) }
@@ -1341,7 +1350,14 @@ class DashRenderer {
         text.textSize = 13.5f
         text.letterSpacing = 0.02f
         text.color = if (s.linkLive) blend(th.ink, th.muted, 0.3f) else th.muted
-        c.drawText(ellipsize(s.linkLabel, text, 250f), dotX + 14f, y, text)
+        // Keep the link label clear of the volume pill when it is on screen.
+        val pillShowing = s.volumePill != null
+        val labelMax = if (pillShowing) {
+            (VolumePillLayout.CX - VolumePillLayout.restWidth(0f) / 2f - 6f) - (dotX + 14f)
+        } else {
+            250f
+        }
+        c.drawText(ellipsize(s.linkLabel, text, labelMax), dotX + 14f, y, text)
 
         // Right: battery percent (and charge bolt).
         if (s.batteryPct in 0..100) {
@@ -1371,8 +1387,8 @@ class DashRenderer {
             }
             text.fontFeatureSettings = ""
         }
-        if (s.simulator) {
-            // Small SIM tag centred, only when the fake dash is in use.
+        if (s.simulator && !pillShowing) {
+            // Small SIM tag centred, only when the fake dash is in use and the pill is not there.
             text.textAlign = Paint.Align.CENTER
             text.typeface = mediumFace
             text.textSize = 11f
@@ -1665,6 +1681,193 @@ class DashRenderer {
         c.drawPath(tmpPath, iconPaint)
     }
 
+    // ------------------------------------------------------------------ volume pill
+
+    /**
+     * Volume-mode pill (see [VolumePillCore]): dark glass capsule with the speaker glyph, the
+     * tracked VOLUME label (or the "level/max" readout while adjusting) and the level bar. The
+     * entry hint widens the capsule with the left/right/up arrows and "Media"; it contracts back
+     * to the resting width with an ease while the hint fades. Drawn in the active theme's colours.
+     */
+    private fun paintVolumePill(c: Canvas, s: FrameState, v: VolumePillVisual) {
+        val alpha = v.alpha.coerceIn(0f, 1f)
+        if (alpha <= 0.01f) return
+        val th = s.theme
+        val L = VolumePillLayout
+
+        // Measure the tracked word and the hint label with the medium face.
+        text.fontFeatureSettings = ""
+        text.typeface = mediumFace
+        text.textAlign = Paint.Align.LEFT
+        text.letterSpacing = L.LABEL_TRACKING
+        text.textSize = L.LABEL_SIZE
+        val wordW = text.measureText(VOLUME_WORD)
+        text.letterSpacing = 0f
+        text.textSize = L.HINT_SIZE
+        val mediaW = text.measureText(MEDIA_WORD)
+        val hintW = HINT_FIXED_W + mediaW
+
+        val contraction = v.contraction.coerceIn(0f, 1f)
+        val w = L.width(contraction, wordW, hintW)
+        val bottom = when {
+            s.navigating -> L.NAV_BOTTOM
+            s.nowPlaying -> L.NOW_PLAYING_BOTTOM
+            else -> L.HOME_BOTTOM
+        }
+        val top = bottom - L.HEIGHT
+        val left = L.CX - w / 2f
+        val right = left + w
+        val cy = top + L.HEIGHT / 2f
+        val r = L.RADIUS
+
+        // Soft drop shadow: layered round rects instead of a blur pass (hardware canvas).
+        fill.style = Paint.Style.FILL
+        fill.shader = null
+        for (i in SHADOW_EXPAND.indices) {
+            val e = SHADOW_EXPAND[i]
+            fill.color = Color.argb((SHADOW_ALPHA[i] * alpha).roundToInt(), 0, 0, 0)
+            c.drawRoundRect(left - e, top - e + 2f, right + e, bottom + e + 2f, r + e, r + e, fill)
+        }
+
+        // Glass fill (slightly lighter than a toast), hairline accent and top sheen.
+        fill.color = withAlpha(th.toast, (Color.alpha(th.toast) * 0.86f * alpha).roundToInt())
+        c.drawRoundRect(left, top, right, bottom, r, r, fill)
+        stroke.color = withAlpha(th.accent, (255f * (0.30f + 0.55f * v.pulse) * alpha).roundToInt())
+        stroke.strokeWidth = 1f
+        c.drawRoundRect(left + 0.5f, top + 0.5f, right - 0.5f, bottom - 0.5f, r - 0.5f, r - 0.5f, stroke)
+        val sheenInset = r * 0.6f
+        fill.color = Color.argb((26f * alpha).roundToInt(), 255, 255, 255)
+        c.drawRoundRect(left + sheenInset, top + 0.9f, right - sheenInset, top + 1.9f, 0.5f, 0.5f, fill)
+
+        // Speaker glyph, 14x14 box at the left padding.
+        val gx = left + L.PAD_L
+        val gy = cy - L.GLYPH / 2f
+        stroke.color = withAlpha(
+            blend(th.accent, th.ink, 0.05f),
+            (255f * (0.92f + 0.08f * v.pulse) * alpha).roundToInt()
+        )
+        stroke.strokeWidth = 1.55f
+        tmpPath.reset()
+        tmpPath.moveTo(gx + 1.2f, gy + 5.2f)
+        tmpPath.lineTo(gx + 3.6f, gy + 5.2f)
+        tmpPath.lineTo(gx + 8.0f, gy + 1.8f)
+        tmpPath.lineTo(gx + 8.0f, gy + 12.2f)
+        tmpPath.lineTo(gx + 3.6f, gy + 8.8f)
+        tmpPath.lineTo(gx + 1.2f, gy + 8.8f)
+        tmpPath.close()
+        c.drawPath(tmpPath, stroke)
+        for (rad in SOUND_ARCS) {
+            tmpPath.reset()
+            tmpRect.set(gx + 9f - rad, gy + 7f - rad, gx + 9f + rad, gy + 7f + rad)
+            tmpPath.addArc(tmpRect, -42f, 84f)
+            c.drawPath(tmpPath, stroke)
+        }
+
+        // Label slot: tracked VOLUME word, or the "level/max" readout while adjusting.
+        val lx = gx + L.GLYPH + L.GAP_GLYPH
+        val slot = maxOf(L.LABEL_SLOT, wordW)
+        text.textAlign = Paint.Align.LEFT
+        if (v.readout) {
+            text.typeface = mediumFace
+            text.textSize = L.NUM_SIZE
+            text.letterSpacing = 0f
+            text.color = withAlpha(blend(th.accent, th.ink, 0.35f), (255f * alpha).roundToInt())
+            c.drawText(volumeReadoutText(v.level, v.max), lx, baselineFor(text, cy), text)
+        } else {
+            text.typeface = mediumFace
+            text.textSize = L.LABEL_SIZE
+            text.letterSpacing = L.LABEL_TRACKING
+            text.color = withAlpha(th.ink, (232f * alpha).roundToInt())
+            c.drawText(VOLUME_WORD, lx, baselineFor(text, cy), text)
+            text.letterSpacing = 0f
+        }
+
+        // Level bar: fades in as the entry hint contracts away.
+        val barFade = when {
+            v.readout || contraction >= 1f -> 1f
+            contraction <= 0.02f -> 0f
+            else -> contraction * contraction
+        }
+        if (barFade > 0.01f) {
+            val bx = lx + slot + L.GAP_BAR
+            val by = cy - L.BAR_H / 2f
+            fill.color = withAlpha(th.ink, (54f * alpha * barFade).roundToInt())
+            c.drawRoundRect(bx, by, bx + L.BAR_W, by + L.BAR_H, L.BAR_H / 2f, L.BAR_H / 2f, fill)
+            if (v.level > 0 && v.max > 0) {
+                val frac = (v.level.toFloat() / v.max).coerceIn(0f, 1f)
+                val fw = maxOf(L.BAR_H, L.BAR_W * frac)
+                fill.color = withAlpha(
+                    th.accent,
+                    (255f * (0.90f + 0.10f * v.pulse) * alpha * barFade).roundToInt()
+                )
+                c.drawRoundRect(bx, by, bx + fw, by + L.BAR_H, L.BAR_H / 2f, L.BAR_H / 2f, fill)
+            }
+        }
+
+        // Entry hint: left/right/up triangles, "-", "+" and "Media"; fades out while contracting.
+        if (!v.readout && contraction < 0.99f) {
+            val hintFade = (1f - contraction) * (1f - contraction) * alpha
+            if (hintFade > 0.01f) {
+                c.withClip(left, top, right, bottom) {
+                    val hx = lx + wordW + L.HINT_GAP
+                    fill.color = withAlpha(th.accent, (255f * hintFade).roundToInt())
+                    volumeTriangle(c, hx + 3.2f, cy, 0)
+                    text.typeface = mediumFace
+                    text.letterSpacing = 0f
+                    text.textSize = L.HINT_MINUS_SIZE
+                    text.color = withAlpha(th.ink, (200f * hintFade).roundToInt())
+                    c.drawText(MINUS_SIGN, hx + 5.5f, baselineFor(text, cy), text)
+                    val hx2 = hx + 25f
+                    volumeTriangle(c, hx2 + 3.2f, cy, 1)
+                    c.drawText(PLUS_SIGN, hx2 + 5.5f, baselineFor(text, cy), text)
+                    val hx3 = hx2 + 21f
+                    volumeTriangle(c, hx3 + 4f, cy - 0.5f, 2)
+                    text.textSize = L.HINT_SIZE
+                    c.drawText(MEDIA_WORD, hx3 + 9.5f, baselineFor(text, cy), text)
+                }
+            }
+        }
+        text.letterSpacing = 0f
+    }
+
+    private fun volumeTriangle(c: Canvas, cx: Float, cy: Float, dir: Int) {
+        val h = 5.4f
+        tmpPath.reset()
+        when (dir) {
+            0 -> { // left
+                tmpPath.moveTo(cx - h * 0.55f, cy)
+                tmpPath.lineTo(cx + h * 0.55f, cy - h * 0.6f)
+                tmpPath.lineTo(cx + h * 0.55f, cy + h * 0.6f)
+            }
+            1 -> { // right
+                tmpPath.moveTo(cx + h * 0.55f, cy)
+                tmpPath.lineTo(cx - h * 0.55f, cy - h * 0.6f)
+                tmpPath.lineTo(cx - h * 0.55f, cy + h * 0.6f)
+            }
+            else -> { // up
+                tmpPath.moveTo(cx, cy - h * 0.55f)
+                tmpPath.lineTo(cx - h * 0.6f, cy + h * 0.5f)
+                tmpPath.lineTo(cx + h * 0.6f, cy + h * 0.5f)
+            }
+        }
+        tmpPath.close()
+        c.drawPath(tmpPath, fill)
+    }
+
+    private fun baselineFor(paint: TextPaint, cy: Float): Float {
+        val fm = paint.fontMetrics
+        return cy - (fm.ascent + fm.descent) / 2f
+    }
+
+    private fun volumeReadoutText(level: Int, max: Int): String {
+        if (level != volumeReadoutLevel || max != volumeReadoutMax) {
+            volumeReadoutLevel = level
+            volumeReadoutMax = max
+            volumeReadout = if (max > 0) "$level/$max" else level.toString()
+        }
+        return volumeReadout
+    }
+
     // ------------------------------------------------------------------ toast
 
     private fun paintToast(c: Canvas, s: FrameState, msg: String) {
@@ -1737,6 +1940,18 @@ class DashRenderer {
         private const val SAFETY_GUIDANCE_HIDDEN = "Guidance hidden"
         private const val SAFETY_WAITING_REDRAW = "Waiting for Maps to redraw"
         private const val SAFETY_UPDATING_MAP = "Updating map"
+
+        // Volume pill copy and geometry (fixed strings, reused every frame).
+        private const val VOLUME_WORD = "VOLUME"
+        private const val MEDIA_WORD = "Media"
+        private const val MINUS_SIGN = "\u2212"
+        private const val PLUS_SIGN = "+"
+        /** Mock hint width without the "Media" label: 8+5+4+12+5+4+12+7 = 57. */
+        private const val HINT_FIXED_W = 57f
+        private val SOUND_ARCS = floatArrayOf(2.9f, 5.2f)
+        // Layered drop shadow approximations (sum = 110, like the mock's 3 px blur at alpha 110).
+        private val SHADOW_EXPAND = floatArrayOf(3.4f, 2.6f, 1.8f, 1.0f, 0.3f)
+        private val SHADOW_ALPHA = intArrayOf(14, 18, 22, 26, 30)
 
         private val RING_RADII = intArrayOf(212, 248, 284)
         private val EQ_PLAYING = floatArrayOf(8f, 18f, 12f, 22f, 9f)

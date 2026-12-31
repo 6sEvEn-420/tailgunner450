@@ -17,8 +17,8 @@ should talk to the dash at a time.
    In TailGunner the **Set up Shizuku** card on the Ride tab should be gone and Setup's
    **Shizuku helper** card should show **Ready**.
 3. Do a **Simulator** ride to confirm the build: preview goes live, SPS `42 00 29` shows green,
-   panel shows fps ≤ 6 and bitrate, stick chips produce the expected toasts, Auto/Dark chips
-   switch the fake dash theme.
+   panel shows fps ≤ 6 and bitrate, stick chips produce the expected toasts / volume pill,
+   Auto/Dark chips switch the fake dash theme.
 
 ### Stage 1 — phone only, bike off (already done on this phone, repeat if unsure)
 
@@ -71,10 +71,17 @@ traffic colours and raised buildings. Check:
    press is inert). Left/right = previous/next, **Up** = play/pause (the only play/pause control;
    pressed in only shows "Play/pause: press stick Up" in our preview and never pauses). **Down**
    enters Volume mode: left = volume down, right = volume up; **Up** returns to Media mode (where
-   it is play/pause again). Pressed in never plays or pauses in either mode. Watch the phone
-   preview or `adb logcat` for the mode toasts/`stick:` lines (`stick: play/pause`, `stick: volume
-   mode`, `stick: media mode`) — the dash's own media screen does not draw them. Back returns the
-   dash to its map screen, and the next entry starts in Media mode again.
+   it is play/pause again). Pressed in never plays or pauses in either mode. In Volume mode our
+   preview shows the **volume pill** (speaker + VOLUME + media-level bar): Down opens it with the
+   expanded hint (`◀ − ▶ + ▲ Media`) for about 2.4 s, Left/Right show `n/max` for about 1 s while
+   the bar changes, pressed in or Down again gives one pulse, and Up fades it out with the
+   "Media: Up=Play/Pause, Down=Volume" toast. Check the lower centre of the preview on home
+   (the SIMULATOR tag hides), navigation (above the ETA chip) and Now Playing (on the sleeve
+   edge). Watch the phone preview or `adb logcat` for the pill/`stick:` lines (`stick: play/pause`,
+   `stick: volume mode`, `stick: media mode`, `media volume n/16 (volume mode left/right)`) — the
+   dash's own media screen is drawn by the firmware and does not show the pill or toasts. Back
+   returns the dash to its map screen and fades the pill out; the next entry starts in Media mode
+   again.
 3. **Back on the map screen**: the dash should ask "Exit navigation?" first; confirming with the
    stick matches `0x12`, the app returns Maps to the phone and the dash stops showing the map.
    Projecting again (Start navigation) should put the map back on the dash.
@@ -139,17 +146,26 @@ These exist only in debuggable builds. Release APKs have no debug receiver and n
 
 ## Verification
 
-The latest automated pass was run for **TailGunner 1.1.0 + custom live wallpapers** on 31 Dec 2026:
+The latest automated pass was run for **TailGunner 1.1.0 + custom live wallpapers + volume-mode
+pill** on 31 Dec 2026:
 
-- **Build and tests:** `testDebugUnitTest`, `lintDebug`, `assembleDebug`, `assembleRelease` and
-  `assembleDebugAndroidTest` all passed on Windows with JDK 21 and Android SDK 36: **351 tests in 53
-  suites, 0 failures, 0 errors, 0 skipped; lint `No issues found.`** Debug APK: `84,895,054 B`
-  (`80.96 MB`); release APK (unminified, debug-signed sideload): `77,641,478 B` (`74.04 MB`),
-  including the 11 uncompressed `1052 × 600` MP4 theme loops under `res/raw/`; androidTest APK:
-  `834,488 B`. Tests also write Robolectric native-graphics sheets for every palette, the three dash
-  home modes, phone chrome, Media, Setup, landscape two-pane, 320 dp / 200% font accessibility, the
-  Stick controls deck and the new custom wallpaper library (`wallpaper-library.png`,
-  `wallpaper-live-preview.png`) into `app/build/theme-sheet/`.
+- **Build and tests:** `testDebugUnitTest`, `lintDebug`, `assembleDebug` and `assembleRelease`
+  passed on Windows with JDK 21 and Android SDK 36: **368 tests in 55 suites, 0 failures, 0 errors,
+  0 skipped; lint `No issues found.`** Debug APK: `84,913,054 B` (`80.98 MB`); release APK
+  (unminified, debug-signed sideload): `77,657,862 B` (`74.06 MB`), including the 11 uncompressed
+  `1052 × 600` MP4 theme loops under `res/raw/`; androidTest APK: `834,488 B` (unchanged sources;
+  7 instrumented tests passed on the phone on 31 Dec 2026). Tests also write Robolectric
+  native-graphics sheets for every palette, the three dash home modes, phone chrome, Media, Setup,
+  landscape two-pane, 320 dp / 200% font accessibility, the Stick controls deck and the custom
+  wallpaper library (`wallpaper-library.png`, `wallpaper-live-preview.png`) into
+  `app/build/theme-sheet/`; the volume-pill review sheets are written to
+  `app/build/volume-pill-sheet/`.
+- **Volume-mode pill coverage:** `VolumePillTest` (9 pure timing/layout tests: entry hint with
+  eased contraction, adjust readout and expiry, 0.85 hint pulse, exit fade that keeps the open
+  hint's width, clock-jump robustness, content-driven widths) and `VolumePillRenderTest` (8
+  native-graphics tests: pill bands on home, navigation and Now Playing in Blue Hour and Heritage,
+  SIMULATOR tag hidden and status label shortened, ETA chip / Updating-map chip / caption capsule
+  untouched, LINK_DOWN slate, level bar / readout / pulse / fade pixels).
 - **New wallpaper coverage:** `WallpaperPlaybackTest` (playlist schedule, wraps, live-preview
   gating), `WallpaperStoreTest` (legacy `dash_wallpaper.jpg` migration, photo import, removal,
   clear, and canonical-ID validation that rejects stray/non-library entries such as the
@@ -171,6 +187,19 @@ The latest automated pass was run for **TailGunner 1.1.0 + custom live wallpaper
   Ride preview shows the selected **Blue Hour** theme film. **Still to check on the phone:** import
   a real 1080p phone video and watch a live custom wallpaper on the preview and in a simulator ride;
   check the Chrome Monolith launcher icon/splash and finish a full Stage 0 simulator walkthrough.
+- **Volume-mode pill on the phone (31 Dec 2026):** the same debug build ran a simulator ride on the
+  Nothing Phone (A069P, Android 17); stick codes were injected through the token-gated debug
+  receiver (`18` → Media, `07` → Volume, `09` / `0A` steps, `05` pressed-in hint, `06` → Media,
+  `12` → map). Logcat showed `stick: media screen, media mode`, `stick: volume mode`,
+  `media volume 7/16 (volume mode right)`, `media volume 8/16 (volume mode right)`,
+  `media volume 7/16 (volume mode left)`, `stick: media mode` and `stick: map screen`. The phone's
+  media volume moved 6 → 7 → 8 → 7 (`cmd media_session volume --stream 3 --get`), and no
+  "Media volume n/16" toast appeared. Screenshots of the live preview showed the expanded hint
+  capsule after `07`, the resting capsule with the level bar, the `7/16` readout after `0A`, no
+  toast after pressed-in `05`, and after `06` the pill gone with the
+  "Media: Up=Play/Pause, Down=Volume" toast; no crashes or `FATAL EXCEPTION` lines. Review shots
+  are kept with the design mock outside the repo. The dash's native media screen is firmware-drawn,
+  so the pill there (like the old hint toasts) still needs the motorcycle / real dash check.
 - **Still unverified:** the bike-only checks are listed under
   [Still needs the motorcycle](#still-needs-the-motorcycle). Imported 1080p video decode cost and
   thermal behaviour at ≤ 6 fps also need a real ride.

@@ -16,6 +16,15 @@ All notable changes to TailGunner are recorded here. The format follows
   transparent round dash cluster (`design/brand/tripper-dash-navigation.png`). Built by
   `NavigationDemoRenderTest`, `design/brand/nav-map.html`, `nav-cluster.html`,
   `navigation-demo.html` and `design/brand/build_navigation_demo.py`.
+- **Volume-mode pill:** while the stick is in Volume mode (Down in Media mode) our 526×300 frame
+  shows a glass capsule with a speaker glyph, `VOLUME` and the phone's media-level bar. Entering
+  expands a short hint (`◀ − ▶ + ▲ Media`) that settles to rest after about 2.4 s; Left/Right step
+  the volume and swap the label for `n/max` for about a second; Down or pressed-in again gives one
+  pulse; Up or Back fades it out. It sits above the status row on home (hiding the SIMULATOR tag),
+  above the ETA chip in navigation and on the album sleeve's bottom edge in Now Playing, in every
+  theme. `VolumePill.kt` (`VolumePillCore` timing, `VolumePillLayout` geometry),
+  `DashRenderer.paintVolumePill`, `RideService` wiring; covered by `VolumePillTest` and
+  `VolumePillRenderTest`.
 - **Custom live wallpapers**: the **Dash → Wallpaper** card is now a local library of up to eight
   photos and short MP4 videos. **Add photos** supports multi-select; **Add video** imports up to
   1080p, 30 s and 80 MB with a generated poster still. In Full mode the library replaces the theme
@@ -32,6 +41,11 @@ All notable changes to TailGunner are recorded here. The format follows
 
 ### Changed
 
+- Stick volume-mode feedback moved from text toasts to the volume-mode pill (the old Enter, step
+  readout and hint toasts are gone). `Media: Up=Play/Pause, Down=Volume`, the Media-mode
+  "Play/pause: press stick Up" hint and the "Media volume unavailable / fixed / failed" toasts are
+  unchanged. Like the toasts, the pill lives in our own frame (phone preview, simulator, anywhere
+  our frame is on the glass) and does not appear on the dash's firmware-drawn media screen.
 - The README hero grid now shows four live 16-second render loops — **Blue Hour**, **Moss & Ash**,
   **Molten Gilt** and **Liquid Chrome** — as native 526×300, 30 fps animated WebP files built from
   the real theme films plus the DashRenderer overlay (`design/brand/build_live_showcase.py`,

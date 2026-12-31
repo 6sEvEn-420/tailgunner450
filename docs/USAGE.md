@@ -14,9 +14,9 @@
      (toast "Play/pause: press stick Up" — it never pauses the song).
    - **Up=Play (06) / Down (07) / Waypoint** — media-screen Up/Down and `20`. Up is play/pause in
      Media mode and returns from Volume mode to Media mode; Down enters Volume mode, where
-     Next/Prev become volume + / − and both Down and Centre only repeat the volume hint
-     ("Volume: Left - / Right + / Up=Media"). Up in Media mode is a media-screen code, so the
-     dash stays on its media screen and only its own Back leaves it.
+     Next/Prev become volume + / − and both Down and Centre only pulse the volume pill (no text).
+     Up in Media mode is a media-screen code, so the dash stays on its media screen and only its
+     own Back leaves it.
    - **Auto (55) / Dark (AA)** — makes the fake dash report that theme in `03 05` (it also sends
      Auto after each handshake). In a real-mode ride the phone's night mode follows it; the
      simulator logs the report but does not touch the phone's night mode.
@@ -140,9 +140,9 @@ switch crossfades, respecting reduced motion.
 |---|---|---|---|---|
 | Left | Zoom the projected map in (`14`) | Previous track (`0A`) | Volume down (`0A`) | — |
 | Right | Zoom the projected map out (`13`) | Next track (`09`) | Volume up (`09`) | — |
-| Down | Quick-launch chosen music app (`15`), or re-centre when disabled | Enter Volume mode (`07`) | Stays in Volume mode, hint only (`07`) | Decline / end call (`07` or `15`) |
-| Up | Nothing reaches the app — the dash shows its own "Exit navigation?" box | Play / pause — the only play/pause control (`06`); the dash stays on its media screen | Back to Media mode (`06`) | Answer while ringing (`06`) |
-| Pressed in | One tap opens the dash's own media screen; starts in Media mode (`18`) | Hint only "Play/pause: press stick Up" — never plays or pauses (`05`) | Hint only (volume hint) — never plays or pauses (`05`) | Answer while ringing on the map screen (`18`) |
+| Down | Quick-launch chosen music app (`15`), or re-centre when disabled | Enter Volume mode (`07`); pill expands with the hint, then rests | Stays in Volume mode; pill pulses once (`07`) | Decline / end call (`07` or `15`) |
+| Up | Nothing reaches the app — the dash shows its own "Exit navigation?" box | Play / pause — the only play/pause control (`06`); the dash stays on its media screen | Back to Media mode (`06`); pill fades out | Answer while ringing (`06`) |
+| Pressed in | One tap opens the dash's own media screen; starts in Media mode (`18`) | Hint only "Play/pause: press stick Up" — never plays or pauses (`05`) | Pill pulses once (no text) — never plays or pauses (`05`) | Answer while ringing on the map screen (`18`) |
 | Back | YES to the dash's "Exit navigation?" box → Maps returns to the phone (`12`) | Dash returns to its map/home screen; mode resets (`12`) | Same (`12`) | — |
 | 0B / 22 | Ignored (connection noise / unconfirmed) | — | — | — |
 
@@ -153,18 +153,28 @@ switch crossfades, respecting reduced motion.
   transport command.
 - **Media ⇄ Volume**: every fresh entry into the dash's media screen starts in **Media mode**
   (left/right = previous/next, **up = play/pause**, down → Volume). **Volume mode** uses
-  left/right for volume −/+ and up to return to Media; pressed in and down only repeat the volume
-  hint, so there is no play/pause in Volume mode. Up is therefore the only play/pause control, and
+  left/right for volume −/+ and up to return to Media; pressed in and down only pulse the volume
+  pill, so there is no play/pause in Volume mode. Up is therefore the only play/pause control, and
   it only exists in Media mode. In **Media mode**, up does not switch the dash's screen and cannot
   send the rider back to navigation/home: the dash firmware draws and owns its native media
   screen, `06` only reaches the app, and no standard packet makes the dash leave that screen
   while staying connected. Only the dash's own **Back (`12`)** returns it to the map/home
   screen, and Up leaves the state on the media screen — Back stays a media Back, never "Exit
-  navigation?". The hint toasts (`Media: Up=Play/Pause, Down=Volume`, `Play/pause: press stick
-  Up`, `Volume: Left - / Right + / Up=Media`) are drawn in our own frame, so they show in the
-  phone preview (and `stick: play/pause` / `stick: pressed in ignored (play/pause is Up)` /
-  `stick: media mode` / `stick: volume mode` in logcat), not on the dash's native media screen,
-  which the firmware draws. The app cannot switch the dash out of that screen: the dash's own
+  navigation?".
+- **Volume pill**: while Volume mode is active, our own frame shows a small glass capsule at the
+  bottom centre — speaker glyph, `VOLUME` and the phone's media-volume bar. Entering Volume mode
+  opens it with a short hint (`◀ −  ▶ +  ▲ Media`) that settles to the resting capsule after
+  about 2.4 s. Left/Right swap `VOLUME` for `n/max` for about a second while the bar updates; Down
+  or pressed-in again gives one quick pulse (no text); Up or Back fades it out. It sits in the
+  lowest clear band of each screen: between the media card and status row on home (the SIMULATOR
+  tag hides while it shows), above the ETA chip during navigation, and on the album sleeve's bottom
+  edge in Now Playing. Toasts (`Media: Up=Play/Pause, Down=Volume`, `Play/pause: press stick Up`)
+  and volume failure messages are unchanged.
+- **Where the pill and toasts show**: they are drawn in our own 526×300 frame, so they appear in
+  the phone preview and simulator (and wherever our frame is on the glass; logcat has
+  `stick: play/pause` / `stick: pressed in ignored (play/pause is Up)` / `stick: media mode` /
+  `stick: volume mode`). The dash's native media screen is drawn by the firmware, so the pill and
+  toasts are not visible there. The app cannot switch the dash out of that screen: the dash's own
   Back does that, and the app resets to Media mode for the next entry.
 - **Why not Up from the map screen**: the dash reserves Up in map mode for its own
   "Exit navigation?" dialog (confirmed by REau's reverse-engineering and the rider reports), so

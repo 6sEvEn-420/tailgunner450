@@ -105,7 +105,7 @@ private fun rowsFor(mode: StickGuideMode): List<StickGuideRow> = when (mode) {
 private fun footnoteFor(mode: StickGuideMode): String = when (mode) {
     StickGuideMode.MAP -> "Zoom is a real two-finger pinch inside Google Maps."
     StickGuideMode.MEDIA -> "Press in shows a hint on the dash — it never pauses. Back returns to the map."
-    StickGuideMode.VOLUME -> "Press in or down only shows a hint: ◀ − · ▶ + · ▲ Media. Back returns to the map."
+    StickGuideMode.VOLUME -> "Entering shows the pill hint: ◀ − · ▶ + · ▲ Media. Press in or down pulses it; Back returns to the map."
     StickGuideMode.CALLS -> "Back returns to the map."
 }
 

@@ -89,7 +89,7 @@ class StickControlsUiTest {
         compose.onNodeWithText("Volume down / up").assertIsDisplayed()
         compose.onNodeWithText("Back to Media").assertIsDisplayed()
         compose.onNodeWithText(
-            "Press in or down only shows a hint: ◀ − · ▶ + · ▲ Media. Back returns to the map."
+            "Entering shows the pill hint: ◀ − · ▶ + · ▲ Media. Press in or down pulses it; Back returns to the map."
         ).assertIsDisplayed()
         compose.onNodeWithText("Play / pause").assertDoesNotExist()
 

@@ -31,7 +31,8 @@ RideService (foreground, specialUse|location)
  │                    frames, oldest predictive frame dropped if the link stalls; fires the
  │                    keyframe quiet-window callbacks at actual send time, so MediaCodec never waits
  ├─ DashEncoder      MediaCodec H.264 Baseline 4.1 CBR 526×300, surface input, keyframe on demand
- ├─ DashRenderer     Canvas drawing: home, Maps crop, turn card, call pill, toast (also preview)
+ ├─ DashRenderer     Canvas drawing: home, Maps crop, turn card, volume pill, call pill, toast
+ │                    (also preview); VolumePill.kt holds its pure timing, layout and geometry
  ├─ ThemeVideo       11 offline PC-HDR 16 s MP4 theme loops + lossless PNG posters (res/raw + resources)
  ├─ ThemeVideoDashDecoder  MediaCodec YUV_420_888 → 2×2 box-filtered 526×300 dash frames at ≤ 6 fps
  ├─ ThemeVideoBackdrop     Muted 30 fps TextureView loop for phone previews (auto-pauses on hide)
@@ -61,7 +62,7 @@ Source layout: `app/src/main/java/com/tailgunner450/app/` (Kotlin + `PrivilegedS
 `app/src/main/res/xml/maps_layers_accessibility.xml`, debug-only helpers in
 `app/src/debug/`, unit tests in `app/src/test/java/com/tailgunner450/app/` (`K1gTest`,
 `DashMessagesTest`, `VideoRtpTest`, `NavParserTest`, `ManeuverSpecTest`, `TxPacingTest`,
-`DayNightTest`, `CallPolicyTest`, `StickPolicyTest`, `RtpSenderTest`, `ThemesTest`,
+`DayNightTest`, `CallPolicyTest`, `StickPolicyTest`, `VolumePillTest`, `RtpSenderTest`, `ThemesTest`,
 `AlbumArtTest`, `PreviewGlassTest`, `ProjectionGeometryTest`, `ShizukuGuideTest`,
 `MapsLayersPlanTest`, `WeatherTest`, `ThemeRenderTest`, `PhoneUiRenderTest`).
 

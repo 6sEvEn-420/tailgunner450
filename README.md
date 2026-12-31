@@ -60,7 +60,7 @@
   real-time shader load on the phone GPU.
 - **Album art mode.** When music or a podcast plays and you are not navigating, the home screen
   switches to a full-bleed sleeve with cover wash, fitted *Title · Artist* capsule, accent progress
-  line, and pause badge. Navigation, calls, and toasts always take priority.
+  line, and pause badge. Navigation, calls, toasts and the volume-mode pill always take priority.
 - **Your own live wallpapers.** The **Dash → Wallpaper** card builds a private playlist of up to
   eight photos (multi-select) and short muted MP4 videos. Photos hold for `10`, `20`, `40` or `60`
   seconds and can be framed with horizontal/vertical focus and `1.0–2.2×` zoom; videos play up to
@@ -68,8 +68,8 @@
   behind the clock, media and status scrims; with motion off the first entry stays as a still.
   Everything is stored in app-private storage and never uploaded.
 - **Handlebar stick and calls.** Zoom the map with real two-finger pinch injection, switch between
-  Media and Volume control, launch a chosen app on stick-down, and answer/end incoming calls from
-  the pill.
+  Media and Volume control with an on-frame volume pill (expanded hint, level bar and `n/max`
+  readout), launch a chosen app on stick-down, and answer/end incoming calls from the pill.
 - **TailGunner Line icons.** 40 original Canvas manoeuvre glyphs tuned for left-hand traffic and a
   circular visor, including numbered roundabout exits `1–19`.
 - **Loopback bench simulator.** Exercises handshake, projection, H.264 RTP, stick codes, theme
@@ -175,7 +175,7 @@ required) and write rendered frames to `app/build/theme-sheet/`.
 | --- | --- |
 | Phone (no bike) | Nothing Phone (A069P), Android 17 — earlier v1.0.0 pass covered Shizuku, Maps projection, stick controls, Ride Lock and a simulator ride; 31 Dec 2026 v1.1.0 debug build passed 7 instrumented tests (theme film decode/preview, custom-video decode/import, resample + rotation). Clean app relaunch verified on the Blue Hour theme film. |
 | Motorcycle | 2026 Royal Enfield Guerrilla 450 Tripper Dash — **pending real-ride pass** |
-| Automated checks | 351 JUnit/Robolectric tests in 53 suites, 0 failures; Android Lint `No issues found.`; debug, release and androidTest APKs build |
+| Automated checks | 368 JUnit/Robolectric tests in 55 suites, 0 failures; Android Lint `No issues found.`; debug, release and androidTest APKs build |
 
 See [`docs/VERIFICATION.md`](docs/VERIFICATION.md) for the staged on-bike checklist,
 [`docs/COMPARISON.md`](docs/COMPARISON.md) for dated notes comparing screen-off navigation with the

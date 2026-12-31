@@ -275,6 +275,8 @@ class RideService : Service() {
     @Volatile private var callInfo = CallInfo()
     @Volatile private var toastText: String? = null
     @Volatile private var toastUntil = 0L
+    // Volume-mode pill snapshot: control thread writes a new copy, render thread reads it.
+    @Volatile private var volumePill = VolumePillState()
     private var displayListener: DisplayManager.DisplayListener? = null
     private var screenReceiver: BroadcastReceiver? = null
 
@@ -419,6 +421,7 @@ class RideService : Service() {
         liveViewTapAt = 0L
         recentreRequest = false
         stickPolicy.reset()
+        volumePill = VolumePillState()
         lastZoomAt = 0L
         zoomBusy.set(false)
         lastLat = Double.NaN
@@ -670,6 +673,7 @@ class RideService : Service() {
         liveViewTapAt = 0L
         recentreRequest = false
         stickPolicy.reset()
+        volumePill = VolumePillState()
         lastZoomAt = 0L
         zoomBusy.set(false)
 
@@ -1354,7 +1358,8 @@ class RideService : Service() {
             health = health,
             mode = s.dashMode,
             liveWallpaper = s.liveDashWallpaper,
-            livePhase = ThemeVideo.continuousSecondsMillis(SystemClock.elapsedRealtime() - worldClockOriginMs)
+            livePhase = ThemeVideo.continuousSecondsMillis(SystemClock.elapsedRealtime() - worldClockOriginMs),
+            volumePill = VolumePillCore.visual(volumePill, nowMs)
         )
     }
 
@@ -2221,11 +2226,14 @@ class RideService : Service() {
                 Log.i(TAG, "stick: media screen, media mode")
             }
             StickAction.EnterVolume -> {
-                // Down on the media screen: the next Left/Right presses adjust volume.
-                showToast("Volume: Left - / Right + / Up=Media", 2000)
+                // Down on the media screen: the next Left/Right presses adjust volume. The pill
+                // opens with the hint, then settles to its resting capsule with the live level.
+                val (cur, max) = mediaVolumeLevel()
+                volumePill = VolumePillCore.enter(volumePill, System.currentTimeMillis(), cur, max)
                 Log.i(TAG, "stick: volume mode")
             }
             StickAction.ExitVolume -> {
+                volumePill = VolumePillCore.exit(volumePill, System.currentTimeMillis())
                 showToast(TOAST_MEDIA_MODE, 1800)
                 Log.i(TAG, "stick: media mode")
             }
@@ -2238,7 +2246,8 @@ class RideService : Service() {
                 showToast("Play/pause: press stick Up", 1400)
                 Log.i(TAG, "stick: pressed in ignored (play/pause is Up)")
             }
-            StickAction.VolumeHint -> showToast("Volume: Left - / Right + / Up=Media", 1400)
+            // Down / pressed-in again in Volume mode: one quiet pulse on the pill, no toast.
+            StickAction.VolumeHint -> volumePill = VolumePillCore.hint(volumePill, System.currentTimeMillis())
             StickAction.BackToMapScreen -> {
                 // The dash's own Back (0x12) returned it to its map/home screen; the app cannot
                 // switch the dash's screen itself.
@@ -2264,6 +2273,11 @@ class RideService : Service() {
             }
             StickAction.Waypoint -> showToast("Edit stops in Google Maps")
             is StickAction.Unknown -> showToast(buttonName(code))
+        }
+        // Any action that leaves Volume mode other than ExitVolume (Back, a map-screen code, or a
+        // stray press-in that resets to Media) fades the pill out too.
+        if (stickPolicy.mode != StickMode.VOLUME && volumePill.active) {
+            volumePill = VolumePillCore.exit(volumePill, System.currentTimeMillis())
         }
     }
 
@@ -2333,27 +2347,50 @@ class RideService : Service() {
         }
     }
 
-    /** Stick left/right in the media screen's volume mode: adjusts the phone's media volume (not ring/alarm). */
+    /** Phone media volume (STREAM_MUSIC): current and max, or 0/0 when unavailable/fixed. */
+    private fun mediaVolumeLevel(): Pair<Int, Int> = try {
+        val am = getSystemService(AudioManager::class.java)
+        if (am == null || am.isVolumeFixed) {
+            Pair(0, 0)
+        } else {
+            val cur = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            if (max > 0) Pair(cur.coerceIn(0, max), max) else Pair(0, 0)
+        }
+    } catch (e: Exception) {
+        Log.w(TAG, "media volume read: ${e.message}")
+        Pair(0, 0)
+    }
+
+    /**
+     * Stick left/right in the media screen's volume mode: adjusts the phone's media volume (not
+     * ring/alarm). Success shows "level/max" on the volume pill (no toast); failures keep their
+     * toasts and leave the pill at its resting state with the last known real level.
+     */
     private fun mediaVolume(up: Boolean) {
+        val nowMs = System.currentTimeMillis()
         try {
             val am = getSystemService(AudioManager::class.java)
             if (am == null) {
                 showToast("Media volume unavailable")
+                volumePill = VolumePillCore.adjust(volumePill, nowMs, false, 0, 0)
                 return
             }
             if (am.isVolumeFixed) {
                 showToast("Media volume is fixed")
+                volumePill = VolumePillCore.adjust(volumePill, nowMs, false, 0, 0)
                 return
             }
             val dir = if (up) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
             am.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0)
             val cur = am.getStreamVolume(AudioManager.STREAM_MUSIC)
             val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-            showToast("Media volume $cur/$max", 1200)
+            volumePill = VolumePillCore.adjust(volumePill, nowMs, true, cur, max)
             Log.i(TAG, "media volume $cur/$max (volume mode ${if (up) "right" else "left"})")
         } catch (e: Exception) {
             Log.w(TAG, "media volume: ${e.message}")
             showToast("Media volume failed")
+            volumePill = VolumePillCore.adjust(volumePill, nowMs, false, 0, 0)
         }
     }
 
