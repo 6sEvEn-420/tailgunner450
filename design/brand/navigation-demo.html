@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TailGunner — streamed navigation on the Tripper Dash</title>
+<link rel="stylesheet" href="brand.css">
+<style>
+  .canvas {
+    position: relative; width: 1600px; height: 1080px; overflow: hidden;
+    background:
+      radial-gradient(ellipse 46% 58% at 73% 45%, rgba(140, 194, 255, .16), transparent 64%),
+      radial-gradient(ellipse 42% 44% at 7% 8%, rgba(185, 198, 216, .10), transparent 66%),
+      linear-gradient(180deg, #090D14 0%, #04060A 100%);
+  }
+  .grid-bg { opacity: .62; }
+  .halo {
+    position: absolute; right: 28px; top: 116px; width: 880px; height: 880px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(140, 194, 255, .16) 0%, rgba(140, 194, 255, .05) 46%, transparent 70%);
+    pointer-events: none;
+  }
+  .ring { position: absolute; border-radius: 50%; pointer-events: none; }
+  .ring.one { right: 60px; top: 148px; width: 816px; height: 816px; border: 1px dashed rgba(140, 194, 255, .24); }
+  .ring.two { right: 84px; top: 172px; width: 768px; height: 768px; border: 1px solid rgba(214, 226, 240, .07); }
+
+  header {
+    position: absolute; left: 64px; right: 64px; top: 42px; height: 44px;
+    display: flex; align-items: center; justify-content: space-between; z-index: 3;
+  }
+  .brandline { display: flex; align-items: center; gap: 13px; }
+  .brandline img { width: 40px; height: 40px; border-radius: 9px; border: 1px solid var(--line-strong); }
+  .brandline span { font-size: 11.5px; font-weight: 700; letter-spacing: .17em; color: var(--muted); }
+  .brandline b { color: var(--ice); font-weight: 700; margin: 0 7px; }
+  .headmeta { text-align: right; font-size: 10.5px; line-height: 1.55; letter-spacing: .14em; color: var(--muted); font-weight: 650; }
+  .headmeta b { color: var(--steel); font-weight: 650; }
+
+  .intro { position: absolute; left: 64px; top: 122px; width: 650px; z-index: 3; }
+  .kicker { display: flex; align-items: center; gap: 9px; color: var(--ice); font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+  .kicker .dot { background: var(--ice); box-shadow: 0 0 14px rgba(140, 194, 255, .5); }
+  h1 {
+    margin-top: 16px; font-family: "ArchivoBlack", sans-serif; font-weight: 400;
+    font-size: 63px; line-height: .98; letter-spacing: -.032em; color: var(--ink);
+  }
+  .lead { margin-top: 22px; max-width: 610px; font-size: 19px; line-height: 1.52; color: #C6D2E2; font-weight: 450; }
+  .lead b { color: var(--ink); font-weight: 650; }
+
+  .rules { margin-top: 28px; display: flex; flex-direction: column; gap: 16px; max-width: 620px; }
+  .rule { display: flex; gap: 16px; padding-top: 13px; border-top: 1px solid var(--line-strong); }
+  .rule .n { flex: 0 0 28px; font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--ice); padding-top: 2px; }
+  .rule h3 { font-size: 11.5px; font-weight: 700; letter-spacing: .16em; color: var(--ink); margin-bottom: 5px; }
+  .rule p { font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .rule p b { color: #DDE6F1; font-weight: 600; }
+  .rule.warm .n { color: #E2BC72; }
+
+  .cluster-wrap { position: absolute; right: 30px; top: 122px; width: 860px; height: 860px; z-index: 2; }
+  .cluster-wrap img { width: 860px; height: 860px; display: block; filter: drop-shadow(0 26px 42px rgba(0, 0, 0, .55)); }
+
+  .frame {
+    position: absolute; left: 64px; top: 754px; width: 650px; z-index: 3;
+    padding-top: 11px; border-top: 1px solid var(--line-strong);
+  }
+  .frame-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .frame-head span { font-size: 10px; font-weight: 700; letter-spacing: .15em; color: var(--muted); text-transform: uppercase; }
+  .frame-head span:first-child { color: var(--ice); }
+  .frame-body { display: flex; gap: 18px; align-items: flex-start; }
+  .frame-body .still {
+    flex: 0 0 300px; width: 300px; height: 171px; border-radius: 10px;
+    border: 1px solid rgba(214, 226, 240, .26); overflow: hidden;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .45);
+    background: #0B111A;
+  }
+  .frame-body .still img { width: 100%; height: 100%; display: block; }
+  .frame-copy { flex: 1; padding-top: 2px; }
+  .frame-copy p { font-size: 12.5px; line-height: 1.5; color: var(--muted); margin-bottom: 7px; }
+  .frame-copy p b { color: #E4ECF6; font-weight: 650; }
+  .frame-copy .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+  .chip { font-size: 9.5px; font-weight: 650; letter-spacing: .1em; color: #D7E2EF; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 5px; background: rgba(214, 226, 240, .04); white-space: nowrap; }
+
+  .under-cluster {
+    position: absolute; right: 78px; bottom: 66px; width: 790px; text-align: center; z-index: 3;
+    font-size: 10.5px; line-height: 1.55; letter-spacing: .03em; color: #748398;
+  }
+  footer {
+    position: absolute; left: 64px; right: 64px; bottom: 30px; z-index: 3;
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 14px; border-top: 1px solid var(--line);
+    font-size: 10.5px; letter-spacing: .06em; color: var(--dim); text-transform: uppercase;
+  }
+  footer b { color: var(--muted); font-weight: 650; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="grid-bg"></div>
+  <div class="halo"></div>
+  <div class="ring one"></div>
+  <div class="ring two"></div>
+
+  <header>
+    <div class="brandline">
+      <img src="../../assets/brand/icon-192.png" alt="TailGunner">
+      <span>TAILGUNNER <b>/</b> LIVE NAVIGATION <b>/</b> TRIPPER DASH</span>
+    </div>
+    <div class="headmeta">
+      <b>ROYAL ENFIELD GUERRILLA 450</b><br>
+      ROUND TRIPPER DASH · 526 × 300 STREAM · 263 PX VISOR
+    </div>
+  </header>
+
+  <section class="intro">
+    <div class="kicker"><span class="dot"></span>ON THE BIKE</div>
+    <h1>Google Maps,<br>on the round glass.</h1>
+    <p class="lead">TailGunner streams the map, the next-turn card and the ETA pill into the <b>top of the Tripper Dash's round display</b>. Your 450's own speed, gear and fuel cluster stays right below.</p>
+
+    <div class="rules">
+      <div class="rule">
+        <div class="n">01</div>
+        <div>
+          <h3>STREAMED · TOP 300 PX</h3>
+          <p><b>Heading-up Google Maps</b> with the rider chevron, a top-centre turn card and a bottom-left ETA pill (arrival · time left · distance left). One 526×300 H.264 frame over the bike's Wi-Fi at ≤ 6 fps.</p>
+        </div>
+      </div>
+      <div class="rule warm">
+        <div class="n">02</div>
+        <div>
+          <h3>NATIVE · BOTTOM CLUSTER</h3>
+          <p><b>Nothing below the stream is ours.</b> The Tripper Dash draws its own heading ribbon, speed, gear, fuel gauge, clock, ambient temperature, odometer and <b>ROYAL ENFIELD</b> bezel mark.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="cluster-wrap">
+    <img src="tripper-dash-navigation.png" alt="Tripper Dash showing TailGunner streamed navigation above the native Royal Enfield speed cluster">
+  </div>
+  <div class="under-cluster">
+    Simulated guidance frame rendered through TailGunner's DashRenderer. Map artwork is a Google-Maps-style simulation;
+    the lower cluster follows the stock Tripper Dash navigation layout.
+  </div>
+
+  <section class="frame">
+    <div class="frame-head">
+      <span>The actual stream frame</span>
+      <span>526 × 300 · rendered by DashRenderer</span>
+    </div>
+    <div class="frame-body">
+      <div class="still"><img src="navigation-stream-526x300.png" alt="526 by 300 TailGunner stream frame"></div>
+      <div class="frame-copy">
+        <p><b>One frame, top of the glass.</b> Hidden phone display 2400×1140 @ 210 dpi → 789×450 crop around the rider arrow → GPU downscale to 526×300 → H.264 / RTP over the bike's Wi-Fi.</p>
+        <p><b>Rider chevron at 50% across, 85% down.</b> The turn card sits top-centre; the ETA pill bottom-left. Navigation, calls and toasts all take priority.</p>
+        <div class="chips">
+          <span class="chip">526 × 300 · 263 PX ARC</span>
+          <span class="chip">≤ 6 FPS</span>
+          <span class="chip">H.264 / RTP</span>
+          <span class="chip">SCREEN-OFF</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span><b>Open source</b> · MIT · Unofficial — not affiliated with Royal Enfield</span>
+    <span>TailGunner · “The dash that has your back.”</span>
+  </footer>
+</div>
+</body>
+</html>

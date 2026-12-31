@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TailGunner navigation map simulation</title>
+<style>
+  html, body { margin: 0; width: 789px; height: 450px; overflow: hidden; background: #F1EFE9; }
+  svg { display: block; width: 789px; height: 450px; }
+  .rd-casing { fill: none; stroke: #D8D4CB; stroke-linecap: round; stroke-linejoin: round; }
+  .rd { fill: none; stroke: #FFFFFF; stroke-linecap: round; stroke-linejoin: round; }
+  .rd-main-casing { fill: none; stroke: #E2D8BE; stroke-linecap: round; stroke-linejoin: round; }
+  .rd-main { fill: none; stroke: #FFF8E2; stroke-linecap: round; stroke-linejoin: round; }
+  .rd-minor { fill: none; stroke: #FAF9F6; stroke-linecap: round; stroke-linejoin: round; }
+  .rd-minor-casing { fill: none; stroke: #DEDBD4; stroke-linecap: round; stroke-linejoin: round; }
+  .bldg { fill: #E7E3DA; stroke: #DBD6CC; stroke-width: .7; }
+  .bldg2 { fill: #EBE8E1; stroke: #DDD9D0; stroke-width: .6; }
+  .park { fill: #CDE6C4; }
+  .park-path { fill: none; stroke: #E9F1E1; stroke-width: 2; stroke-linecap: round; }
+  .water { fill: #ADD4DF; }
+  .label {
+    font-family: Arial, "Segoe UI", sans-serif; fill: #5D646B; font-size: 12px;
+    paint-order: stroke; stroke: rgba(255,255,255,.92); stroke-width: 3px; stroke-linejoin: round;
+  }
+  .label.small { font-size: 9.5px; fill: #747B81; }
+  .label.major { font-size: 13.5px; fill: #596168; font-weight: 600; letter-spacing: .1px; }
+  .label.park { fill: #5C7B59; font-size: 12px; font-weight: 600; }
+  .halo { fill: #1A73E8; opacity: .12; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 789 450" xmlns="http://www.w3.org/2000/svg">
+  <!-- land -->
+  <rect width="789" height="450" fill="#F1EFE9"/>
+
+  <!-- large green: Cubbon Park (top-left) -->
+  <path class="park" d="M0 0 H318 C309 31 297 48 274 62 C249 78 231 86 214 104 C193 126 163 137 132 143 C92 151 45 147 0 164 Z"/>
+  <!-- small green: lower right -->
+  <path class="park" d="M648 450 C634 415 639 378 670 355 C701 333 739 327 789 323 V450 Z"/>
+  <!-- small green square upper right -->
+  <path class="park" d="M672 86 L749 78 L763 131 L686 141 Z"/>
+  <!-- park paths & lake -->
+  <path class="park-path" d="M24 46 C78 80 124 92 175 81 C215 72 248 62 284 35"/>
+  <path class="park-path" d="M43 122 C80 110 116 110 144 118 C186 130 220 112 260 85"/>
+  <path class="park-path" d="M92 26 C98 55 120 78 158 96"/>
+  <path class="park-path" d="M676 360 C698 368 722 381 756 382 C770 382 781 380 789 378"/>
+  <path class="park-path" d="M687 96 L740 91 L746 123 L693 130 Z" fill="#E7F0DF" stroke="#D6E6CC" stroke-width="1"/>
+  <ellipse class="water" cx="151" cy="44" rx="25" ry="11" transform="rotate(-14 151 44)"/>
+  <ellipse class="water" cx="711" cy="398" rx="37" ry="18" transform="rotate(-12 711 398)"/>
+
+  <!-- ============ building footprints (light Google-Maps style blocks) ============ -->
+  <g>
+    <!-- top band and around museum road -->
+    <rect class="bldg" x="330" y="12" width="62" height="38" rx="3"/>
+    <rect class="bldg2" x="404" y="8" width="46" height="28" rx="2"/>
+    <rect class="bldg" x="462" y="14" width="84" height="34" rx="3"/>
+    <polygon class="bldg2" points="566,14 624,8 634,44 574,50"/>
+    <rect class="bldg" x="646" y="24" width="46" height="30" rx="3"/>
+    <rect class="bldg2" x="332" y="76" width="42" height="30" rx="2"/>
+    <polygon class="bldg" points="388,72 458,66 463,102 392,108"/>
+    <rect class="bldg2" x="474" y="76" width="58" height="28" rx="2"/>
+    <polygon class="bldg" points="548,76 626,68 635,112 556,120"/>
+    <rect class="bldg2" x="654" y="154" width="48" height="26" rx="2"/>
+    <polygon class="bldg" points="180,176 290,170 294,208 184,214"/>
+    <rect class="bldg2" x="312" y="166" width="48" height="28" rx="2"/>
+
+    <!-- central band between Residency Rd and Brigade Rd -->
+    <polygon class="bldg2" points="304,232 376,228 379,272 307,276"/>
+    <polygon class="bldg" points="414,222 494,214 499,260 419,270"/>
+    <rect class="bldg2" x="514" y="212" width="54" height="34" rx="2" transform="rotate(-6 514 212)"/>
+    <polygon class="bldg" points="586,202 654,194 662,238 594,247"/>
+    <rect class="bldg2" x="678" y="188" width="54" height="32" rx="2"/>
+    <rect class="bldg" x="742" y="182" width="40" height="30" rx="2"/>
+
+    <!-- between Residency Rd and the next cross lane -->
+    <rect class="bldg" x="48" y="260" width="62" height="38" rx="3"/>
+    <polygon class="bldg2" points="128,254 212,248 215,292 132,298"/>
+    <rect class="bldg" x="232" y="250" width="58" height="34" rx="3" transform="rotate(-4 232 250)"/>
+    <polygon class="bldg2" points="424,286 508,276 514,318 429,330"/>
+    <rect class="bldg" x="532" y="274" width="64" height="34" rx="3" transform="rotate(-7 532 274)"/>
+    <polygon class="bldg2" points="624,262 696,252 704,294 632,305"/>
+
+    <!-- lower left / centre blocks -->
+    <polygon class="bldg" points="20,344 104,336 109,394 26,402"/>
+    <rect class="bldg2" x="126" y="338" width="52" height="40" rx="3" transform="rotate(3 126 338)"/>
+    <polygon class="bldg" points="256,332 340,328 343,374 260,380"/>
+    <rect class="bldg2" x="270" y="394" width="66" height="42" rx="3"/>
+    <polygon class="bldg" points="354,396 436,388 441,444 359,450"/>
+    <rect class="bldg2" x="52" y="412" width="70" height="36" rx="3"/>
+    <!-- right lower blocks near park -->
+    <polygon class="bldg" points="456,342 540,330 549,374 464,386"/>
+    <rect class="bldg2" x="566" y="322" width="52" height="40" rx="2" transform="rotate(-6 566 322)"/>
+    <polygon class="bldg" points="466,396 550,386 558,436 474,446"/>
+    <rect class="bldg2" x="572" y="390" width="46" height="34" rx="2"/>
+    <rect class="bldg" x="736" y="330" width="44" height="34" rx="2"/>
+  </g>
+
+  <!-- ============ road network: casing then fill ============ -->
+  <!-- minor residential lanes (casing) -->
+  <g>
+    <path class="rd-minor-casing" stroke-width="8" d="M0 222 C120 212 210 204 300 196"/>
+    <path class="rd-minor-casing" stroke-width="7" d="M0 398 C120 394 228 388 330 384"/>
+    <path class="rd-minor-casing" stroke-width="7" d="M438 448 C450 398 462 345 480 288"/>
+    <path class="rd-minor-casing" stroke-width="7" d="M480 60 C496 120 514 166 542 212"/>
+    <path class="rd-minor-casing" stroke-width="7" d="M620 76 C634 124 650 168 674 208"/>
+    <path class="rd-minor-casing" stroke-width="6" d="M104 40 C114 90 128 132 150 170"/>
+    <path class="rd-minor-casing" stroke-width="6" d="M574 286 C600 318 624 348 640 386"/>
+    <path class="rd-minor-casing" stroke-width="6" d="M248 388 C280 370 308 350 326 330"/>
+    <path class="rd-minor-casing" stroke-width="6" d="M704 182 C728 225 746 274 764 326"/>
+    <path class="rd-minor-casing" stroke-width="6" d="M362 112 C396 128 436 138 476 144"/>
+    <path class="rd-minor-casing" stroke-width="5.5" d="M682 166 C704 190 728 208 760 220"/>
+    <path class="rd-minor-casing" stroke-width="5.5" d="M18 292 C96 286 160 286 226 294"/>
+    <path class="rd-minor-casing" stroke-width="5.5" d="M430 444 C490 428 552 408 618 358"/>
+  </g>
+  <!-- minor residential lanes (fill) -->
+  <g>
+    <path class="rd-minor" stroke-width="5.5" d="M0 222 C120 212 210 204 300 196"/>
+    <path class="rd-minor" stroke-width="4.8" d="M0 398 C120 394 228 388 330 384"/>
+    <path class="rd-minor" stroke-width="4.8" d="M438 448 C450 398 462 345 480 288"/>
+    <path class="rd-minor" stroke-width="4.8" d="M480 60 C496 120 514 166 542 212"/>
+    <path class="rd-minor" stroke-width="4.8" d="M620 76 C634 124 650 168 674 208"/>
+    <path class="rd-minor" stroke-width="4" d="M104 40 C114 90 128 132 150 170"/>
+    <path class="rd-minor" stroke-width="4" d="M574 286 C600 318 624 348 640 386"/>
+    <path class="rd-minor" stroke-width="4" d="M248 388 C280 370 308 350 326 330"/>
+    <path class="rd-minor" stroke-width="4" d="M704 182 C728 225 746 274 764 326"/>
+    <path class="rd-minor" stroke-width="4" d="M362 112 C396 128 436 138 476 144"/>
+    <path class="rd-minor" stroke-width="3.6" d="M682 166 C704 190 728 208 760 220"/>
+    <path class="rd-minor" stroke-width="3.6" d="M18 292 C96 286 160 286 226 294"/>
+    <path class="rd-minor" stroke-width="3.6" d="M430 444 C490 428 552 408 618 358"/>
+  </g>
+
+  <!-- secondary roads: casing + white fill -->
+  <!-- MG Rd (top) -->
+  <path class="rd-casing" stroke-width="16" d="M-20 108 C140 102 300 94 470 82 C590 74 700 62 810 52"/>
+  <path class="rd" stroke-width="11.5" d="M-20 108 C140 102 300 94 470 82 C590 74 700 62 810 52"/>
+  <!-- Brigade Rd (lower cross) -->
+  <path class="rd-casing" stroke-width="14" d="M-20 336 C125 326 260 316 388 306 C520 296 655 282 810 266"/>
+  <path class="rd" stroke-width="10" d="M-20 336 C125 326 260 316 388 306 C520 296 655 282 810 266"/>
+  <!-- Museum Rd -->
+  <path class="rd-casing" stroke-width="12" d="M306 138 C388 132 466 126 548 118 C620 111 690 106 800 96"/>
+  <path class="rd" stroke-width="8.5" d="M306 138 C388 132 466 126 548 118 C620 111 690 106 800 96"/>
+  <!-- St Mark's Rd vertical-left -->
+  <path class="rd-casing" stroke-width="13" d="M172 440 C166 352 164 258 176 170 C184 114 198 50 218 -10"/>
+  <path class="rd" stroke-width="9" d="M172 440 C166 352 164 258 176 170 C184 114 198 50 218 -10"/>
+  <!-- Hayes Rd lower-left small -->
+  <path class="rd-casing" stroke-width="11" d="M-20 272 C88 262 178 254 264 246"/>
+  <path class="rd" stroke-width="7.5" d="M-20 272 C88 262 178 254 264 246"/>
+
+  <!-- MAIN: Residency Rd (pale yellow inner + beige casing) -->
+  <path class="rd-main-casing" stroke-width="21" d="M-20 252 C140 238 268 222 430 206 C566 192 686 178 810 164"/>
+  <path class="rd-main" stroke-width="16" d="M-20 252 C140 238 268 222 430 206 C566 192 686 178 810 164"/>
+
+  <!-- CURRENT ROAD: Church St, runs from bottom up to Residency Rd junction -->
+  <path class="rd-casing" stroke-width="15" d="M382 462 C386 404 392 324 398 264 C402 236 414 216 440 208"/>
+  <path class="rd" stroke-width="10.5" d="M382 462 C386 404 392 324 398 264 C402 236 414 216 440 208"/>
+
+  <!-- subtle intersection fillets: just leave clean road joints -->
+
+  <!-- route: along Church St, right turn onto Residency Rd -->
+  <path d="M 382 470 L 382 420 C 386 366 392 314 398 264 C 403 234 416 212 444 205 C 520 196 640 184 800 166"
+        fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 382 470 L 382 420 C 386 366 392 314 398 264 C 403 234 416 212 444 205 C 520 196 640 184 800 166"
+        fill="none" stroke="#1A73E8" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- faint blue route halo under line for screen depth -->
+  <path d="M 382 470 L 382 420 C 386 366 392 314 398 264 C 403 234 416 212 444 205 C 520 196 640 184 800 166"
+        fill="none" stroke="#8AB4F8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/>
+
+  <!-- ============ labels ============ -->
+  <text class="label park" x="92" y="98" transform="rotate(-4 92 98)">Cubbon Park</text>
+  <text class="label major" x="614" y="185" transform="rotate(-7.4 614 185)">Residency Rd</text>
+  <text class="label" x="220" y="87" transform="rotate(-3 220 87)">MG Rd</text>
+  <text class="label" x="528" y="75" transform="rotate(-6 528 75)">MG Rd</text>
+  <text class="label" x="538" y="306" transform="rotate(-7 538 306)">Brigade Rd</text>
+  <text class="label" x="104" y="329" transform="rotate(-5 104 329)">Brigade Rd</text>
+  <text class="label" x="342" y="130" transform="rotate(-4 342 130)">Museum Rd</text>
+  <text class="label" x="592" y="118" transform="rotate(-5 592 118)">Museum Rd</text>
+  <text class="label" x="392" y="304" transform="rotate(-82 392 304)">Church St</text>
+  <text class="label" x="188" y="365" transform="rotate(-84 188 365)">St Mark's Rd</text>
+  <text class="label" x="198" y="232" transform="rotate(-84 198 232)">St Mark's Rd</text>
+  <text class="label small" x="46" y="262" transform="rotate(-5 46 262)">Hayes Rd</text>
+  <text class="label small" x="664" y="235" transform="rotate(68 664 235)">Hayes Rd</text>
+  <text class="label small" x="556" y="392" transform="rotate(-42 556 392)">Wood St</text>
+  <text class="label small" x="670" y="390" transform="rotate(-18 670 390)">Richmond Rd</text>
+  <text class="label small" x="286" y="420" transform="rotate(-8 286 420)">Lavelle Rd</text>
+  <text class="label small" x="638" y="132" transform="rotate(-8 638 132)">Hayes Rd</text>
+  <text class="label small" x="452" y="54" transform="rotate(4 452 54)">Museum Rd</text>
+
+  <!-- tiny POI labels -->
+  <g font-family="Arial, sans-serif" font-size="8.5" fill="#7A8085" paint-order="stroke" stroke="rgba(255,255,255,.9)" stroke-width="2.5">
+    <text x="650" y="106">Metro Station</text>
+    <text x="672" y="150">Cubbon Park</text>
+  </g>
+
+  <!-- ============ Google Maps-style route line + rider chevron ============ -->
+  <!-- Rider position chevron at 50% across, 85% down (394, 382) -->
+  <g transform="translate(394 382)">
+    <circle class="halo" r="34"/>
+    <g transform="rotate(3)">
+      <path d="M 0 -27 L 19 15 L 0 5 L -19 15 Z" fill="#1A73E8" stroke="#FFFFFF" stroke-width="5.5" stroke-linejoin="round"/>
+      <path d="M 0 -18 L 9 6 L 0 1 L -9 6 Z" fill="#4C97F5" opacity=".65"/>
+    </g>
+  </g>
+</svg>
+</body>
+</html>

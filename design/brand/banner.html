@@ -75,8 +75,8 @@
   }
   .right {
     position: relative;
-    width: 340px;
-    height: 340px;
+    width: 370px;
+    height: 370px;
     flex: 0 0 auto;
     display: flex;
     align-items: center;
@@ -84,13 +84,17 @@
   }
   .orbit {
     position: absolute;
-    inset: -14px;
+    inset: 1px;
     border-radius: 50%;
-    border: 1px dashed rgba(140, 194, 255, 0.30);
+    border: 1px dashed rgba(140, 194, 255, 0.26);
   }
-  .main-dial {
-    width: 316px;
-    height: 316px;
+  .dash-cluster {
+    position: relative;
+    z-index: 2;
+    width: 375px;
+    height: 375px;
+    display: block;
+    filter: drop-shadow(0 16px 30px rgba(0, 0, 0, 0.5));
   }
   .accent-bar {
     position: absolute;
@@ -122,9 +126,7 @@
     </div>
     <div class="right">
       <div class="orbit"></div>
-      <div class="bezel main-dial">
-        <img src="../../assets/screenshots/dash-blue-hour.png" alt="Blue Hour Optical Gyroid on the round dash">
-      </div>
+      <img class="dash-cluster" src="tripper-dash-navigation.png" alt="TailGunner streamed Google Maps navigation above the Tripper Dash native speed cluster">
     </div>
   </div>
   <div class="accent-bar"></div>

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TailGunner — navigation on the Tripper Dash</title>
+<style>
+  @font-face {
+    font-family: "Archivo";
+    src: url("fonts/archivo-variable.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: block;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 700px; height: 700px; overflow: hidden; background: transparent; }
+
+  /* physical round housing (640 px) around the 526 px display glass */
+  .stage { position: relative; width: 700px; height: 700px; }
+  .housing {
+    position: absolute; left: 30px; top: 30px; width: 640px; height: 640px; border-radius: 50%;
+    background:
+      conic-gradient(from 212deg at 50% 50%,
+        #090b0f 0deg, #2c323c 28deg, #0b0d12 62deg, #1b2029 118deg,
+        #07090c 165deg, #262c35 224deg, #0a0c10 286deg, #0c0e13 360deg);
+    box-shadow:
+      0 34px 72px rgba(0, 0, 0, .72),
+      0 8px 18px rgba(0, 0, 0, .55),
+      inset 0 0 0 1px rgba(232, 240, 250, .18),
+      inset 0 2px 3px rgba(255, 255, 255, .14);
+  }
+  .bezel {
+    position: absolute; left: 47px; top: 47px; width: 606px; height: 606px; border-radius: 50%;
+    background:
+      radial-gradient(circle at 36% 24%, rgba(255,255,255,.15), transparent 30%),
+      radial-gradient(circle at 50% 50%, #1a1d22 0%, #0d0f12 45%, #050607 76%, #010203 100%);
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, .10),
+      inset 0 2px 2px rgba(255, 255, 255, .15),
+      inset 0 -12px 26px rgba(0, 0, 0, .82),
+      0 4px 12px rgba(0, 0, 0, .8);
+  }
+  .glass-clip {
+    position: absolute; left: 87px; top: 87px; width: 526px; height: 526px; border-radius: 50%;
+    overflow: hidden; background: #06080a;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), inset 0 0 26px rgba(0,0,0,.72);
+  }
+
+  /* ---- TOP: TailGunner's 526x300 stream, clipped by the top arc of the glass ---- */
+  .stream {
+    position: absolute; left: 0; top: 0; width: 526px; height: 300px; display: block;
+  }
+
+  /* ---- BOTTOM: native Tripper Dash cluster (speed / gear / fuel / trip) ---- */
+  .native {
+    position: absolute; left: 0; top: 300px; width: 526px; height: 226px;
+    background: #07080a;
+    font-family: "Archivo", Arial, sans-serif;
+    color: #f0eee8;
+  }
+  .ribbon {
+    position: absolute; left: 0; top: 0; width: 526px; height: 36px;
+    background: linear-gradient(180deg, #978765 0%, #8a7a5a 55%, #806f52 100%);
+    border-top: 1px solid rgba(255, 255, 255, .42);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 42px; color: #fff8e9;
+    font-size: 16.5px; font-weight: 600; letter-spacing: .15px;
+    text-shadow: 0 1px 1px rgba(0,0,0,.35);
+  }
+  .ribbon .right { display: flex; align-items: center; gap: 9px; }
+  .ribbon svg { width: 17px; height: 17px; flex: none; }
+
+  .clockrow {
+    position: absolute; left: 38px; top: 49px; display: flex; align-items: center; gap: 9px;
+    font-size: 15px; font-weight: 650; letter-spacing: .2px; color: #f2f0eb;
+  }
+  .bars { display: flex; align-items: flex-end; gap: 2px; height: 14px; margin-right: 1px; }
+  .bars i { display: block; width: 3px; background: #f2f0eb; border-radius: 1px; }
+  .bars i:nth-child(1) { height: 5px; }
+  .bars i:nth-child(2) { height: 8px; }
+  .bars i:nth-child(3) { height: 11px; }
+  .bars i:nth-child(4) { height: 14px; opacity: .38; }
+  .sep { width: 1px; height: 15px; background: rgba(240, 238, 232, .34); margin: 0 2px; }
+  .cloud { width: 20px; height: 15px; opacity: .95; margin-left: 1px; }
+
+  .odo {
+    position: absolute; left: 40px; top: 76px; display: flex; align-items: baseline; gap: 7px;
+    font-size: 12.5px; font-weight: 550; color: #e9e6df;
+  }
+  .odo .k { font-size: 8.5px; font-weight: 600; letter-spacing: 1.5px; color: #b8b4ab; }
+
+  .warnrow { position: absolute; left: 41px; top: 98px; display: flex; align-items: center; gap: 11px; }
+  .warnrow svg { height: 19px; width: auto; display: block; }
+
+  .fuelrow { position: absolute; left: 70px; top: 132px; display: flex; align-items: center; gap: 9px; }
+  .fuelrow svg { width: 15px; height: 19px; }
+  .fuelbar { display: flex; gap: 3px; }
+  .fuelbar i { width: 17px; height: 7px; border-radius: 1px; background: #d8d5cc; display: block; }
+  .fuelbar i.dim { background: #36393e; }
+
+  .speed {
+    position: absolute; left: 252px; top: 44px; width: 238px; height: 82px;
+    border-radius: 42px;
+    border: 1.7px solid #b39455;
+    background: linear-gradient(180deg, rgba(28, 30, 33, .90), rgba(8, 9, 11, .94));
+    box-shadow: 0 0 16px rgba(179, 148, 85, .10), inset 0 1px 0 rgba(255, 255, 255, .10);
+    display: flex; align-items: center;
+  }
+  .gear {
+    width: 82px; text-align: center; font-size: 35px; font-weight: 750; color: #93db6c;
+    letter-spacing: -.5px; line-height: 1;
+  }
+  .gear small {
+    display: block; margin-top: 3px; font-size: 7.5px; font-weight: 600; letter-spacing: 1.4px;
+    color: #8a8d90; text-transform: uppercase;
+  }
+  .speedvalue { display: flex; align-items: baseline; gap: 5px; }
+  .speedvalue .num {
+    font-size: 49px; font-weight: 780; line-height: .88; letter-spacing: -1.5px; color: #f7f7f4;
+    font-variant-numeric: tabular-nums;
+  }
+  .speedvalue .unit { font-size: 12px; font-weight: 600; color: #d9d7d2; letter-spacing: .2px; }
+  .speedicon { margin-left: auto; margin-right: 15px; width: 20px; height: 20px; opacity: .95; }
+
+  .brand {
+    position: absolute; left: 0; top: 190px; width: 526px; text-align: center;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 15.5px; font-weight: 700; letter-spacing: 3.4px; color: #e2ded2;
+    text-shadow: 0 1px 1px rgba(0,0,0,.8);
+  }
+
+  /* subtle glass reflection over the LCD */
+  .glass {
+    position: absolute; left: 87px; top: 87px; width: 526px; height: 526px; border-radius: 50%;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 58% 34% at 32% 9%, rgba(255,255,255,.12), transparent 70%),
+      linear-gradient(118deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,0) 28%, rgba(255,255,255,0) 72%, rgba(255,255,255,.025) 100%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), inset 0 1px 1px rgba(255,255,255,.14);
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="housing"></div>
+  <div class="bezel"></div>
+  <div class="glass-clip">
+    <!-- TOP: actual 526x300 navigation frame from TailGunner's DashRenderer -->
+    <img class="stream" src="navigation-stream-526x300.png" alt="TailGunner streamed navigation frame">
+    <!-- BOTTOM: stock-style Tripper Dash native cluster (speed, gear, fuel, trip) -->
+    <div class="native">
+      <div class="ribbon">
+        <span>Head north</span>
+        <span class="right">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff8e9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 21V4"/><path d="M5 5h12l-2.2 4L17 13H5"/>
+          </svg>
+          <span>2.4 km</span>
+        </span>
+      </div>
+
+      <div class="clockrow">
+        <span class="bars"><i></i><i></i><i></i><i></i></span>
+        <span>09:41</span>
+        <span class="sep"></span>
+        <span>27°</span>
+        <svg class="cloud" viewBox="0 0 28 20" fill="none" stroke="#ecebe5" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 16.5h12.2a4.3 4.3 0 0 0 .4-8.6 6.4 6.4 0 0 0-12.2-1.6A5.1 5.1 0 0 0 8 16.5Z"/>
+        </svg>
+      </div>
+
+      <div class="odo"><span class="k">ODO</span><span>1,248 km</span></div>
+
+      <div class="warnrow">
+        <svg viewBox="0 0 24 21" fill="none" stroke="#f0654e" stroke-width="2" stroke-linejoin="round">
+          <path d="M12 2.2 22 19H2L12 2.2Z"/><path d="M12 8v5" stroke-linecap="round"/><circle cx="12" cy="16" r="1" fill="#f0654e" stroke="none"/>
+        </svg>
+        <svg viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="9.6" stroke="#d8a94e" stroke-width="1.8"/>
+          <text x="12" y="15.6" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.4" font-weight="700" fill="#d8a94e">ABS</text>
+        </svg>
+      </div>
+
+      <div class="fuelrow">
+        <svg viewBox="0 0 20 24" fill="none" stroke="#efede7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 22V4.5A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5V22"/><path d="M2 22h12"/><path d="M3 11h10"/><path d="M13 8h2.5l2 3v7.2a2.2 2.2 0 0 1-4.4 0V12"/>
+        </svg>
+        <div class="fuelbar">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i class="dim"></i><i class="dim"></i>
+        </div>
+      </div>
+
+      <div class="speed">
+        <div class="gear">3<small>Gear</small></div>
+        <div class="speedvalue"><span class="num">52</span><span class="unit">km/h</span></div>
+        <svg class="speedicon" viewBox="0 0 24 24" fill="none" stroke="#efede7" stroke-width="1.8" stroke-linecap="round">
+          <path d="M4 16a8 8 0 1 1 16 0"/><path d="m12 14 4.2-4.5"/><circle cx="12" cy="15" r="1.4" fill="#efede7" stroke="none"/>
+        </svg>
+      </div>
+
+      <div class="brand">ROYAL ENFIELD</div>
+    </div>
+  </div>
+  <div class="glass"></div>
+</div>
+</body>
+</html>

@@ -142,7 +142,7 @@ These exist only in debuggable builds. Release APKs have no debug receiver and n
 The latest automated pass was run for **TailGunner 1.1.0 + custom live wallpapers** on 31 Dec 2026:
 
 - **Build and tests:** `testDebugUnitTest`, `lintDebug`, `assembleDebug`, `assembleRelease` and
-  `assembleDebugAndroidTest` all passed on Windows with JDK 21 and Android SDK 36: **350 tests in 52
+  `assembleDebugAndroidTest` all passed on Windows with JDK 21 and Android SDK 36: **351 tests in 53
   suites, 0 failures, 0 errors, 0 skipped; lint `No issues found.`** Debug APK: `84,895,054 B`
   (`80.96 MB`); release APK (unminified, debug-signed sideload): `77,641,478 B` (`74.04 MB`),
   including the 11 uncompressed `1052 × 600` MP4 theme loops under `res/raw/`; androidTest APK:
@@ -157,6 +157,9 @@ The latest automated pass was run for **TailGunner 1.1.0 + custom live wallpaper
   (library strip, photo-hold chips, remove/add callbacks, live preview render), plus on-device
   `WallpaperVideoDeviceTest` (file-backed custom MP4 decode + loop, `importVideo` metadata/poster)
   and `WallpaperResampleDeviceTest` (640×360 colour-quadrant cover crop and rotation metadata).
+  `NavigationDemoRenderTest` renders the simulated Google-Maps-style guidance frame through the
+  production `DashRenderer` (turn card + ETA pill + rider chevron) for the repository navigation
+  demo and banner cluster.
 - **On the phone:** earlier v1.0.0 checks on a Nothing Phone (A069P, Android 17 / Nothing OS) without
   the motorcycle covered Shizuku helper and real/simulator rides, Google Maps projection, stick zoom /
   media / volume / back, quick launch, the any-app picker and the Liquid Glass Stick controls deck.

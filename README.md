@@ -87,6 +87,20 @@ heading-up guidance (tapping the compass back if Maps slips to 2D), and encodes 
 H.264 feed sent over the bike's `RE_*` Wi-Fi network. Both the dash stream and the in-app preview
 come from `DashRenderer`, so what you see on the phone matches the round glass.
 
+### What navigation looks like on the dash
+
+<p align="center">
+  <img src="assets/brand/navigation-demo.png" width="100%" alt="TailGunner navigation on the Tripper Dash: the streamed Google Maps frame, turn card and ETA pill in the top of the round glass, above the native speed, gear and fuel cluster" />
+</p>
+
+**TailGunner streams the top of the Tripper Dash glass; the bottom stays Royal Enfield's own
+cluster.** The upper 526 × 300 frame carries Google Maps, the rider chevron, a top-centre turn card
+(“120 m — Residency Rd”) and the bottom-left ETA pill (**09:47 · 6 min · 2.4 km**). Below the
+stream, the bike draws its own heading ribbon, speed, gear, fuel, clock, temperature, odometer and
+bezel mark. The streamed frame is a real `DashRenderer` render over a Google-Maps-style simulated
+map; the native cluster follows the stock Tripper Dash layout. See
+[`docs/BRAND.md`](docs/BRAND.md) for the build pipeline.
+
 ### Limits
 
 - No built-in offline routing engine (offline maps come from Google Maps itself).
@@ -154,7 +168,7 @@ required) and write rendered frames to `app/build/theme-sheet/`.
 | --- | --- |
 | Phone (no bike) | Nothing Phone (A069P), Android 17 — earlier v1.0.0 pass covered Shizuku, Maps projection, stick controls, Ride Lock and a simulator ride; 31 Dec 2026 v1.1.0 debug build passed 7 instrumented tests (theme film decode/preview, custom-video decode/import, resample + rotation). Clean app relaunch verified on the Blue Hour theme film. |
 | Motorcycle | 2026 Royal Enfield Guerrilla 450 Tripper Dash — **pending real-ride pass** |
-| Automated checks | 350 JUnit/Robolectric tests in 52 suites, 0 failures; Android Lint `No issues found.`; debug, release and androidTest APKs build |
+| Automated checks | 351 JUnit/Robolectric tests in 53 suites, 0 failures; Android Lint `No issues found.`; debug, release and androidTest APKs build |
 
 See [`docs/VERIFICATION.md`](docs/VERIFICATION.md) for the staged on-bike checklist,
 [`docs/COMPARISON.md`](docs/COMPARISON.md) for dated notes comparing screen-off navigation with the

@@ -67,6 +67,18 @@ look drawn from the icon: obsidian slate ground, silver-chrome metal, and one ic
   - `design/brand/banner.html` → `assets/brand/banner.png` (`1280×420`)
   - `design/brand/social-preview.html` → `assets/brand/social-preview.png` (`1280×640`)
   - `design/brand/how-it-works.html` → `assets/brand/how-it-works.png` (`1600×900`)
+- **Dash navigation demo:** `design/brand/nav-map.html` draws the Google-Maps-style simulated crop
+  (`nav-map-789.png`, 789×450); `NavigationDemoRenderTest` renders the real `nav-stream-526x300.png`
+  frame through `DashRenderer` with the turn card (`120 m · Residency Rd`)
+  and ETA pill (`09:47 · 6 min · 2.4 km`); `design/brand/nav-cluster.html` places that 526×300
+  stream in the top 300 px of a 526 px round glass (top arc clip) over a 226 px reproduction of the
+  stock Tripper Dash native cluster (heading ribbon, speed, gear, fuel, clock, temperature, ODO,
+  bezel mark) built from the Royal Enfield owner's manual navigation-view page and public owner
+  review photos. Outputs: `design/brand/tripper-dash-navigation.png` (1400×1400 transparent round
+  cluster, also used as the README banner's right-hand dial) and `assets/brand/navigation-demo.png`
+  (1600×1080 demo plate). Rebuild after the test: `python design/brand/build_navigation_demo.py`.
+  The map artwork is an original simulation and the bottom cluster is redrawn, not copied from
+  Royal Enfield artwork.
 - **Rebuild:** `python design/brand/render_assets.py` (uses headless Chrome/Edge + Pillow).
 - **Live showcase loops:** `LiveRenderSheetTest` renders transparent 526×300 `live-overlay-<id>.png`
   frames with the real DashRenderer clock/media/status overlay; `python design/brand/build_live_showcase.py`

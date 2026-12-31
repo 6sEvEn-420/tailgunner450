@@ -8,6 +8,14 @@ All notable changes to TailGunner are recorded here. The format follows
 
 ### Added
 
+- **Tripper Dash navigation demo:** `assets/brand/navigation-demo.png` (1600×1080) and the README
+  "What navigation looks like on the dash" plate show the actual `DashRenderer` navigation frame
+  streamed into the top 300 px of the 526 px round Tripper Dash glass, above a redrawn native RE
+  cluster (heading ribbon, speed, gear, fuel, clock, temperature, odometer, bezel mark) based on
+  the owner's manual navigation view and public review photos. The README banner now uses the
+  transparent round dash cluster (`design/brand/tripper-dash-navigation.png`). Built by
+  `NavigationDemoRenderTest`, `design/brand/nav-map.html`, `nav-cluster.html`,
+  `navigation-demo.html` and `design/brand/build_navigation_demo.py`.
 - **Custom live wallpapers**: the **Dash → Wallpaper** card is now a local library of up to eight
   photos and short MP4 videos. **Add photos** supports multi-select; **Add video** imports up to
   1080p, 30 s and 80 MB with a generated poster still. In Full mode the library replaces the theme

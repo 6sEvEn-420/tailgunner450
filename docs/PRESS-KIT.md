@@ -75,6 +75,9 @@ short videos as live dash wallpapers.
 | Banner | 1280 × 420 PNG | [../assets/brand/banner.png](../assets/brand/banner.png) |
 | Social preview | 1280 × 640 PNG | [../assets/brand/social-preview.png](../assets/brand/social-preview.png) |
 | Architecture plate | 1600 × 900 PNG | [../assets/brand/how-it-works.png](../assets/brand/how-it-works.png) |
+| Navigation demo plate | 1600 × 1080 PNG | [../assets/brand/navigation-demo.png](../assets/brand/navigation-demo.png) |
+| Tripper Dash navigation cluster | 1400 × 1400 transparent PNG | [../design/brand/tripper-dash-navigation.png](../design/brand/tripper-dash-navigation.png) |
+| Navigation stream frame | 526 × 300 PNG | [../design/brand/navigation-stream-526x300.png](../design/brand/navigation-stream-526x300.png) |
 | Dash — Blue Hour live loop | 526 × 300 @ 30 fps animated WebP | [../assets/screenshots/dash-blue-hour-live.webp](../assets/screenshots/dash-blue-hour-live.webp) |
 | Dash — Moss & Ash live loop | 526 × 300 @ 30 fps animated WebP | [../assets/screenshots/dash-moss-ash-live.webp](../assets/screenshots/dash-moss-ash-live.webp) |
 | Dash — Molten Gilt live loop | 526 × 300 @ 30 fps animated WebP | [../assets/screenshots/dash-molten-gilt-live.webp](../assets/screenshots/dash-molten-gilt-live.webp) |
