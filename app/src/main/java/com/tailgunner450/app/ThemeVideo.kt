@@ -65,12 +65,12 @@ object ThemeVideo {
 
     val motionLabels: Map<String, String> = mapOf(
         "bluehour" to "Infinite Glass",
-        "cobaltcrest" to "Infinite Swell",
+        "cobaltcrest" to "Infinite Haze",
         "waspseason" to "Infinite Torque",
         "playanoir" to "Infinite Tide",
         "gildedember" to "Infinite Gold",
         "quicksilver" to "Infinite Chrome",
-        "bronzepatina" to "Infinite Drift",
+        "bronzepatina" to "Infinite Foundry",
         "ashfall" to "Infinite Mist",
         "acidcanopy" to "Infinite Trip",
         "scarletapex" to "Infinite Apex",

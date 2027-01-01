@@ -654,79 +654,216 @@ vec3 renderHDR(vec2 uv, float u) {
 """
 }
 
-# 4. COBALT CREST — Porcelain Ice Gerstner Ocean (exact periodic wave phase)
+# 4. COBALT CREST — Porcelain Ice (Underground Cryo-Brutalist Hall — Volumetric Cobalt Lasers & Ice Haze)
 WORLDS["cobaltcrest"] = {
-    "bloom": 0.20,
-    "threshold": 1.05,
-    "shutter_samples": 2,
+    "bloom": 0.34,
+    "threshold": 0.78,
+    "shutter_samples": 1,
+    "raymarch": (96, 24, 5, 28.0),
     "body": r"""
-float waveHeight(vec2 p, float u) {
+const float BAY_L = 3.2;
+const float Z_TILE = 4.0 * BAY_L;
+const float KZ = TAU / Z_TILE;
+
+float sdBoxC(vec3 p, vec3 b) {
+    vec3 q = abs(p) - b;
+    return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
+}
+
+// Underground brutalist porcelain-concrete warehouse hall with clean angled monolith fins,
+// recessed vertical cryo-white/cobalt LED slits, and thick overhead structural trusses.
+// Zero hero objects, zero rings, zero mandalas, zero clipping intersections!
+float mapCryoHall(vec3 p, float u, out int matId, out float slitEnergy) {
     float ph = TAU * u;
-    float h = 0.0;
-    h += 0.30 * sin(dot(p, vec2(0.86, 0.51)) * 0.85 - ph * 3.0 + 0.65 * cos(dot(p, vec2(-0.5, 0.86)) * 0.6 + ph * 2.0));
-    h += 0.19 * sin(dot(p, vec2(-0.62, 0.78)) * 1.38 - ph * 4.0);
-    h += 0.11 * sin(dot(p, vec2(0.24, 0.97)) * 2.30 - ph * 5.0);
-    h += 0.068 * sin(dot(p, vec2(0.95, -0.31)) * 3.65 - ph * 7.0);
-    h += 0.036 * sin(dot(p, vec2(-0.45, -0.89)) * 5.90 + ph * 6.0);
-    vec2 orb = vec2(cos(ph), sin(ph)) * 0.55;
-    h += 0.018 * pfbm2(p * 0.75 + orb, vec2(8.0));
-    return h;
+    float z = gmod(p.z, Z_TILE);
+    float bayId = floor(z / BAY_L);
+    float zc = gmod(z, BAY_L) - BAY_L * 0.5;
+    float ax = abs(p.x);
+
+    float dFloor = p.y + 1.06;
+    float dCeil  = 1.42 - p.y;
+    float dWall  = 2.65 - ax;
+    float dShell = min(min(dFloor, dCeil), dWall);
+
+    // Clean angled monolithic porcelain-white concrete baffles flanking both walls
+    vec3 qb = vec3(ax - 1.98, p.y - 0.14, zc);
+    qb.xy *= rot(0.14);
+    float dBaffle = sdBoxC(qb, vec3(0.20, 1.38, 0.42)) - 0.024;
+
+    // Deep overhead brutalist ceiling cross-beam aligned to every bay
+    float dBeam = sdBoxC(vec3(p.x, p.y - 1.24, zc), vec3(2.85, 0.18, 0.28)) - 0.018;
+
+    // Recessed acoustic wall ribs cleanly behind baffles (half-bay offset, zero overlap!)
+    float zcMid = gmod(z + BAY_L * 0.5, BAY_L) - BAY_L * 0.5;
+    float dWallRib = sdBoxC(vec3(ax - 2.46, p.y - 0.12, zcMid), vec3(0.16, 1.28, 0.14)) - 0.014;
+
+    // Razor-sharp recessed cold-white/cobalt LED vertical slit tucked beside each baffle
+    vec3 ql = vec3(ax - 1.72, p.y - 0.08, zc + 0.46);
+    ql.xy *= rot(0.14);
+    float dSlitV = sdBoxC(ql, vec3(0.026, 1.06, 0.026));
+
+    // Recessed overhead horizontal strobe bar
+    float dSlitH = sdBoxC(vec3(p.x, p.y - 1.05, zc - 0.34), vec3(1.56, 0.020, 0.026));
+
+    // Subtle icy-blue floor-edge guide strip running beside wall gutters
+    float dSlitG = sdBoxC(vec3(ax - 2.26, p.y + 0.94, zcMid), vec3(0.022, 0.026, 0.95));
+    float dSlit = min(dSlitV, dSlitH);
+
+    // Exact 4-bay traveling techno sub-bass light wave (exact periodic over Z_TILE -> 0.000 wrap!)
+    float waveA = 0.5 + 0.5 * sin(z * KZ * 2.0 - ph * 4.0);
+    float waveB = 0.5 + 0.5 * sin(bayId * (TAU / 4.0) - ph * 2.0);
+    slitEnergy = 0.34 + 1.50 * pow(waveA, 3.0) + 0.80 * pow(waveB, 2.0);
+
+    float dSolid = min(dShell, min(min(dBaffle, dBeam), dWallRib));
+    if (dSlit < dSolid && dSlit < dSlitG) { matId = 3; return dSlit; }
+    if (dSlitG < dSolid) { matId = 5; return dSlitG; }
+    matId = (dFloor < min(dCeil, min(dWall, min(min(dBaffle, dBeam), dWallRib)))) ? 4 : 1;
+    return dSolid;
 }
 
-vec3 waveNormal(vec2 p, float u, float dist) {
-    float e = 0.020 + dist * 0.005;
-    float h0 = waveHeight(p, u);
-    return normalize(vec3(h0 - waveHeight(p + vec2(e, 0.0), u), e * 1.35, h0 - waveHeight(p + vec2(0.0, e), u)));
+float mapScene(vec3 p, float u) {
+    int m; float se;
+    return mapCryoHall(p, u, m, se);
 }
 
-vec3 bravaSky(vec3 rd, vec3 sunDir) {
-    float y = max(rd.y, 0.0);
-    vec3 col = mix(vec3(0.042, 0.180, 0.45), vec3(0.004, 0.026, 0.105), smoothstep(0.0, 0.30, y));
-    col = mix(col, vec3(0.001, 0.006, 0.034), smoothstep(0.24, 0.72, y));
-    float s = max(dot(rd, sunDir), 0.0);
-    col += vec3(0.58, 0.84, 1.0) * pow(s, 48.0) * 0.48;
-    col += vec3(3.8, 4.0, 4.4) * pow(s, 420.0) * smoothstep(-0.01, 0.03, rd.y);
-    return col;
+// Smooth exact-periodic cryo dry-ice haze density
+float cryoFogDensity(vec3 p, float u) {
+    float ph = TAU * u;
+    float z = gmod(p.z, Z_TILE);
+    float f1 = pfbm2(vec2(p.x * 0.42 + 0.16 * cos(ph), z * (4.0 / Z_TILE) - u * 4.0), vec2(4.0, 4.0));
+    float f2 = pfbm2(vec2(p.y * 0.52 - 0.14 * sin(ph), z * (4.0 / Z_TILE) + u * 4.0), vec2(4.0, 4.0));
+    float lowLayer = exp(-max(p.y + 0.90, 0.0) * 1.18);
+    return (0.14 + 0.86 * f1 * f2) * (0.38 + 0.92 * lowLayer);
+}
+
+// Silky 32-step volumetric laser planes & sub-bass cryo curtains (IGN jitter -> zero grain!)
+vec3 evalCryoVolumetrics(vec3 ro, vec3 rd, float maxD, float u) {
+    float ph = TAU * u;
+    vec3 acc = vec3(0.0);
+    float dMax = min(maxD, 22.0);
+    float stepD = dMax / 32.0;
+    float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    float t = 0.25 + stepD * ign;
+    float trans = 1.0;
+
+    for (int i = 0; i < 32; i++) {
+        vec3 p = ro + rd * t;
+        float fog = cryoFogDensity(p, u);
+        float zPh = gmod(p.z, Z_TILE) * KZ;
+
+        // Crisp sweeping diagonal electric-cobalt & ice-white laser curtains
+        float fan1 = abs(p.x - (0.86 * sin(ph * 2.0 + zPh) + (p.y - 0.96) * (0.62 * sin(ph))));
+        float sheet1 = exp(-fan1 * fan1 * 26.0) * (0.35 + 0.65 * pow(max(sin(zPh * 2.0 - ph * 4.0), 0.0), 2.0));
+
+        float fan2 = abs(p.x + (0.76 * cos(ph + zPh * 2.0) + (p.y - 0.92) * (-0.50 * cos(ph * 2.0))));
+        float sheet2 = exp(-fan2 * fan2 * 34.0) * (0.30 + 0.70 * pow(max(cos(zPh * 2.0 - ph * 3.0), 0.0), 2.0));
+
+        // Travelling overhead LED bay glow spilling cleanly down through haze
+        float zc = gmod(p.z, BAY_L) - BAY_L * 0.5;
+        float bayGlow = exp(-pow(zc + 0.34, 2.0) * 3.6) * exp(-max(1.05 - p.y, 0.0) * 1.65);
+        float bayPulse = 0.20 + 1.30 * pow(0.5 + 0.5 * sin(zPh * 2.0 - ph * 4.0), 4.0);
+
+        vec3 beamCol = vec3(0.08, 0.54, 1.95) * sheet1 * 1.15
+                     + vec3(0.88, 1.32, 2.05) * sheet2 * 0.85
+                     + mix(vec3(0.06, 0.34, 1.12), vec3(0.72, 0.88, 1.18), bayPulse * 0.50) * bayGlow * bayPulse * 0.56;
+
+        float ext = fog * 0.082 * stepD;
+        acc += trans * beamCol * fog * stepD * 0.28;
+        trans *= exp(-ext);
+        t += stepD;
+    }
+    return acc;
 }
 
 vec3 renderHDR(vec2 uv, float u) {
     float ph = TAU * u;
-    vec3 ro = vec3(0.45 * sin(ph), 1.46 + 0.14 * sin(ph * 2.0), 0.0);
-    vec3 ta = vec3(0.22 * sin(ph + 0.5), 0.24, 8.5);
-    mat3 cam = lookAt(ro, ta, 0.032 * sin(ph));
-    vec3 rd = cam * normalize(vec3(uv, 1.38));
-    vec3 sunDir = normalize(vec3(0.28 + 0.10 * sin(ph), 0.11, 0.95));
+    float cz = Z_TILE * u;
+    vec3 ro = vec3(0.28 * sin(ph) + 0.22, -0.18 + 0.08 * cos(ph * 2.0), cz);
+    vec3 ta = vec3(-0.34 + 0.16 * sin(ph + 0.8), 0.08 + 0.06 * cos(ph), cz + 6.8);
+    mat3 cam = lookAt(ro, ta, 0.028 * sin(ph));
+    vec3 rd = cam * normalize(vec3(uv, 1.32));
 
-    vec3 col = bravaSky(rd, sunDir);
-    if (rd.y < 0.08) {
-        float d = 1.1;
-        float hit = 0.0;
-        for (int i = 0; i < 64; i++) {
-            vec3 p = ro + rd * d;
-            float diff = p.y - waveHeight(p.xz, u);
-            if (diff < 0.010 * (1.0 + d * 0.04)) { hit = 1.0; break; }
-            d += max(diff * 0.50, 0.055 + d * 0.015);
-            if (d > 52.0) break;
-        }
-        if (hit > 0.5) {
-            vec3 p = ro + rd * d;
-            vec3 n = waveNormal(p.xz, u, d);
-            vec3 v = -rd;
-            float NoV = max(dot(n, v), 0.001);
-            float fresnel = 0.02 + 0.98 * pow(max(1.0 - NoV, 0.0001), 4.6);
-            float crest = smoothstep(0.14, 0.54, p.y);
-            float sss = pow(max(dot(v, -sunDir + n * 0.65), 0.0), 3.4) * (0.22 + 0.78 * crest);
-            vec3 waterCol = vec3(0.002, 0.014, 0.072) + vec3(0.035, 0.62, 1.05) * sss * 1.85;
-            vec3 rDir = reflect(rd, n); rDir.y = max(rDir.y, 0.005);
-            vec3 spec = pbrMultiScatter(n, v, sunDir, vec3(5.8, 6.0, 6.4), vec3(0.04), 0.0, 0.044, 0.0);
-            col = mix(waterCol, bravaSky(rDir, sunDir), fresnel) + spec;
-
-            float foamTex = pfbm2(p.xz * 1.5 + vec2(cos(ph), sin(ph)) * 0.4, vec2(12.0));
-            float foam = smoothstep(0.30, 0.56, p.y + (foamTex - 0.5) * 0.36);
-            col = mix(col, vec3(0.95, 0.98, 1.0) * (0.45 + 0.85 * max(dot(n, sunDir), 0.25)), foam * 0.90);
-            col = mix(col, bravaSky(normalize(vec3(rd.x, 0.02, rd.z)), sunDir), 1.0 - exp(-d * 0.048));
-        }
+    vec3 fogBase = vec3(0.004, 0.016, 0.052);
+    vec3 col = fogBase;
+    float d = march(ro, rd, u);
+    int matId = 0; float slitE = 0.0;
+    // Analytic infinite floor plane fallback -> ZERO square horizon cutoff ever!
+    if (d < 0.0 && rd.y < -0.002) {
+        float dPlane = (-1.06 - ro.y) / rd.y;
+        if (dPlane > 0.0) { d = dPlane; matId = 4; }
     }
+    float volMax = (d > 0.0) ? d : 22.0;
+
+    if (d > 0.0) {
+        vec3 p = ro + rd * d;
+        float zMod = gmod(p.z, Z_TILE);
+        vec3 n = vec3(0.0, 1.0, 0.0);
+        if (matId == 0) {
+            mapCryoHall(p, u, matId, slitE);
+            n = calcNormal(p, u);
+        }
+        vec3 v = -rd;
+        float NoV = max(dot(n, v), 0.001);
+        float ao = (d < 20.0) ? calcAO(p, n, u) : 1.0;
+
+        float zPulse = 0.32 + 1.35 * pow(0.5 + 0.5 * sin(zMod * KZ * 2.0 - ph * 4.0), 3.0);
+        vec3 Lkey = normalize(vec3(0.45 * sin(ph), 0.85, -0.25));
+        vec3 Lrim = normalize(vec3(-0.65, 0.15, 0.74));
+
+        if (matId == 3) {
+            col = mix(vec3(0.22, 0.90, 2.90), vec3(2.90, 3.20, 3.70), smoothstep(0.6, 1.9, slitE)) * (0.95 + 0.62 * slitE);
+
+        } else if (matId == 5) {
+            col = vec3(0.18, 1.05, 2.65) * (0.75 + 0.55 * (0.5 + 0.5 * cos(zMod * KZ * 2.0 + ph * 3.0)));
+
+        } else if (matId == 4) {
+            // Sleek wet dark-slate industrial concrete floor with smooth soft puddle reflections
+            float puddle = pfbm2(vec2(p.x * 0.85, zMod * (4.0 / Z_TILE)), vec2(8.0, 4.0));
+            float rough = mix(0.10, 0.36, smoothstep(0.25, 0.75, puddle));
+            vec3 floorCol = vec3(0.006, 0.014, 0.034);
+            col = pbrMultiScatter(n, v, Lkey, vec3(0.75, 1.15, 1.95) * zPulse, floorCol, 0.22, rough, 0.82);
+            col += pbrMultiScatter(n, v, Lrim, vec3(0.16, 0.68, 1.75), floorCol, 0.20, rough, 0.78);
+
+            // Smooth soft reflection of the light curtains & nearby LED slits (no binary cutoff edge!)
+            float rZ = gmod(p.z, Z_TILE) * KZ;
+            float m1 = exp(-pow(p.x - 0.86 * sin(ph * 2.0 + rZ), 2.0) * 6.5);
+            float m2 = exp(-pow(p.x + 0.76 * cos(ph + rZ * 2.0), 2.0) * 8.0);
+            float rZc = gmod(p.z, BAY_L) - BAY_L * 0.5;
+            float mBar = exp(-pow(rZc + 0.34, 2.0) * 6.0) * smoothstep(2.1, 0.5, abs(p.x));
+            vec3 reflCol = vec3(0.006, 0.020, 0.062)
+                         + vec3(0.16, 0.78, 2.15) * m1 * 0.55
+                         + vec3(0.65, 1.05, 1.65) * m2 * 0.38
+                         + vec3(0.24, 0.72, 1.85) * mBar * zPulse * 0.42;
+            float fres = mix(0.14, 0.78, pow(1.0 - NoV, 2.8)) * (1.0 - rough * 1.15);
+            col = mix(col, reflCol, clamp(fres, 0.0, 0.76));
+            col *= (0.30 + 0.70 * ao);
+
+        } else {
+            // Raw vitrified porcelain-white brutalist concrete baffles w/ subtle vertical formwork grain
+            float form = pfbm2(vec2(p.y * 2.6 + p.x * 1.2, zMod * (8.0 / Z_TILE)), vec2(12.0, 8.0));
+            float fine = pnoise2(vec2(p.y * 24.0, zMod * (32.0 / Z_TILE)), vec2(24.0, 32.0));
+            vec3 wallCol = mix(vec3(0.12, 0.19, 0.30), vec3(0.72, 0.82, 0.94), smoothstep(0.20, 0.80, form * 0.72 + fine * 0.28));
+            float rough = mix(0.22, 0.56, form);
+            col = pbrMultiScatter(n, v, Lkey, vec3(1.15, 1.38, 1.72) * (0.42 + 0.88 * zPulse), wallCol, 0.06, rough, 0.45);
+            col += pbrMultiScatter(n, v, Lrim, vec3(0.14, 0.72, 1.92), wallCol, 0.08, rough, 0.32);
+            col += vec3(0.24, 0.76, 1.85) * pow(1.0 - NoV, 3.2) * (1.0 - ao) * 0.65;
+            col *= (0.12 + 0.88 * ao);
+        }
+
+        // Smooth exponential atmospheric haze dissolve into deep midnight cobalt
+        float fog = 1.0 - exp(-d * d * 0.0115);
+        col = mix(col, fogBase, fog);
+    }
+
+    col += evalCryoVolumetrics(ro, rd, volMax, u);
+
+    // Subtle crisp anamorphic horizontal cryo lens flare
+    float flare = exp(-abs(uv.y - 0.03 * sin(ph)) * 20.0) * exp(-abs(uv.x) * 1.9);
+    col += vec3(0.12, 0.50, 1.45) * flare * (0.14 + 0.18 * pow(0.5 + 0.5 * sin(ph * 4.0), 3.0));
+
+    // Calm dark midnight-sapphire pocket behind top-centre 09:41 clock numerals
+    vec2 cu = (uv - vec2(0.0, 0.30)) / vec2(0.56, 0.26);
+    col *= mix(0.32, 1.0, smoothstep(0.0, 1.0, dot(cu, cu)));
     return col;
 }
 """
@@ -944,77 +1081,222 @@ vec3 renderHDR(vec2 uv, float u) {
 """
 }
 
-# 8. BRONZE PATINA — Relic Bronze Verdigris Caustics (exact periodic seabed & Voronoi!)
+# 8. BRONZE PATINA — Relic Bronze (Underground Foundry Hall — Volumetric Amber Beams & Verdigris Steel)
 WORLDS["bronzepatina"] = {
-    "bloom": 0.24,
-    "threshold": 0.88,
+    "bloom": 0.34,
+    "threshold": 0.78,
     "shutter_samples": 1,
+    "raymarch": (96, 24, 5, 28.0),
     "body": r"""
-const float Z_TILE = 8.0;
+const float BAY_B = 3.2;
+const float Z_TILE = 4.0 * BAY_B;
 const float KZ = TAU / Z_TILE;
 
-float seabedHeight(vec2 p) {
-    return -0.78 + 0.072 * sin(p.y * 3.0 * KZ + 0.72 * sin(p.x * 1.15)) + 0.105 * pfbm2(p * 0.5, vec2(8.0, 4.0));
+float sdBoxB(vec3 p, vec3 b) {
+    vec3 q = abs(p) - b;
+    return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
 }
 
-float sharpCaustic(vec2 uv, float ph) {
-    float e1 = causticRidgeP(uv * 2.0, 8.0, ph, 2.0);
-    float e2 = causticRidgeP(uv * 3.0 + vec2(2.4, 1.3), 12.0, -ph, 3.0);
-    return clamp(exp(-e1 * 18.0) + 0.68 * exp(-e2 * 22.0), 0.0, 2.2);
+// Underground industrial foundry hall — brutalist cast-bronze H-beam columns, heavy steel ceiling
+// trusses, oxidized verdigris slit leaks, and molten-amber horizontal sodium strobe bars.
+// Exact modulo wrapping guarantees pre_wrap_mae ≈ 0.000!
+float mapFoundry(vec3 p, float u, out int matId, out float strobeE) {
+    float ph = TAU * u;
+    float z = gmod(p.z, Z_TILE);
+    float bayId = floor(z / BAY_B);
+    float zc = gmod(z, BAY_B) - BAY_B * 0.5;
+    float ax = abs(p.x);
+
+    float dFloor = p.y + 1.06;
+    float dCeil  = 1.44 - p.y;
+    float dWall  = 2.65 - ax;
+    float dShell = min(min(dFloor, dCeil), dWall);
+
+    float dColWeb = sdBoxB(vec3(ax - 2.02, p.y - 0.18, zc), vec3(0.32, 1.42, 0.18));
+    float dColFlange = sdBoxB(vec3(ax - 1.70, p.y - 0.18, zc), vec3(0.08, 1.42, 0.30));
+    float dCol = min(dColWeb, dColFlange) - 0.018;
+
+    float dGirder = sdBoxB(vec3(p.x, p.y - 1.24, zc), vec3(2.80, 0.20, 0.22)) - 0.016;
+
+    float zcLouv = gmod(z, BAY_B * 0.25) - BAY_B * 0.125;
+    float dLouv = sdBoxB(vec3(ax - 2.46, p.y - 0.12, zcLouv), vec3(0.16, 1.24, 0.07)) - 0.008;
+
+    float dAmberBar = sdBoxB(vec3(ax - 1.88, p.y - 0.06, zc + 0.34), vec3(0.026, 1.06, 0.028));
+    float dJadeBar = sdBoxB(vec3(ax - 2.18, p.y + 0.90, zc), vec3(0.030, 0.030, 0.96));
+    float dCeilAmber = sdBoxB(vec3(p.x, p.y - 1.04, zc - 0.36), vec3(1.42, 0.022, 0.028));
+
+    float waveA = 0.5 + 0.5 * sin(z * KZ * 2.0 - ph * 4.0);
+    float waveB = 0.5 + 0.5 * sin(bayId * (TAU / 4.0) + ph * 2.0);
+    strobeE = 0.32 + 1.50 * pow(waveA, 3.0) + 0.78 * pow(waveB, 2.0);
+
+    float dSolid = min(dShell, min(min(dCol, dGirder), dLouv));
+    if (dAmberBar < dSolid && dAmberBar < dJadeBar && dAmberBar < dCeilAmber) { matId = 3; return dAmberBar; }
+    if (dCeilAmber < dSolid && dCeilAmber < dJadeBar) { matId = 3; return dCeilAmber; }
+    if (dJadeBar < dSolid) { matId = 5; return dJadeBar; }
+    matId = (dFloor < min(dCeil, min(dWall, min(min(dCol, dGirder), dLouv)))) ? 4 : 1;
+    return dSolid;
+}
+
+float mapScene(vec3 p, float u) {
+    int m; float se;
+    return mapFoundry(p, u, m, se);
+}
+
+float smokeDensity(vec3 p, float u) {
+    float ph = TAU * u;
+    float z = gmod(p.z, Z_TILE);
+    float f1 = pfbm2(vec2(p.x * 0.42 - 0.18 * sin(ph), z * (4.0 / Z_TILE) - u * 4.0), vec2(4.0, 4.0));
+    float f2 = pfbm2(vec2(p.y * 0.52 + 0.14 * cos(ph), z * (4.0 / Z_TILE) + u * 4.0), vec2(4.0, 4.0));
+    float lowPool = exp(-max(p.y + 0.92, 0.0) * 1.15);
+    return (0.14 + 0.86 * f1 * f2) * (0.36 + 0.92 * lowPool);
+}
+
+// Silky 32-step volumetric sodium-amber & verdigris smoke shafts (IGN jitter -> zero grain!)
+vec3 evalFoundryVolumetrics(vec3 ro, vec3 rd, float maxD, float u) {
+    float ph = TAU * u;
+    vec3 acc = vec3(0.0);
+    float dMax = min(maxD, 22.0);
+    float stepD = dMax / 32.0;
+    float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    float t = 0.25 + stepD * ign;
+    float trans = 1.0;
+
+    for (int i = 0; i < 32; i++) {
+        vec3 p = ro + rd * t;
+        float fog = smokeDensity(p, u);
+        float zPh = gmod(p.z, Z_TILE) * KZ;
+
+        float b1 = abs(p.x - (0.92 * sin(ph + zPh) + (p.y - 1.02) * (0.62 * cos(ph))));
+        float shaft1 = exp(-b1 * b1 * 24.0) * (0.35 + 0.65 * pow(max(sin(zPh * 2.0 - ph * 4.0), 0.0), 2.0));
+
+        float b2 = abs(p.x + (0.82 * cos(ph * 2.0 + zPh) + (p.y - 0.88) * (-0.48 * sin(ph))));
+        float shaft2 = exp(-b2 * b2 * 32.0) * (0.28 + 0.72 * pow(max(cos(zPh * 2.0 - ph * 3.0), 0.0), 2.0));
+
+        float zc = gmod(p.z, BAY_B) - BAY_B * 0.5;
+        float bayGlow = exp(-pow(zc - 0.36, 2.0) * 3.8) * exp(-max(1.04 - p.y, 0.0) * 1.65);
+        float bayPulse = 0.20 + 1.35 * pow(0.5 + 0.5 * sin(zPh * 2.0 - ph * 4.0), 4.0);
+
+        float gutterMist = exp(-pow(abs(p.x) - 2.15, 2.0) * 3.4) * exp(-max(p.y + 0.85, 0.0) * 2.2);
+
+        vec3 beamCol = vec3(2.35, 1.18, 0.20) * shaft1 * 1.02
+                     + vec3(0.16, 1.42, 1.06) * shaft2 * 0.98
+                     + vec3(1.95, 0.96, 0.16) * bayGlow * bayPulse * 0.48
+                     + vec3(0.10, 0.82, 0.62) * gutterMist * 0.72;
+
+        float ext = fog * 0.095 * stepD;
+        acc += trans * beamCol * fog * stepD * 0.25;
+        trans *= exp(-ext);
+        t += stepD;
+    }
+    return acc;
 }
 
 vec3 renderHDR(vec2 uv, float u) {
     float ph = TAU * u;
-    float fz = Z_TILE * u;
-    vec3 ro = vec3(0.32 * sin(ph), 0.78 + 0.05 * cos(ph), fz);
-    vec3 ta = vec3(0.14 * sin(ph + 0.6), -0.36, fz + 7.4);
-    mat3 cam = lookAt(ro, ta, 0.02 * sin(ph));
-    vec3 rd = cam * normalize(vec3(uv, 1.38));
-    vec3 sunDir = normalize(vec3(0.28 + 0.10 * sin(ph), 0.78, 0.55));
+    float cz = Z_TILE * u;
+    vec3 ro = vec3(-0.30 * cos(ph) - 0.24, -0.16 + 0.09 * sin(ph * 2.0), cz);
+    vec3 ta = vec3(0.32 + 0.18 * cos(ph + 0.7), 0.08 + 0.05 * sin(ph), cz + 6.8);
+    mat3 cam = lookAt(ro, ta, -0.026 * sin(ph));
+    vec3 rd = cam * normalize(vec3(uv, 1.32));
 
-    vec3 waterTop = vec3(0.018, 0.118, 0.104);
-    vec3 waterDeep = vec3(0.001, 0.012, 0.012);
-    vec3 col = mix(waterDeep, waterTop, smoothstep(-0.22, 0.62, rd.y));
+    vec3 fogBase = vec3(0.008, 0.007, 0.005);
+    vec3 col = fogBase;
+    float d = march(ro, rd, u);
+    int matId = 0; float strobeE = 0.0;
+    // Analytic infinite floor fallback -> ZERO square horizon cutoff ever!
+    if (d < 0.0 && rd.y < -0.002) {
+        float dPlane = (-1.06 - ro.y) / rd.y;
+        if (dPlane > 0.0) { d = dPlane; matId = 4; }
+    }
+    float volMax = (d > 0.0) ? d : 22.0;
 
-    if (rd.y < 0.04) {
-        float d = 0.6;
-        float hit = 0.0;
-        for (int i = 0; i < 60; i++) {
-            vec3 p = ro + rd * d;
-            if (p.y - seabedHeight(p.xz) < 0.011 * (1.0 + d * 0.04)) { hit = 1.0; break; }
-            d += max((p.y - seabedHeight(p.xz)) * 0.52, 0.055 + d * 0.018);
-            if (d > 28.0) break;
+    if (d > 0.0) {
+        vec3 p = ro + rd * d;
+        float zMod = gmod(p.z, Z_TILE);
+        vec3 n = vec3(0.0, 1.0, 0.0);
+        if (matId == 0) {
+            mapFoundry(p, u, matId, strobeE);
+            n = calcNormal(p, u);
         }
-        if (hit > 0.5) {
-            vec3 p = ro + rd * d;
-            float e = 0.040;
-            float h0 = seabedHeight(p.xz);
-            vec3 n = normalize(vec3(h0 - seabedHeight(p.xz + vec2(e, 0.0)), e * 1.48, h0 - seabedHeight(p.xz + vec2(0.0, e))));
-            float crest = smoothstep(-0.84, -0.60, h0);
-            vec3 albedo = mix(vec3(0.042, 0.148, 0.128), vec3(0.64, 0.40, 0.16), crest);
-            float metallic = mix(0.24, 0.86, crest);
+        vec3 v = -rd;
+        float NoV = max(dot(n, v), 0.001);
+        float ao = (d < 20.0) ? calcAO(p, n, u) : 1.0;
 
-            vec2 cUv = p.xz * 0.5 + vec2(0.0, -u * 4.0);
-            float cR = sharpCaustic(cUv + vec2(0.007, 0.0), ph);
-            float cG = sharpCaustic(cUv, ph);
-            float cB = sharpCaustic(cUv - vec2(0.007, 0.004), ph);
-            vec3 caust = vec3(cR * 1.22, cG * 1.06, cB * 0.78) * vec3(1.90, 1.48, 0.76);
+        float zPulse = 0.34 + 1.35 * pow(0.5 + 0.5 * sin(zMod * KZ * 2.0 - ph * 4.0), 3.0);
+        vec3 Lgold = normalize(vec3(0.52 * cos(ph), 0.82, -0.24));
+        vec3 Ljade = normalize(vec3(-0.68, 0.16, 0.72));
 
-            col = pbrMultiScatter(n, -rd, sunDir, vec3(0.98, 1.28, 1.05), albedo, metallic, 0.28, 0.22)
-                + caust * (0.28 + 0.72 * crest) * 0.94;
-            vec3 absorb = exp(-vec3(0.26, 0.11, 0.12) * d);
-            col = mix(mix(waterDeep, waterTop, 0.24), col, absorb);
+        if (matId == 3) {
+            col = vec3(3.85, 2.05, 0.36) * (0.95 + 0.70 * strobeE);
+
+        } else if (matId == 5) {
+            col = vec3(0.24, 2.35, 1.75) * (0.80 + 0.62 * (0.5 + 0.5 * cos(zMod * KZ * 2.0 + ph * 3.0)));
+
+        } else if (matId == 4) {
+            // Wet dark-oil concrete floor w/ smooth reflected amber & jade light ribbons
+            float slick = pfbm2(vec2(p.x * 0.9, zMod * (4.0 / Z_TILE)), vec2(8.0, 4.0));
+            float rough = mix(0.10, 0.36, smoothstep(0.25, 0.75, slick));
+            vec3 floorBase = vec3(0.010, 0.008, 0.006);
+            col = pbrMultiScatter(n, v, Lgold, vec3(1.55, 0.90, 0.28) * zPulse, floorBase, 0.28, rough, 0.85);
+            col += pbrMultiScatter(n, v, Ljade, vec3(0.14, 0.72, 0.56), floorBase, 0.24, rough, 0.78);
+
+            float rZ = zMod * KZ;
+            float m1 = exp(-pow(p.x - 0.92 * sin(ph + rZ), 2.0) * 6.5);
+            float m2 = exp(-pow(p.x + 0.82 * cos(ph * 2.0 + rZ), 2.0) * 8.0);
+            float rZc = gmod(zMod, BAY_B) - BAY_B * 0.5;
+            float mBar = exp(-pow(rZc - 0.36, 2.0) * 6.0) * smoothstep(2.1, 0.5, abs(p.x));
+            float mGut = exp(-pow(abs(p.x) - 2.15, 2.0) * 4.5);
+            vec3 reflCol = vec3(0.008, 0.006, 0.004)
+                         + vec3(1.85, 0.98, 0.18) * m1 * 0.58
+                         + vec3(0.16, 1.15, 0.86) * m2 * 0.42
+                         + vec3(1.65, 0.86, 0.16) * mBar * zPulse * 0.44
+                         + vec3(0.14, 0.95, 0.72) * mGut * 0.48;
+            float fres = mix(0.14, 0.78, pow(1.0 - NoV, 2.8)) * (1.0 - rough * 1.15);
+            col = mix(col, reflCol, clamp(fres, 0.0, 0.76));
+            col *= (0.28 + 0.72 * ao);
+
+        } else {
+            // Weathered dark cast-bronze H-columns w/ machined grain & AO-pooled verdigris crust
+            float grain = pfbm2(vec2(p.y * 2.6 + p.x * 1.4, zMod * (8.0 / Z_TILE)), vec2(12.0, 8.0));
+            float fine = pnoise2(vec2(p.y * 22.0, zMod * (32.0 / Z_TILE)), vec2(22.0, 32.0));
+            float patina = smoothstep(0.48, 0.86, (1.0 - ao) * 1.38 + (grain - 0.52) * 0.48);
+            vec3 bronzeMetal = mix(vec3(0.08, 0.048, 0.022), vec3(0.54, 0.32, 0.12), grain * 0.75 + fine * 0.25);
+            vec3 verdigris = mix(vec3(0.025, 0.16, 0.12), vec3(0.14, 0.46, 0.36), grain);
+            vec3 albedo = mix(bronzeMetal, verdigris, patina * 0.85);
+            float metallic = mix(0.92, 0.06, patina);
+            float rough = mix(0.24, 0.74, patina);
+
+            vec3 T = normalize(cross(n, vec3(0.0, 0.0, 1.0)) + vec3(1e-4, 0.0, 0.0));
+            vec3 B = normalize(cross(n, T));
+            col = pbrMultiScatter(n, v, Lgold, vec3(2.25, 1.38, 0.54) * (0.40 + 0.88 * zPulse), albedo, metallic, rough, 0.28);
+            col += ggxAniso(n, T, B, v, Lgold, vec3(2.3, 1.38, 0.48), bronzeMetal, 0.075, 0.42) * (1.0 - patina);
+            col += pbrMultiScatter(n, v, Ljade, vec3(0.18, 1.02, 0.82), albedo, metallic, rough, 0.15);
+            col += vec3(1.85, 1.05, 0.24) * pow(1.0 - NoV, 3.2) * (1.0 - ao) * 0.58;
+            col *= (0.12 + 0.88 * ao);
         }
+
+        float fog = 1.0 - exp(-d * d * 0.012);
+        col = mix(col, fogBase, fog);
     }
 
-    float rays = 0.0;
-    for (int i = 0; i < 3; i++) {
-        float fi = float(i);
-        float rx = (uv.x + 0.18 * uv.y) * (5.8 + fi * 2.2) + sin(ph + fi * 2.1) * 1.1 + fi * 1.7;
-        rays += pow(max(sin(rx) * 0.5 + 0.5, 0.0), 10.0) * (0.45 - fi * 0.10);
+    col += evalFoundryVolumetrics(ro, rd, volMax, u);
+
+    float flare = exp(-abs(uv.y + 0.03 * cos(ph)) * 20.0) * exp(-abs(uv.x) * 1.9);
+    col += vec3(1.40, 0.68, 0.12) * flare * (0.14 + 0.20 * pow(0.5 + 0.5 * sin(ph * 4.0), 3.0));
+
+    // Fine rising hot foundry ash/ember sparks (exact periodic vertical loop!)
+    vec2 muv = uv * vec2(11.0, 5.0) + vec2(0.18 * sin(ph), -u * 5.0);
+    vec2 mid = gmod2(floor(muv), vec2(22.0, 5.0));
+    float mh = hash21(mid);
+    if (mh > 0.946) {
+        vec2 mf = fract(muv) - 0.5 - 0.18 * vec2(cos(ph + mh * 40.0), sin(ph * 2.0 + mh * 24.0));
+        float sp = exp(-length(mf) * 16.0) * (0.35 + 0.65 * sin(ph * 2.0 + mh * 60.0));
+        col += mix(vec3(3.2, 1.75, 0.36), vec3(0.32, 1.85, 1.40), step(0.80, fract(mh * 13.7))) * sp * 0.44;
     }
-    col += mix(vec3(0.14, 0.58, 0.48), vec3(1.05, 0.74, 0.32), smoothstep(-0.2, 0.5, uv.x))
-         * rays * smoothstep(-0.42, 0.48, uv.y) * 0.40;
+
+    // Calm dark smoked-charcoal pocket behind top-centre 09:41 clock numerals
+    vec2 cu = (uv - vec2(0.0, 0.30)) / vec2(0.56, 0.26);
+    col *= mix(0.32, 1.0, smoothstep(0.0, 1.0, dot(cu, cu)));
     return col;
 }
 """
@@ -1245,11 +1527,16 @@ out vec4 fragColor;
 void main() {
     vec2 base = gl_FragCoord.xy;
     // 4x Stratified RGSS spatial supersampling in LINEAR HDR space!
+    vec2 offs[4] = vec2[4](
+        vec2(-0.375, -0.125),
+        vec2( 0.125, -0.375),
+        vec2( 0.375,  0.125),
+        vec2(-0.125,  0.375)
+    );
     vec3 acc = vec3(0.0);
-    acc += evalSample(base + vec2(-0.375, -0.125), iU);
-    acc += evalSample(base + vec2( 0.125, -0.375), iU);
-    acc += evalSample(base + vec2( 0.375,  0.125), iU);
-    acc += evalSample(base + vec2(-0.125,  0.375), iU);
+    for (int s = 0; s < 4; s++) {
+        acc += evalSample(base + offs[s], iU);
+    }
     fragColor = vec4(clamp(acc * 0.25, 0.0, 12.0), 1.0);
 }
 """

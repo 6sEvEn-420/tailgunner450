@@ -41,6 +41,10 @@ All notable changes to TailGunner are recorded here. The format follows
 
 ### Changed
 
+- **Porcelain Ice** (`cobaltcrest`) and **Relic Bronze** (`bronzepatina`) got new films, posters
+  and card crops: a cryo-concrete brutalist hall with cobalt laser curtains, and a cast-bronze
+  foundry hall with sodium strobes and verdigris gutter lights. The other nine films are
+  unchanged; the hero chips, focus points and motion labels follow the new art.
 - Stick volume-mode feedback moved from text toasts to the volume-mode pill (the old Enter, step
   readout and hint toasts are gone). `Media: Up=Play/Pause, Down=Volume`, the Media-mode
   "Play/pause: press stick Up" hint and the "Media volume unavailable / fixed / failed" toasts are
