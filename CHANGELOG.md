@@ -65,6 +65,11 @@ All notable changes to TailGunner are recorded here. The format follows
 
 ### Fixed
 
+- **Hidden-display teardown order:** the helper now releases the hidden virtual display (after a
+  200 ms settle) before `RideService` closes its `ImageReader` output surface; previously the
+  surface closed first and SurfaceFlinger could be left presenting a virtual display into an
+  abandoned surface. The helper also writes a create/release breadcrumb to
+  `/data/local/tmp/tailgunner450.display` for future system-crash triage.
 - **Quick launch on Dual Apps / work-profile phones:** when the quick-launch app (Spotify here)
   also exists in a Dual Apps or work-profile copy, a direct `startActivity` opened Android's
   Personal/Work chooser instead of the app. Quick launch now goes through the Shizuku helper's

@@ -80,6 +80,10 @@ public class PrivilegedService extends IDashPrivileged.Stub {
     private static final String PIP_JOURNAL = JOURNAL_DIR + "/tailgunner450.pip";
     private static final String LAYERS_JOURNAL = JOURNAL_DIR + "/tailgunner450.layers";
     private static final String LAYERS_UI = JOURNAL_DIR + "/tailgunner450.layers.ui.xml";
+    /** Breadcrumb (wall clock, survives a framework restart): last hidden-display create/release. */
+    private static final String DISPLAY_JOURNAL = JOURNAL_DIR + "/tailgunner450.display";
+    /** Pause around releasing the hidden display so SurfaceFlinger's offloaded composition settles. */
+    private static final long DISPLAY_SETTLE_MS = 200L;
 
     private static final Pattern DISPLAY_ID = Pattern.compile("displayId=(\\d+)");
     private static final Pattern MAPS_TASK = Pattern.compile("taskId=(\\d+): com\\.google\\.android\\.apps\\.maps/");
@@ -155,6 +159,8 @@ public class PrivilegedService extends IDashPrivileged.Stub {
             if (display != null) {
                 display.release();
                 display = null;
+                // Give the old display's offloaded composition a moment before a new one replaces it.
+                SystemClock.sleep(DISPLAY_SETTLE_MS);
             }
             if (surface == null || width <= 0 || height <= 0) return -1;
             DisplayManager dm = newDisplayManager(shellContext());
@@ -209,6 +215,7 @@ public class PrivilegedService extends IDashPrivileged.Stub {
             displayHeight = height;
             Log.i(TAG, "hidden display created: id=" + id + " " + width + "x" + height + "@" + refreshHz
                     + "Hz flags=0x" + Integer.toHexString(usedFlags) + " dpi=" + dpi);
+            writeJournal(DISPLAY_JOURNAL, "created id=" + id + " at " + System.currentTimeMillis());
             return id;
         } catch (Throwable t) {
             Log.e(TAG, "createDisplay", t);
@@ -961,11 +968,22 @@ public class PrivilegedService extends IDashPrivileged.Stub {
         }
         restorePip();
         if (display != null) {
+            int id = -1;
+            try {
+                if (display.getDisplay() != null) id = display.getDisplay().getDisplayId();
+            } catch (Exception ignored) {
+            }
+            // Let any in-flight offloaded composition frame finish before the virtual display goes
+            // away: SurfaceFlinger presents GPU-composited virtual displays on a background thread.
+            writeJournal(DISPLAY_JOURNAL, "releasing id=" + id + " at " + System.currentTimeMillis());
+            SystemClock.sleep(DISPLAY_SETTLE_MS);
             try {
                 display.release();
             } catch (Exception ignored) {
             }
             display = null;
+            writeJournal(DISPLAY_JOURNAL, "released id=" + id + " at " + System.currentTimeMillis());
+            Log.i(TAG, "hidden display released: id=" + id);
         }
     }
 

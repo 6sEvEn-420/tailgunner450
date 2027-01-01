@@ -146,6 +146,13 @@ trigger phrases), instruction parsing in `NavParser.kt`, glyph drawing in `Maneu
   its frames (the live map visibly stopped while the rest of the app kept running) and the window
   lost focus. `OWN_DISPLAY_GROUP` must not be set: Android's separate-timeout logic folds such a
   display back into the primary group, which also drops never-blank.
+- **Hidden-display teardown order and breadcrumb** — the helper releases the virtual display
+  (after a 200 ms settle for SurfaceFlinger's offloaded GPU composition) before `RideService`
+  closes the `ImageReader` surface that was its output; closing the surface first left
+  SurfaceFlinger presenting a virtual display into an abandoned buffer queue and invited a
+  compositor crash. The helper logs `hidden display created/released: id=…` and keeps the last
+  create/release (display id + wall-clock time) in `/data/local/tmp/tailgunner450.display`, so a
+  later SurfaceFlinger tombstone can be matched to our display.
 - **Crop and picture sharpness (1.5× supersampling)** — the hidden display is 2400×1140 at
   210 dpi instead of 1600×760 at 140 dpi: the same 1600×760 dp layout (Maps draws the same UI
   geometry at the same positions), but with 1.5× as many pixels on each axis, so Maps' own

@@ -673,9 +673,10 @@ class RideService : Service() {
         val sender = rtpSender
         rtpSender = null
         runCatching { sender?.stop() }
+        // The hidden display's output surface stays open until the helper has released the display
+        // further down; closing it first would leave SurfaceFlinger composing into a dead surface.
         val r = reader
         reader = null
-        runCatching { r?.close() }
         videoRtp = null
         engineThread = null
         renderThread = null
@@ -717,6 +718,9 @@ class RideService : Service() {
         helperConn = null
         shizukuArgs = null
         if (conn != null && args != null) runCatching { Shizuku.unbindUserService(args, conn, true) }
+        // The helper released the hidden display (or there never was one): now its ImageReader
+        // output surface can go too.
+        runCatching { r?.close() }
 
         runCatching { stopCompanions() }
         runCatching { FakeDash.stop() }
@@ -886,15 +890,19 @@ class RideService : Service() {
             runCatching { l?.stop() }
             runCatching { enc?.release() }
             runCatching { sender?.stop() }
-            runCatching { rr?.close() }
             if (current) {
-                // Only clear fields that still point at our objects.
+                // Only clear fields that still point at our objects. `reader` stays set: it is the
+                // hidden display's output surface, so teardown closes it only after the helper has
+                // released the display (closing the surface first leaves SurfaceFlinger composing
+                // the virtual display into an abandoned buffer queue).
                 if (link === l) link = null
                 if (encoder === enc) encoder = null
                 if (rtpSender === sender) rtpSender = null
-                if (reader === rr) reader = null
                 videoRtp = null
                 main.post { if (myGen == rideGen) finishRide() }
+            } else {
+                // A newer ride owns the service fields; our reader is not referenced anywhere else.
+                runCatching { rr?.close() }
             }
         }
     }
