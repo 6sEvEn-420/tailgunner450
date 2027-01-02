@@ -122,7 +122,7 @@ See [`docs/BRAND.md`](docs/BRAND.md) for the build pipeline.
 ## Theme pack
 
 All eleven Guerrilla 450 factory colour loops are built offline from [`design/theme-videos/`](design/theme-videos/)
-(`47.74 MB` across 11 MP4s, `5.19 MB` across 11 lossless poster PNGs, stored uncompressed in
+(`51.93 MB` across 11 MP4s, `5.30 MB` across 11 lossless poster PNGs, stored uncompressed in
 `app/src/main/res/raw/`).
 
 <p align="center">

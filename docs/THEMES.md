@@ -33,18 +33,18 @@ no crossfade blur or jump.
 | Theme | Factory finish | Film / scene | Motion chip | MP4 size |
 | --- | --- | --- | --- | ---: |
 | **Blue Hour** *(default)* | Twilight Blue (2026 Dash) | Optical Gyroid — smoked-sapphire minimal-surface glass vault with champagne-gold rim | Infinite Glass | `2.30 MB` |
-| **Porcelain Ice** | Brava Blue (Flash) | Brutalist cryo-concrete hall, cobalt LED slits, volumetric dry-ice laser curtains | Infinite Haze | `2.73 MB` |
+| **Porcelain Ice** | Brava Blue (Flash) | Gerstner ocean swell, porcelain foam, cobalt subsurface light | Infinite Swell | `2.48 MB` |
 | **Hornet Voltage** | Yellow Ribbon (Flash) | Stealth Carbon Turbine Array — faceted octagonal stators, hazard-gold bevels | Infinite Torque | `4.14 MB` |
 | **Ember Noir** | Playa Black (Dash) | Obsidian volcanic beach, caldera horizon glow, drifting embers | Infinite Tide | `1.08 MB` |
 | **Molten Gilt** | Gold Dip (Dash) | Curl-warped liquid gold over deep oxblood clearcoat lacquer | Infinite Gold | `5.81 MB` |
 | **Liquid Chrome** | Smoke Silver (Analogue) | CNC brushed-titanium airfoil louvers with sweeping studio reflections | Infinite Chrome | `5.05 MB` |
-| **Relic Bronze** | Peix Bronze | Cast-bronze foundry hall, sodium-amber strobe slits, verdigris gutter lights, smoke beams | Infinite Foundry | `2.79 MB` |
+| **Relic Bronze** | Peix Bronze | Cymatic wave interference, liquid bronze metal, verdigris nodes, synth traces | Infinite Wave | `8.78 MB` |
 | **Moss & Ash** | Shadow Ash Green | Layered parallax monsoon ridges veiled in drifting mist | Infinite Mist | `0.71 MB` |
 | **Acid Bloom** | Apex Green (2026 Apex) | Hyperbolic emerald crystal cathedral — 6-fold mirrored dual-gyroid + iridescent plasma | Infinite Trip | `13.79 MB` |
 | **Redline Heat** | Apex Red (2026 Apex) | Midnight GP rumble kerb, rain-slick asphalt, brake-light ribbons | Infinite Apex | `1.38 MB` |
 | **Graphite Pulse** | Apex Black (2026 Apex) | Diagonal 2×2 twill stealth carbon matrix with sweeping crimson laser scan | Infinite Scan | `6.40 MB` |
 
-Total theme pack: **`46.19 MB`** across 11 MP4 loops + **`5.21 MB`** across 11 poster PNGs (plus
+Total theme pack: **`51.93 MB`** across 11 MP4 loops + **`5.30 MB`** across 11 poster PNGs (plus
 card crops and circular marks for `bluehour` and `quicksilver`). See
 [`design/theme-videos/pack/manifest.json`](../design/theme-videos/pack/manifest.json) for SHA-256
 hashes and seam verification metrics, and [`PLAY_STORE.md`](PLAY_STORE.md) for asset-delivery options.

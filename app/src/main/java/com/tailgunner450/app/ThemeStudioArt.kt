@@ -29,11 +29,11 @@ object ThemeStudioArt {
 
     /** Per-theme cinema world descriptors shown as chips in the active theme hero. */
     fun chips(id: String): List<String> = when (id) {
-        "cobaltcrest" -> listOf("Brutalist Hall", "Cryo Lasers", "Cobalt Haze", "Wet Concrete")
+        "cobaltcrest" -> listOf("Gerstner Ocean", "Porcelain Foam", "Cobalt SSS", "Dawn Glints")
         "waspseason" -> listOf("Turbine Array", "Forged Carbon", "Hazard Gold", "Anodized Edge")
         "playanoir" -> listOf("Obsidian Sand", "Thin-Film Sheen", "Caldera Glow", "Glass Tide")
         "gildedember" -> listOf("Anisotropic Gold", "Curl Lacquer", "Crimson Rim", "AgX Studio")
-        "bronzepatina" -> listOf("Foundry Hall", "Sodium Strobe", "Verdigris Slit", "Smoke Beams")
+        "bronzepatina" -> listOf("Cymatic Field", "Liquid Bronze", "Verdigris Node", "Synth Traces")
         "ashfall" -> listOf("Layered Ridges", "Valley Mist", "Sage Canopy", "Overcast Sun")
         "acidcanopy" -> listOf("Hyperbolic Vault", "Warp Plasma", "Iridescent Prism", "Acid Lime")
         "scarletapex" -> listOf("GP Rumble Kerb", "Rain Asphalt", "Brake Ribbons", "Floodlight Mist")
@@ -43,11 +43,11 @@ object ThemeStudioArt {
 
     /** Focal point inside the 1052x600 stage (synced with render_worlds.py). */
     fun focus(id: String): Focus = when (id) {
-        "cobaltcrest" -> Focus(0.50f, 0.54f)
+        "cobaltcrest" -> Focus(0.52f, 0.62f)
         "waspseason" -> Focus(0.50f, 0.54f)
         "playanoir" -> Focus(0.50f, 0.62f)
         "gildedember" -> Focus(0.52f, 0.55f)
-        "bronzepatina" -> Focus(0.50f, 0.56f)
+        "bronzepatina" -> Focus(0.50f, 0.52f)
         "ashfall" -> Focus(0.50f, 0.56f)
         "acidcanopy" -> Focus(0.50f, 0.50f)
         "scarletapex" -> Focus(0.50f, 0.62f)

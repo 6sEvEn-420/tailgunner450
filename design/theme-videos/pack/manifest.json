@@ -17,16 +17,15 @@
     "cobaltcrest": {
       "mp4": "cobaltcrest.mp4",
       "png": "cobaltcrest.png",
-      "mp4_bytes": 2859244,
-      "png_bytes": 487975,
-      "sha256": "1578B638F6E12BE18FA8D5E968DEF6D1D4109A825069178C123EF85DCAE6BD05",
+      "mp4_bytes": 2597985,
+      "png_bytes": 362710,
+      "sha256": "14AB1F122FCA108D64B1A0AFCE82C6584B13ACA65E03C5B29B3EDCB08C772FAF",
       "hdr_buffer": "RGBA16F",
-      "pre_wrap_mae": 0.0009,
-      "step_mae": 2.238,
-      "post_encode_seam_mae": 2.957,
-      "motion_mid_mae": 35.11,
+      "pre_wrap_mae": 0.0,
+      "post_encode_seam_mae": 2.163,
+      "motion_mid_mae": 16.85,
       "min_luma": 0,
-      "max_luma": 245
+      "max_luma": 246
     },
     "waspseason": {
       "mp4": "waspseason.mp4",
@@ -85,16 +84,16 @@
     "bronzepatina": {
       "mp4": "bronzepatina.mp4",
       "png": "bronzepatina.png",
-      "mp4_bytes": 2928522,
-      "png_bytes": 439668,
-      "sha256": "6746CC9D2B2A0DAD9660271D8655CD2693D29E2D1B0D412B0907375F4E656FC4",
+      "mp4_bytes": 9208173,
+      "png_bytes": 656859,
+      "sha256": "A983F41927DFA38F3B872671C5E003BFD92F403E8A0EA549C31EFB4D2893D7D4",
       "hdr_buffer": "RGBA16F",
-      "pre_wrap_mae": 0.0025,
-      "step_mae": 3.025,
-      "post_encode_seam_mae": 3.764,
-      "motion_mid_mae": 30.96,
+      "pre_wrap_mae": 0.0026,
+      "step_mae": 10.855,
+      "post_encode_seam_mae": 11.492,
+      "motion_mid_mae": 43.28,
       "min_luma": 0,
-      "max_luma": 252
+      "max_luma": 255
     },
     "ashfall": {
       "mp4": "ashfall.mp4",
