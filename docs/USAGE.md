@@ -30,35 +30,36 @@
    **Start ride**. The first time Android shows its Wi-Fi picker for the dash AP — pick it. The
    dash's SSID/BSSID are remembered for instant reconnects; **Forget dash Wi-Fi** in Setup clears it.
 2. The dash shows the home screen (clock, now playing, phone battery, link state) once streaming.
-3. **First ride in a Google Maps session (about 2 s with the Maps Layers shortcut, about 11–17 s
-   without it; phone only):** if Maps is not already navigating and this Maps process has not been
-   prepared yet, TailGunner briefly brings Maps' browse screen to the front on the phone and
-   switches on Maps' **Traffic** and **Raised buildings** layers. It taps **Layers**, toggles only
-   whichever of the two is off, confirms both are on, closes the menu and logs `maps layers: …`.
-   With the shortcut enabled the app process reads the node tree and taps in-process; without it
-   the helper reads and taps with `uiautomator`. Keep the phone unlocked and leave it alone until
-   Maps is back on its browse screen (normally its normal route-planning view with the Layers
-   button visible), then start **two-wheeler** navigation in Maps as usual. On later rides with the
-   same Maps process this check is skipped in about a tenth of a second without touching the
-   screen. If Maps is already navigating when you tap **Start ride**, the app leaves Maps unchanged
-   — Maps has no Layers menu during navigation.
-4. Open Google Maps (if it is not already in front from step 3) and start **two-wheeler**
-   navigation. The notification listener sees the navigation notification and the app moves Maps
-   to the hidden display, resumes it, and projects the crop around the rider arrow. When navigation
-   ends, Maps is handed back to the phone. The hand-off is verified at every step: a take-over only
-   counts once the system task list shows Maps on the hidden display, a brief missing-notification
-   blip of up to 2.5 s is ignored before handing Maps back, and a failed move falls back to the
-   theme home and pauses automatic retries after one short retry (until navigation restarts or
-   **Project Maps now** is tapped) instead of pulling Maps to the foreground in a loop.
-   - **Live view** is on by default: Maps is projected in its tilted 3D heading-up guidance, with
-     live traffic and raised buildings (switched on as in step 3). If it slips into 2D north-up /
-     route overview, the app notices the dark **N** on Maps' compass button and taps the compass on
-     the hidden display to return to 3D heading-up. Turn **Live view** off in Setup to leave Maps'
-     view exactly as it is on the phone.
+3. **Start ride leaves Google Maps alone.** TailGunner never opens, launches or brings up Maps on
+   the phone. When you are ready, open Google Maps yourself and start **two-wheeler** navigation.
+   Automatic projection is armed only once Maps has actually been in front on the phone during
+   this ride, so a leftover navigation notification from an earlier trip does nothing when you
+   tap **Start ride** — the app stays on TailGunner and the dash stays on its home screen.
+   Starting guidance on the phone during the ride (after the first few seconds) arms it too, even
+   if you lock the screen straight away.
+4. Once the navigation notification is active, the app moves Maps to the hidden display, resumes
+   it there (never in front of you on the phone), and projects the crop around the rider arrow.
+   When navigation ends, Maps is handed back to the phone. The hand-off is verified at every
+   step: a take-over only counts once the system task list shows Maps on the hidden display, a
+   brief missing-notification blip of up to 2.5 s is ignored before handing Maps back, and a
+   failed move falls back to the theme home and pauses automatic retries after one short retry
+   (until navigation restarts or **Move maps to the dash** is tapped) instead of relaunching
+   Maps in a loop.
+   - **Layers (optional shortcut):** with the **Maps Layers shortcut** enabled in Setup →
+     Permissions, the first time you open Maps in a Maps process (while not navigating) the app
+     quickly switches on **Traffic** and **Raised buildings**, confirms both, closes the menu and
+     skips the check for the rest of that Maps process. It never opens Maps for this. Without the
+     shortcut Google Maps is left untouched — turn those layers on once in Maps' own Layers menu
+     (Layers → Traffic, and More → Map details → 3D). Maps has no Layers menu while navigating.
+   - **Live view** is on by default: Maps is projected in its tilted 3D heading-up guidance. If it
+     slips into 2D north-up / route overview, the app notices the dark **N** on Maps' compass
+     button and taps the compass on the hidden display to return to 3D heading-up. Turn **Live
+     view** off in Setup to leave Maps' view exactly as it is on the phone.
    - With **Project Maps automatically** switched off in Setup, nothing moves until you tap
-     **Project Maps now** on the Ride tab (while Maps is navigating). **Return Maps to phone** (or
-     the dash's own *Exit navigation?* box, confirmed with the stick) hands it back for the rest of
-     that navigation session; projecting Maps again re-enters navigation on the dash.
+     **Move maps to the dash** on the Ride tab (while Maps is navigating). Even with it on, that
+     button works at once without opening Maps on the phone first. **Return maps to phone** (or
+     the dash's own *Exit navigation?* box, confirmed with the stick) hands it back for the rest
+     of that navigation session; projecting Maps again re-enters navigation on the dash.
    - On the dash's map screen, stick **left/right** zooms the projected map in/out and stick
      **down** quick-launches your chosen music app (on by default; turn it off under **Media → On the dash → Quick-launch from the stick** to restore the old re-centre attempt). With **Follow the
      dash's light/dark theme** on, the phone's night mode follows the dash (Dark = night mode on;
@@ -76,8 +77,16 @@
    cannot stream.
 6. **End ride** in the app or the ride notification action returns Maps to the phone, releases the
    hidden display, restores Maps' Picture-in-Picture setting and puts the phone's night mode back.
-   If the ride is ended during the one-time Layers check, the check stops and closes the Layers
-   menu (its Close button, or Back if it has not been read yet); the next ride re-checks.
+   If the ride is ended during a Layers check (shortcut enabled), the check stops and closes the
+   Layers menu (its Close button, or Back if it has not been read yet); the next ride re-checks.
+
+## Accessibility and haptics
+
+**Setup → Accessibility → Haptic feedback** switches every in-app vibration on or off (on by
+default). It covers taps on buttons, chips, tabs and sliders, the hold-to-confirm ring on End ride
+and the quiet confirmation when a permission is granted. Leaving it off keeps the phone still; the
+ride itself, alerts on the dash and all other controls work exactly the same. Android's own
+touch feedback for the keyboard and system switches is governed by the phone's system settings.
 
 ## Custom wallpapers
 

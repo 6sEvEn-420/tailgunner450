@@ -235,6 +235,18 @@ class RideService : Service() {
     @Volatile private var movingMaps = false
     @Volatile private var manualProject = false
     @Volatile private var manualReturn = false
+    /**
+     * True once Google Maps has been seen in the phone's foreground during this ride. Automatic
+     * projection is armed only after that: a leftover navigation notification at Start ride can
+     * never move Maps onto the hidden display (or open Maps on the phone) on its own.
+     */
+    @Volatile private var riderOpenedMaps = false
+    /** Set once the once-per-ride Layers check reached a final answer; cleared at ride start. */
+    @Volatile private var layersCheckDone = false
+    private var lastPhoneMapsProbe = 0L
+    /** First syncMaps tick of this ride and the nav state it saw, for fresh-navigation arming. */
+    private var monitorStartedAt = 0L
+    private var navActivePrev = false
     /** Tracks whether a real Maps redraw request has produced a genuinely new hidden-display frame. */
     private val mapFreshness = MapFreshnessCore()
     @Volatile private var lastMapsProbe = 0L
@@ -450,6 +462,11 @@ class RideService : Service() {
         debugForceDay = false
         manualProject = false
         manualReturn = false
+        riderOpenedMaps = false
+        layersCheckDone = false
+        lastPhoneMapsProbe = 0L
+        monitorStartedAt = 0L
+        navActivePrev = false
         panelOff = false
         riderDark = false
         telephonyRegistered = false
@@ -529,10 +546,9 @@ class RideService : Service() {
                 helper = h
                 runCatching { h.setClient(Binder()) }
                 if (!optional) {
-                    // Start the once-per-ride Maps Layers check immediately, so it overlaps encoder,
-                    // hidden-display and dash-handshake setup instead of waiting for the monitor to
-                    // start. It runs on the Maps executor and never blocks the engine.
-                    scheduleMapsMove { prepareMapsLayers(h) }
+                    // No Maps work at Start ride: the helper never opens Google Maps on the phone.
+                    // The monitor arms projection once the rider opens Maps themselves, and the
+                    // Layers check runs only on that already-open window.
                     launchEngine(h, false)
                 }
             }
@@ -1519,8 +1535,7 @@ class RideService : Service() {
         // If a previous ride/helper was killed while the phone's night mode was changed, put the
         // rider's original value back before this ride touches anything.
         if (h != null) settlePendingNightMode(h)
-        // The Maps Layers check was already scheduled when the helper connected (before the
-        // engine started), so it overlaps the encoder/display/dash setup and is not repeated here.
+        // Maps is left alone until the rider opens it on the phone; syncMaps() watches for that.
 
         while (running && !Thread.currentThread().isInterrupted) {
             val now = SystemClock.elapsedRealtime()
@@ -1775,14 +1790,11 @@ class RideService : Service() {
     }
 
     /**
-     * Makes sure Google Maps' "Traffic" and "Raised buildings" layers are on for this ride's
-     * projected navigation. Maps forgets "Raised buildings" whenever its process restarts and only
-     * exposes the toggles on its browse screen, so the helper briefly opens Maps on the phone once
-     * per Maps process (it returns "already on" without touching the screen on later rides).
-     * When the rider has enabled the Maps-only accessibility shortcut, its binder is handed to the
-     * helper for an in-process check that takes a couple of seconds; without it the helper's
-     * uiautomator routine runs unchanged. If navigation is already running when the ride starts,
-     * Maps has no Layers menu to use, so it is left alone. Never blocks or fails the ride.
+     * Makes sure Google Maps' "Traffic" and "Raised buildings" layers are on, but only on a Maps
+     * window the rider already has in front on the phone: the helper never launches Maps. The
+     * check runs on the maps executor, off the render and monitor loops. If navigation is already
+     * running when it gets its turn, Maps has no Layers menu to use, so it is left alone. Never
+     * blocks or fails the ride.
      */
     private fun prepareMapsLayers(h: IDashPrivileged) {
         if (!running) return
@@ -1790,17 +1802,68 @@ class RideService : Service() {
             Log.i(TAG, "maps layers: navigation is already running; leaving Google Maps unchanged")
             return
         }
+        // Only the rider-enabled Maps Layers accessibility shortcut may touch Maps' UI. Without
+        // it the app leaves Google Maps completely alone: no coordinate taps on a screen the
+        // rider is using, and never opening Maps. The Live view note explains the manual toggle.
         val shortcut = MapsLayersAccessibilityService.automationBinder()
+        if (shortcut == null) {
+            Log.i(TAG, "maps layers: shortcut is off; leaving Google Maps untouched")
+            layersCheckDone = true
+            return
+        }
         runCatching { h.setLayersAutomation(shortcut) }
             .onFailure { Log.w(TAG, "maps layers: could not register accessibility shortcut: ${it.message}") }
         val r = runCatching { h.ensureMapsLayers() }.getOrElse { "error: ${it.message}" }
         if (r.startsWith("error")) Log.w(TAG, "maps layers: $r") else Log.i(TAG, "maps layers: $r")
+        // "not in front" means the rider left Maps before the check started: try again next time
+        // they open it. Any other answer (including "not browsing") is final for this ride.
+        if (r != "not in front" && r != "cancelled" && r != "busy") layersCheckDone = true
     }
 
     private fun syncMaps(h: IDashPrivileged) {
         if (movingMaps) return
         val nav = CompanionBus.nav.value
         val now = SystemClock.elapsedRealtime()
+
+        // A navigation notification that becomes active during the ride (after the settle
+        // window) is a navigation the rider started themselves; arm projection even if they
+        // locked the screen before the foreground probe below could see Maps. A notification
+        // already active at Start ride, or delivered as the listener connects, never counts.
+        if (monitorStartedAt == 0L) {
+            monitorStartedAt = now
+            navActivePrev = nav.active
+        } else {
+            if (!riderOpenedMaps &&
+                MapsHandoff.freshNavArmsProjection(nav.active, navActivePrev, now - monitorStartedAt)
+            ) {
+                riderOpenedMaps = true
+                Log.i(TAG, "maps hand-off: navigation started during the ride; auto-projection armed")
+            }
+            navActivePrev = nav.active
+        }
+
+        // Rider-opened gate: automatic projection arms only after Google Maps has been seen in the
+        // phone's foreground during this ride, and the Layers check runs only on that already-open
+        // window. Until both are settled this polls the helper slowly (2 s) while the screen is on;
+        // afterwards, or with the screen off, it stops. So a ride with Maps on the dash, Maps
+        // untouched, or Ride Lock holding the panel off does no repeated Maps probing.
+        val interactive = runCatching { getSystemService(PowerManager::class.java).isInteractive }.getOrDefault(true)
+        if (!simulatorMode && !mapsOnDash && interactive && (!riderOpenedMaps || !layersCheckDone) &&
+            now - lastPhoneMapsProbe >= MapsHandoff.PHONE_PROBE_INTERVAL_MS
+        ) {
+            lastPhoneMapsProbe = now
+            val foreground = runCatching { h.mapsOnPhoneForeground() }.getOrDefault(false)
+            if (foreground) {
+                if (!riderOpenedMaps) {
+                    riderOpenedMaps = true
+                    Log.i(TAG, "maps hand-off: rider opened Google Maps on the phone; auto-projection armed")
+                }
+                if (MapsHandoff.mayCheckLayers(foreground, nav.active, mapsOnDash, layersCheckDone)) {
+                    scheduleMapsMove { prepareMapsLayers(h) }
+                }
+            }
+        }
+
         if (nav.active) {
             navSeenActive = true
             navInactiveSince = 0L
@@ -1817,10 +1880,15 @@ class RideService : Service() {
                 mapsRetryAt = 0L
             }
         }
-        val allowed = AppSettings.current.autoProject || manualProject
         when {
             nav.active && !mapsOnDash -> {
-                if (!allowed || manualReturn) return
+                val mayProject = MapsHandoff.mayProject(
+                    autoProject = AppSettings.current.autoProject,
+                    manualProject = manualProject,
+                    manualReturn = manualReturn,
+                    riderOpenedMaps = riderOpenedMaps
+                )
+                if (!mayProject) return
                 if (!MapsHandoff.autoRetriesLeft(mapsMoveFailures)) return
                 if (now < mapsRetryAt) return
                 if (now - lastMapsProbe < 1200) return
@@ -1970,7 +2038,7 @@ class RideService : Service() {
 
     private fun takeOver(h: IDashPrivileged) {
         try {
-            var task = mapsTask(h)
+            val task = mapsTask(h)
             if (task == null) {
                 Log.i(TAG, "maps hand-off: Google Maps task is not listed; will retry")
                 return
@@ -1985,26 +2053,10 @@ class RideService : Service() {
                 failMapsTakeOver("Google Maps task ${task.first} is on display ${task.second}, not the phone or $displayId")
                 return
             }
-            // Maps that went to the background before the move draws only black on a hidden display.
-            // Bring it to the front on the phone first (like tapping its icon), then move the task.
-            runCatching { h.launchMaps(0) }
-            SystemClock.sleep(1200)
-            if (!running) return
-            task = mapsTask(h)
-            if (task == null) {
-                Log.i(TAG, "maps hand-off: Google Maps task is not listed after launch; will retry")
-                return
-            }
-            if (task.second == displayId) {
-                mapsMoveFailures = 0
-                mapsRetryAt = 0L
-                markMapsOnDash()
-                return
-            }
-            if (task.second != 0) {
-                failMapsTakeOver("Google Maps task ${task.first} moved to display ${task.second} before hand-off")
-                return
-            }
+            // Never bring Maps to the phone's foreground here: the rider is where they chose to be
+            // (TailGunner or the launcher), and taking Maps over must not flash it on the phone.
+            // Move the task as it is; resumeMaps() then starts it on the hidden display, which is
+            // also what makes a task that was in the background draw there.
             if (!moveMapsTask(h, task.first, displayId)) {
                 failMapsTakeOver("Google Maps task ${task.first} did not move to hidden display $displayId")
                 return
@@ -2045,9 +2097,9 @@ class RideService : Service() {
 
     /**
      * A failed take-over must not leave [mapsOnDash] true (the dash flashed to Maps and back) and
-     * must not be retried every few seconds (which pulled Maps to the phone's foreground in a
-     * loop). Drop to the theme home and wait with growing backoff; the monitor loop retries after
-     * [mapsRetryAt] while navigation guidance is still active.
+     * must not be retried every few seconds (each attempt holds the Maps executor for the move
+     * timeout and keeps the dash cycling). Drop to the theme home and wait with growing backoff;
+     * the monitor loop retries after [mapsRetryAt] while navigation guidance is still active.
      */
     private fun failMapsTakeOver(why: String) {
         mapsMoveFailures = (mapsMoveFailures + 1).coerceAtMost(MapsHandoff.MAX_AUTO_ATTEMPTS)

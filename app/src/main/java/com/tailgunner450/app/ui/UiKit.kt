@@ -77,6 +77,7 @@ import com.tailgunner450.app.DashTheme
 import com.tailgunner450.app.DashThemes
 import com.tailgunner450.app.HorizonStyle
 import com.tailgunner450.app.SkyPattern
+import com.tailgunner450.app.gdHaptic
 
 // ---------------------------------------------------------------- palette
 
@@ -399,7 +400,7 @@ fun SquareIconButton(
                 indication = LocalIndication.current,
                 role = Role.Button
             ) {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                view.gdHaptic(HapticFeedbackConstants.KEYBOARD_TAP)
                 onClick()
             }
             .semantics { this.contentDescription = contentDescription },
@@ -515,7 +516,7 @@ fun PrimaryButton(
     val view = LocalView.current
     Button(
         onClick = {
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            view.gdHaptic(HapticFeedbackConstants.KEYBOARD_TAP)
             onClick()
         },
         modifier = modifier
@@ -710,7 +711,7 @@ fun Chip(
                 enabled = enabled,
                 role = Role.Button
             ) {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                view.gdHaptic(HapticFeedbackConstants.KEYBOARD_TAP)
                 onClick()
             }
             .padding(horizontal = 10.dp, vertical = 9.dp),

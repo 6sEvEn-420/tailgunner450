@@ -26,7 +26,8 @@ import java.util.concurrent.atomic.AtomicReference
  * to com.google.android.apps.maps: the platform only delivers Google Maps events/windows to it,
  * and the code defensively checks the active root's package too.
  *
- * The Shizuku helper still launches Maps and keeps the once-per-Maps-process journal. When this
+ * The Shizuku helper keeps the once-per-Maps-process journal and checks that Google Maps is
+ * already focused on the phone before it runs a check; it never opens Maps itself. When this
  * service is switched on, the helper asks its binder ([IMapsLayersAutomation]) to do the UI part
  * in-process: read the node tree, open Layers with one tap at the control's centre, click the
  * Traffic and Raised buildings check-boxes directly (with a single-tap retry when a control does

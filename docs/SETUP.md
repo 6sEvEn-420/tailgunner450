@@ -16,7 +16,8 @@ see [USAGE.md](USAGE.md); for problems, see [TROUBLESHOOTING.md](TROUBLESHOOTING
   labelled as such.
 - Optional: `READ_PHONE_STATE` + `ANSWER_PHONE_CALLS` for real-call state and the system
   answer/end fallback; battery-optimisation exemption for long rides; the **Maps Layers shortcut**
-  accessibility service (Google Maps only) for the faster Layers check.
+  accessibility service (Google Maps only) that switches on Maps' Traffic and Raised buildings
+  layers when you open Maps yourself; without it the app leaves Google Maps untouched.
 
 ## Build
 
@@ -76,18 +77,21 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md) and [VERIFICATION.md](VERIFICATION.md
    - Location / Nearby devices (for Wi-Fi scanning), Notifications (so the ride notification shows).
    - Optional: Phone state, Answer calls, Battery optimisation exemption.
    - Optional: **Maps Layers shortcut** — tap **Enable** and turn on *TailGunner · Maps layers*
-     in Android's Accessibility screen. The service is scoped to Google Maps only and is used only
-     for the Traffic / Raised buildings check (about 2 s instead of the helper's 11–17 s
-     `uiautomator` routine). Android may grey out Accessibility for a sideloaded app: open
-     **App info → ⋮ → Allow restricted settings**, then enable it. The ride works without it.
+     in Android's Accessibility screen. The service is scoped to Google Maps only and does the
+     Traffic / Raised buildings check the first time you open Maps in a Maps process (about 2 s,
+     on the Maps screen you already have open; it never opens Maps itself). Without it TailGunner
+     never touches Google Maps; turn those layers on once in Maps' own Layers menu. Android may
+     grey out Accessibility for a sideloaded app: open **App info → ⋮ → Allow restricted
+     settings**, then enable it. The ride works without it.
 3. **Dash → Wallpaper**: optionally add photos or a short MP4 to build a live wallpaper playlist for
    the dash (**Add photos** supports multi-select; focus and zoom sliders appear when photos are
    present). **Themes**: pick a palette and clock format.
-4. **Layers are automatic**: nothing to set here. At the first ride start in each Google Maps
-   process the app switches on Google Maps' **Traffic** and **Raised buildings** layers (see
-   [Riding](USAGE.md)), confirms both and leaves Maps in browse mode for you to start navigation.
-   If you want to check them yourself, tap the **Layers** icon (stacked diamonds, top right of the
-   map): the menu has **Traffic** and **Raised buildings** toggles.
+4. **Layers (optional shortcut)**: with the Maps Layers shortcut enabled, the first time you
+   open Google Maps in each Maps process (on its browse screen, not navigating) the app switches
+   on **Traffic** and **Raised buildings**, confirms both and closes the menu. It never opens Maps
+   for you; **Start ride** leaves Google Maps closed. Without the shortcut, turn them on once
+   yourself: tap the **Layers** icon (stacked diamonds, top right of the map) and set
+   **Traffic** and **Raised buildings** (see [Riding](USAGE.md)).
 5. In Google Maps: **profile picture → Settings → Navigation → Color scheme** — pick the one that
    matches how you ride: **Automatic** if you keep the dash theme on **Auto** (both then follow
    local sunset/sunrise), or **Night** if you keep the dash on **Dark** (both always dark). Google

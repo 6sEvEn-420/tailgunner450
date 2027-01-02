@@ -38,9 +38,25 @@ All notable changes to TailGunner are recorded here. The format follows
   rotated/portrait and arbitrary-size cover-crop resampling), `WallpaperBackdrop`, and
   `WallpaperStore` library/migration logic. New tests: `WallpaperPlaybackTest`,
   `WallpaperStoreTest`, `WallpaperLibraryUiTest`, and on-device `WallpaperVideoDeviceTest`.
+- **Accessibility: haptic feedback toggle** in **Setup → Accessibility**. It switches off every
+  in-app vibration at once — buttons, chips, tabs, sliders, the hold-to-confirm ring and the
+  permission-granted confirmation — and defaults to on. `Haptics.kt` (`View.gdHaptic`),
+  `AppSettings.haptics`, `HapticsSettingsTest`.
 
 ### Changed
 
+- **Start ride no longer opens Google Maps, and Maps moves to the dash only after you open it
+  yourself.** The helper can no longer launch Maps on the phone (`launchMaps` refuses display 0),
+  the start-time Layers check is gone, and `takeOver` moves the existing Maps task without a
+  phone-side relaunch. Automatic projection is armed only once Maps has been in the phone's
+  foreground during the ride (`RideService.riderOpenedMaps`, `MapsHandoff.mayProject`), so a
+  leftover navigation notification at Start ride does nothing (nor does one delivered while the
+  notification listener connects during the first 3 s); a navigation that starts later in the
+  ride arms it even if the screen locks before the next foreground probe. **Move maps to the dash**
+  still works on demand. The first-in-process Traffic / Raised buildings check now runs only when the
+  rider has enabled the Maps Layers accessibility shortcut, only on the already-open Maps browse
+  screen while not navigating, and never falls back to coordinate taps; without the shortcut
+  Google Maps is left untouched. Ride-tab hint and Setup copy explain the new flow.
 - **Porcelain Ice** (`cobaltcrest`) and **Relic Bronze** (`bronzepatina`) got new films, posters
   and card crops: a Gerstner ocean swell with porcelain foam and cobalt subsurface light, and a
   cymatic wave-interference field with liquid bronze, verdigris nodes and synth traces. The other
@@ -65,6 +81,10 @@ All notable changes to TailGunner are recorded here. The format follows
 
 ### Fixed
 
+- Start ride flashing Google Maps then TailGunner (and retrying in a loop) when a navigation
+  notification was still active: the old start-time Layers check and the take-over both launched
+  Maps on the phone. Neither does now; a ride starts on the dash home screen and stays there until
+  the rider opens Maps.
 - **Hidden-display teardown order:** the helper now releases the hidden virtual display (after a
   200 ms settle) before `RideService` closes its `ImageReader` output surface; previously the
   surface closed first and SurfaceFlinger could be left presenting a virtual display into an

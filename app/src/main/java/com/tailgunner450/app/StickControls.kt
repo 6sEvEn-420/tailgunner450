@@ -216,7 +216,7 @@ private fun StickModeTab(
                 selected = sel,
                 role = Role.Tab,
                 onClick = {
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    view.gdHaptic(HapticFeedbackConstants.KEYBOARD_TAP)
                     onSelect(mode)
                 }
             )

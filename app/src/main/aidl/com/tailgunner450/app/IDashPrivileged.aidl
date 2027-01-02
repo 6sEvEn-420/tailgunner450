@@ -15,8 +15,9 @@ interface IDashPrivileged {
     // Create the hidden trusted display rendering into the supplied surface. Returns display id or -1.
     int createDisplay(in Surface surface, int width, int height, int dpi, float refreshHz) = 2;
 
-    // Bring Google Maps to the front on a display (0 = phone panel, or the hidden display id this
-    // helper created). The command is fixed in the helper; no caller-supplied shell arguments.
+    // Bring Google Maps to the front on the hidden display this helper created. The phone panel
+    // (display 0) is refused: nothing in the app may open Maps on the rider's screen. The command
+    // is fixed in the helper; no caller-supplied shell arguments.
     boolean launchMaps(int displayId) = 3;
 
     // "taskId displayId" for Google Maps, or empty when Maps is not running.
@@ -58,10 +59,17 @@ interface IDashPrivileged {
 
     // Make sure Google Maps' "Traffic" and "Raised buildings" map layers are switched on for the
     // projected navigation. Maps only offers those toggles on its normal browse screen and forgets
-    // "Raised buildings" when its process restarts, so when needed this briefly opens Maps on the
-    // phone, checks the Layers menu, switches on what is off, confirms it and closes the menu.
+    // "Raised buildings" when its process restarts. When Maps is already the focused window on the
+    // phone (the rider opened it) and is not navigating, this checks the Layers menu, switches on
+    // what is off, confirms it and closes the menu. It never opens or launches Google Maps:
+    // without Maps already in front it returns "not in front" without touching anything.
     // Returns a short status string; never throws and never touches anything else in Maps.
     String ensureMapsLayers() = 14;
+
+    // True when Google Maps is the focused window on the phone's own display (display 0). Used to
+    // arm automatic projection only after the rider has opened Maps on the phone, and to run the
+    // Layers check only while Maps is already in front.
+    boolean mapsOnPhoneForeground() = 17;
 
     // Supply the app-process accessibility shortcut that performs the same Layers check in a
     // couple of seconds (Maps only), or null when it is switched off. The helper still owns the

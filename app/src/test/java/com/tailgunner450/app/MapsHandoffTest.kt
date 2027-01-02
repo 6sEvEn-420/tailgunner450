@@ -30,6 +30,69 @@ class MapsHandoffTest {
         )
     }
 
+    @Test fun automaticProjectionNeedsTheRiderToHaveOpenedMapsThisRide() {
+        // Fresh ride with auto-project on and a leftover navigation notification: not armed yet.
+        assertFalse(
+            "auto-project cannot move Maps the rider has not opened this ride",
+            MapsHandoff.mayProject(autoProject = true, manualProject = false, manualReturn = false, riderOpenedMaps = false)
+        )
+        // Once the rider has opened Maps on the phone, auto-project may move it.
+        assertTrue(
+            MapsHandoff.mayProject(autoProject = true, manualProject = false, manualReturn = false, riderOpenedMaps = true)
+        )
+        // Auto-project off: only the explicit Project Maps button works, rider-opened or not.
+        assertFalse(
+            MapsHandoff.mayProject(autoProject = false, manualProject = false, manualReturn = false, riderOpenedMaps = true)
+        )
+        assertTrue(
+            MapsHandoff.mayProject(autoProject = false, manualProject = true, manualReturn = false, riderOpenedMaps = false)
+        )
+        // After the rider hands Maps back, nothing moves again automatically.
+        assertFalse(
+            MapsHandoff.mayProject(autoProject = true, manualProject = false, manualReturn = true, riderOpenedMaps = true)
+        )
+        assertFalse(
+            MapsHandoff.mayProject(autoProject = true, manualProject = true, manualReturn = true, riderOpenedMaps = true)
+        )
+    }
+
+    @Test fun aNavigationStartedAfterTheSettleWindowArmsProjection() {
+        assertFalse(
+            "a leftover navigation already active at Start ride never arms",
+            MapsHandoff.freshNavArmsProjection(navActive = true, prevNavActive = true, sinceMonitorStartMs = 500)
+        )
+        assertFalse(
+            "a notification delivered during the settle window is treated as a leftover",
+            MapsHandoff.freshNavArmsProjection(navActive = true, prevNavActive = false, sinceMonitorStartMs = 1_000)
+        )
+        assertTrue(
+            "a fresh navigation after the settle window arms even if the screen locked before a probe",
+            MapsHandoff.freshNavArmsProjection(
+                navActive = true, prevNavActive = false, sinceMonitorStartMs = MapsHandoff.NAV_START_SETTLE_MS
+            )
+        )
+        assertFalse(
+            "staying active is not a fresh start",
+            MapsHandoff.freshNavArmsProjection(navActive = true, prevNavActive = true, sinceMonitorStartMs = 60_000)
+        )
+        assertFalse(
+            "guidance ending is not a start",
+            MapsHandoff.freshNavArmsProjection(navActive = false, prevNavActive = true, sinceMonitorStartMs = 60_000)
+        )
+    }
+
+    @Test fun layersCheckOnlyRunsOnAnAlreadyOpenNonNavigatingMaps() {
+        assertTrue(MapsHandoff.mayCheckLayers(phoneForeground = true, navActive = false, mapsOnDash = false, visitChecked = false))
+        assertFalse("Maps is not in the phone foreground", MapsHandoff.mayCheckLayers(false, false, false, false))
+        assertFalse("Maps is navigating", MapsHandoff.mayCheckLayers(true, true, false, false))
+        assertFalse("Maps is already on the dash", MapsHandoff.mayCheckLayers(true, false, true, false))
+        assertFalse("already checked this visit", MapsHandoff.mayCheckLayers(true, false, false, true))
+        assertTrue(
+            "foreground probing stays slow (one helper dumpsys each)",
+            MapsHandoff.PHONE_PROBE_INTERVAL_MS >= 1_000L
+        )
+    }
+
     @Test fun onlyHelperOrShellRefusalsCountAsMoveFailures() {
         assertFalse(MapsHandoff.moveFailed(""))
         assertFalse(MapsHandoff.moveFailed("Success"))

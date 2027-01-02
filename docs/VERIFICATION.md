@@ -11,8 +11,9 @@ should talk to the dash at a time.
 
 1. Install the debug APK, finish the Setup checklist, and in Google Maps set **Color scheme →
    Automatic** (or **Night** if you keep the dash on Dark). Leave the Layers toggles at their
-   defaults — Traffic and Raised buildings are switched on automatically at ride start (see
-   Real ride step 3).
+   defaults — with the Maps Layers shortcut enabled under Permissions they are switched on the
+   first time you open Maps on the phone (see Real ride step 3); without the shortcut turn them
+   on once in Maps' own Layers menu.
 2. Shizuku must show *Running* and TailGunner *Allowed* (restart Shizuku after every reboot).
    In TailGunner the **Set up Shizuku** card on the Ride tab should be gone and Setup's
    **Shizuku helper** card should show **Ready**.
@@ -22,10 +23,11 @@ should talk to the dash at a time.
 
 ### Stage 1 — phone only, bike off (already done on this phone, repeat if unsure)
 
-With the phone on Wi-Fi/mobile data, start a **real-mode** ride, let the one-time Layers check
-finish (Maps returns to its browse screen), then start Google Maps two-wheeler navigation to a
-nearby point. Maps moves to the hidden display and the app preview shows the live 3D map with
-traffic colours and raised buildings. Check:
+With the phone on Wi-Fi/mobile data, start a **real-mode** ride — TailGunner must stay in front
+and must not open Google Maps — then open Google Maps yourself. With the Maps Layers shortcut
+enabled, the first ride of a Maps process runs its check while Maps' browse screen is open (the
+menu closes itself). Start Google Maps two-wheeler navigation to a nearby point. Maps moves to
+the hidden display and the app preview shows the live 3D map. Check:
 
 - Stick down / recentre brings back 3D if you force 2D (tap the hidden display's compass).
 - Zoom in/out (only meaningful on the real dash) — the helper log shows `hidden pinch … ok`.
@@ -51,9 +53,9 @@ traffic colours and raised buildings. Check:
 
 ### Stage 3 — navigation on the dash (still stationary, engine off)
 
-1. After the one-time Layers check has closed its menu, start two-wheeler navigation in Google
-   Maps. The map should appear on the dash glass within a few seconds; the preview on the phone
-   mirrors it, with live traffic colours and raised 3D buildings.
+1. Open Google Maps on the phone and start two-wheeler navigation. The map should appear on the
+   dash glass within a few seconds; the preview on the phone mirrors it, and Traffic / Raised
+   buildings show when they are on (shortcut or turned on manually).
 2. Check the crop on the round glass: the rider arrow should sit slightly above centre, road
    ahead visible, turn pill legible, ETA chip inside the visor. Compare the phone preview with
    the glass.
@@ -146,20 +148,27 @@ These exist only in debuggable builds. Release APKs have no debug receiver and n
 
 ## Verification
 
-The latest automated pass was run for **TailGunner 1.1.0 + custom live wallpapers + volume-mode
-pill + quick-launch fix** on 31 Dec 2026:
+The latest automated pass was run for **TailGunner 1.1.0 + theme update + no-launch Maps hand-off
++ haptics toggle** on 2 Jan 2027:
 
 - **Build and tests:** `testDebugUnitTest`, `lintDebug`, `assembleDebug` and `assembleRelease`
-  passed on Windows with JDK 21 and Android SDK 36: **368 tests in 55 suites, 0 failures, 0 errors,
-  0 skipped; lint `No issues found.`** Debug APK: `84,921,426 B` (`80.99 MB`); release APK
-  (unminified, debug-signed sideload): `77,674,246 B` (`74.08 MB`), including the 11 uncompressed
-  `1052 × 600` MP4 theme loops under `res/raw/`; androidTest APK: `834,488 B` (unchanged sources;
-  7 instrumented tests passed on the phone on 31 Dec 2026). Tests also write Robolectric
-  native-graphics sheets for every palette, the three dash home modes, phone chrome, Media, Setup,
-  landscape two-pane, 320 dp / 200% font accessibility, the Stick controls deck and the custom
-  wallpaper library (`wallpaper-library.png`, `wallpaper-live-preview.png`) into
-  `app/build/theme-sheet/`; the volume-pill review sheets are written to
-  `app/build/volume-pill-sheet/`.
+  passed on Windows with JDK 21 and Android SDK 36: **372 tests in 56 suites, 0 failures, 0 errors,
+  0 skipped; lint `No issues found.`** Debug APK: `92,245,307 B` (`87.97 MB`); release APK
+  (unminified, debug-signed sideload): `82,211,442 B` (`78.40 MB`), including the 11 uncompressed
+  `1052 × 600` MP4 theme loops under `res/raw/`; the 3 theme decode/UI device tests passed on the
+  phone on 2 Jan 2027. Tests also write Robolectric native-graphics sheets for every palette, the
+  three dash home modes, phone chrome, Media, Setup, landscape two-pane, 320 dp / 200% font
+  accessibility, the Stick controls deck and the custom wallpaper library
+  (`wallpaper-library.png`, `wallpaper-live-preview.png`) into `app/build/theme-sheet/`; the
+  volume-pill review sheets are written to `app/build/volume-pill-sheet/`.
+- **No-launch Maps hand-off and haptics coverage:** `MapsHandoffTest` covers the rider-opened
+  automatic-projection gate (auto-project needs Maps opened this ride; explicit Move maps works
+  without it; manual return locks it until guidance restarts), fresh-navigation arming after the
+  3 s settle window and the Layers-check preconditions (Maps already in the phone foreground, not
+  navigating, not on the dash, once per visit). `HapticsSettingsTest` covers the on-by-default
+  haptic toggle round-trip; `WideLayoutTest` checks the Accessibility card and Haptic feedback row
+  render in the two-pane Setup layout. Every in-app vibration goes through `View.gdHaptic` in
+  `Haptics.kt`.
 - **Volume-mode pill coverage:** `VolumePillTest` (9 pure timing/layout tests: entry hint with
   eased contraction, adjust readout and expiry, 0.85 hint pulse, exit fade that keeps the open
   hint's width, clock-jump robustness, content-driven widths) and `VolumePillRenderTest` (8
@@ -248,11 +257,13 @@ repeated.
    display faces and horizon treatments — read on the real round glass in daylight and at night.
    All 16 are rendered off-device at 526×300 (`ThemeRenderTest`) and in the phone preview; the
    real round glass is untested.
-10. The real-ride start routine on the bike: the first ride in a fresh Google Maps process runs the
-    one-time Layers check on the phone screen before navigation starts (about 2 s with the Maps
-    Layers shortcut, 11–17 s with the helper fallback; bench-phone only so far, nothing in it
-    touches the dash or motorcycle). Check it on a mounted phone with the screen unlocked, then
-    start navigation; later rides in the same Maps process skip it.
+10. The real-ride start routine on the bike: **Start ride** leaves Google Maps closed and the
+    phone where it is; nothing moves until Google Maps is opened on the phone and guidance is
+    active. With the Maps Layers shortcut enabled, the first ride in a fresh Google Maps process
+    runs the Layers check on the open Maps browse screen before navigation starts (about 2 s;
+    bench-phone only so far, nothing in it touches the dash or motorcycle). Check it on a mounted
+    phone with the screen unlocked, then start navigation; later rides in the same Maps process
+    skip it. A leftover navigation notification at Start ride must not move Maps or open it.
 11. The dash's own temperature readout following the heartbeat's `06 10` byte from real local
     weather (fetched at ride start and refreshed every 15 min / 25 km), and that the phone's
     background weather refresh behaves on the move (switching networks, screen off). Offline or

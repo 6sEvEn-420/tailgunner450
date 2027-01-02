@@ -58,6 +58,8 @@ data class SettingsSnapshot(
     val themeId: String = DashThemes.DEFAULT_ID,
     val clock24h: Boolean = true,
     val showDate: Boolean = true,
+    /** Accessibility: vibrate on taps, toggles, tabs and hold-to-confirm. On by default. */
+    val haptics: Boolean = true,
     val wallpaperFocusX: Float = 0.5f,
     val wallpaperFocusY: Float = 0.5f,
     val wallpaperZoom: Float = 1f,
@@ -116,6 +118,7 @@ object AppSettings {
                 ?.takeIf { id -> DashThemes.all.any { it.id == id } } ?: DashThemes.DEFAULT_ID,
             clock24h = prefs.getBoolean("clock24h", true),
             showDate = prefs.getBoolean("showDate", true),
+            haptics = prefs.getBoolean("haptics", true),
             wallpaperFocusX = prefs.getFloat("wallpaperFocusX", 0.5f),
             wallpaperFocusY = prefs.getFloat("wallpaperFocusY", 0.5f),
             wallpaperZoom = prefs.getFloat("wallpaperZoom", 1f).coerceIn(1f, 2.2f),
@@ -165,6 +168,7 @@ object AppSettings {
     }
     fun setClock24h(value: Boolean) = update { it.putBoolean("clock24h", value) }
     fun setShowDate(value: Boolean) = update { it.putBoolean("showDate", value) }
+    fun setHaptics(value: Boolean) = update { it.putBoolean("haptics", value) }
     fun setWallpaperTransform(focusX: Float, focusY: Float, zoom: Float) = update {
         it.putFloat("wallpaperFocusX", focusX.coerceIn(0f, 1f))
             .putFloat("wallpaperFocusY", focusY.coerceIn(0f, 1f))

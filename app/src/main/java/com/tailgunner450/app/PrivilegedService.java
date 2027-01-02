@@ -86,6 +86,8 @@ public class PrivilegedService extends IDashPrivileged.Stub {
     private static final long DISPLAY_SETTLE_MS = 200L;
 
     private static final Pattern DISPLAY_ID = Pattern.compile("displayId=(\\d+)");
+    /** Section header in `dumpsys window displays`, e.g. "Display: mDisplayId=0 rootTaskId=1". */
+    private static final Pattern DISPLAY_HEADER = Pattern.compile("^\\s*Display:\\s*mDisplayId=(\\d+)");
     private static final Pattern MAPS_TASK = Pattern.compile("taskId=(\\d+): com\\.google\\.android\\.apps\\.maps/");
     private static final Pattern PIP_VALUE = Pattern.compile("PICTURE_IN_PICTURE: (\\w+)");
     private static final Pattern SAFE_VALUE = Pattern.compile("[A-Za-z_]+");
@@ -232,15 +234,21 @@ public class PrivilegedService extends IDashPrivileged.Stub {
 
     @Override
     public synchronized boolean launchMaps(int displayId) {
-        if (!isKnownDisplay(displayId)) return false;
-        // Fixed command: the caller cannot inject arguments or choose another package.
-        // PiP is left alone until moveTask actually hands Maps to the hidden display.
+        // Hidden display only: display 0 is the phone panel, and the app must never open Google
+        // Maps in front of the rider. Fixed command: the caller cannot inject arguments or choose
+        // another package. PiP is left alone until moveTask actually hands Maps to the display.
+        if (displayId == 0 || !isKnownDisplay(displayId)) return false;
         String r = exec("am", "start", "--display", String.valueOf(displayId),
                 "-a", "android.intent.action.MAIN",
                 "-c", "android.intent.category.LAUNCHER",
                 "-f", "0x10200000",
                 "-n", MAPS_ACTIVITY);
         return !failed(r);
+    }
+
+    @Override
+    public boolean mapsOnPhoneForeground() {
+        return mapsInPhoneForeground();
     }
 
     @Override
@@ -355,11 +363,15 @@ public class PrivilegedService extends IDashPrivileged.Stub {
      * (live traffic colours) and "Raised buildings" (3D buildings). Traffic is remembered by Maps,
      * but "Raised buildings" only lasts for the life of the Maps process (a fresh Maps process
      * starts with it off), and both toggles are only reachable from Maps' normal browse screen -
-     * not while navigating. So, once per Maps process, this brings Maps' browse screen to the
-     * phone, reads the Layers menu through uiautomator, switches on whatever is off, reads it back
-     * to confirm, closes the menu and remembers the Maps process token. Later rides with the same
-     * Maps process return immediately without touching the phone screen. If Maps is already
-     * navigating (no Layers button) or anything is unexpected, it changes nothing and says so.
+     * not while navigating. So, once per Maps process, and only when the rider already has Maps
+     * in the foreground on the phone (this never opens Maps), this reads the Layers menu through
+     * the app-process Maps Layers accessibility shortcut when one is registered, switches on
+     * whatever is off, reads it back to confirm, closes the menu and remembers the Maps process
+     * token. The shortcut binder is the only UI path the app uses; the uiautomator routine below
+     * remains only for a caller without a binder, and RideService never makes that call. Later
+     * rides with the same Maps process return immediately without touching the phone screen. If
+     * Maps is not in front, is already navigating (no Layers button) or anything is unexpected,
+     * it changes nothing and says so.
      */
     @Override
     public String ensureMapsLayers() {
@@ -372,19 +384,10 @@ public class PrivilegedService extends IDashPrivileged.Stub {
                 return "already on";
             }
             if (layersAbort) return cancelled(null, false);
-            if (!launchMaps(0)) return "error: Google Maps would not open";
-            if (token.length() == 0) {
-                // A cold Google Maps start needs a moment before its process record exists. Once
-                // it exists the shortcut below waits for the UI itself, so no extra settle sleep.
-                long deadline = SystemClock.uptimeMillis() + 4000;
-                while (SystemClock.uptimeMillis() < deadline) {
-                    if (!pause(150)) return cancelled(null, false);
-                    token = mapsProcessToken();
-                    if (token.length() > 0) break;
-                }
-            }
-            if (layersAbort) return cancelled(null, false);
+            // Never launch Maps here: the check only runs on a Maps window the rider opened.
+            if (!mapsInPhoneForeground()) return "not in front";
             if (token.length() == 0) return "error: Google Maps is not running";
+            if (layersAbort) return cancelled(null, false);
 
             // Fast path: when the Maps-only accessibility shortcut is enabled, the app process
             // reads the node tree and clicks in-process (no uiautomator/input processes, no fixed
@@ -413,32 +416,21 @@ public class PrivilegedService extends IDashPrivileged.Stub {
                     Log.i(TAG, "maps layers: " + msg + " (Maps session " + token + ")");
                     return msg;
                 }
-                if (!"unavailable".equals(fast)) {
-                    if (!fast.startsWith(LAYERS_SHORTCUT_TIMEOUT)) {
-                        Log.i(TAG, "maps layers: " + fast);
-                        return fast;
-                    }
+                if (LAYERS_SHORTCUT_TIMEOUT.equals(fast) && !layersAbort) {
                     // The shortcut's job has already put Maps back and finished before it reports
-                    // a timeout, so the proven slow routine can still try instead of giving up.
-                    Log.i(TAG, "maps layers: shortcut timed out; using uiautomator fallback");
-                } else {
-                    Log.i(TAG, "maps layers: shortcut unavailable; using uiautomator fallback");
+                    // a timeout. It is the only code allowed to touch Maps' UI when enabled, so
+                    // report the timeout rather than retrying with blind coordinate taps.
+                    Log.i(TAG, "maps layers: shortcut timed out; leaving Maps as it is");
+                    return fast;
                 }
+                // Enabled shortcut is the only UI path: never fall back to uiautomator coordinate
+                // taps, which could land on a screen the rider has changed in the meantime.
+                Log.i(TAG, "maps layers: " + fast + "; leaving Maps as it is");
+                return fast;
             }
-            // Wait for Maps' browse window to reach the front (a cold start can take a few seconds).
-            long fgDeadline = SystemClock.uptimeMillis() + 4000;
-            boolean foreground = false;
-            while (SystemClock.uptimeMillis() < fgDeadline) {
-                if (!pause(400)) return cancelled(null, false);
-                if (mapsInForeground()) {
-                    foreground = true;
-                    break;
-                }
-            }
-            if (!foreground) {
-                Log.i(TAG, "maps layers: Google Maps is not in front; left unchanged");
-                return "not in front";
-            }
+            // Still only work on a Maps window the rider has in front: bail if they left Maps
+            // while the shortcut ran. The browse screen is already up, so no cold-start wait.
+            if (!mapsInPhoneForeground()) return "not in front";
             if (!pause(900)) return cancelled(null, false); // let the browse screen finish drawing
             List<UiNode> ui = dumpUiRetry();
             if (layersAbort) return cancelled(null, false);
@@ -569,17 +561,35 @@ public class PrivilegedService extends IDashPrivileged.Stub {
         return pid + ":" + seq.group(1);
     }
 
-    private static boolean mapsInForeground() {
-        // The dump has an early summary line with mCurrentFocus=null and then the real
-        // per-display lines, so take the last window-valued focus line rather than the first.
+    /**
+     * True when Google Maps is the focused window on the phone's own display (display 0). The
+     * per-display dump repeats mCurrentFocus under each "Display: mDisplayId=N" section, so the
+     * focus is read from the display 0 section only: a Maps running on the hidden display must
+     * never count as the rider opening Maps on the phone.
+     */
+    private static boolean mapsInPhoneForeground() {
         String out = exec("dumpsys", "window", "displays");
+        int display = -1;
+        boolean sections = false;
         String focus = "";
         for (String line : out.split("\n")) {
-            int i = line.indexOf("mCurrentFocus=");
-            if (i >= 0) {
-                String v = line.substring(i + "mCurrentFocus=".length()).trim();
-                if (v.startsWith("Window{")) focus = v;
+            Matcher header = DISPLAY_HEADER.matcher(line);
+            if (header.find()) {
+                sections = true;
+                try {
+                    display = Integer.parseInt(header.group(1));
+                } catch (Exception e) {
+                    display = -1;
+                }
+                continue;
             }
+            int i = line.indexOf("mCurrentFocus=");
+            if (i < 0) continue;
+            String v = line.substring(i + "mCurrentFocus=".length()).trim();
+            if (!v.startsWith("Window{")) continue;
+            // Older single-display dumps have no display sections at all; then the one focus line
+            // is the phone's. With sections, only mDisplayId=0 counts.
+            if (!sections || display == 0) focus = v;
         }
         return focus.contains(MAPS + "/") && focus.contains("MapsActivity");
     }

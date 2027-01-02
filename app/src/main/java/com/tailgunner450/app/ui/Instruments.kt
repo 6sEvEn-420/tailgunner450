@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tailgunner450.app.gdHaptic
 
 /**
  * UI-ONLY gauge ranges. These are display scales for the instrument dials, derived from the
@@ -296,7 +297,7 @@ fun InfoDot(expanded: Boolean, onClick: () -> Unit, modifier: Modifier = Modifie
             .size(48.dp)
             .clip(CircleShape)
             .clickable(role = Role.Button) {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                view.gdHaptic(HapticFeedbackConstants.KEYBOARD_TAP)
                 onClick()
             }
             .semantics {

@@ -238,6 +238,8 @@ class WideLayoutTest {
         compose.onNodeWithTag("setupWideLayout").assertIsDisplayed()
         compose.onNodeWithText("Permissions").assertIsDisplayed()
         compose.onNodeWithText("Bike & link").assertIsDisplayed()
+        compose.onNodeWithText("Accessibility").assertExists()
+        compose.onNodeWithText("Haptic feedback").assertExists()
         saveSheet("wide-setup-landscape.png")
     }
 }

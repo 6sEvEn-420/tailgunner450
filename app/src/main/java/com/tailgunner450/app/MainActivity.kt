@@ -278,7 +278,7 @@ private fun AppRoot() {
             if (fromNav) navTarget = null
             if (tab != settled) tab = settled
             // A swipe that settles on a new page gets a light tick; tab taps already ticked.
-            if (!firstSeen && !fromNav) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            if (!firstSeen && !fromNav) view.gdHaptic(HapticFeedbackConstants.CLOCK_TICK)
             firstSeen = false
         }
     }
@@ -1246,7 +1246,7 @@ internal fun BottomTabs(
                         .clip(pill)
                         .semantics(mergeDescendants = true) {}
                         .selectable(selected = active, onClick = {
-                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            view.gdHaptic(HapticFeedbackConstants.KEYBOARD_TAP)
                             onSelect(t)
                         }, role = Role.Tab),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -1328,7 +1328,7 @@ internal fun SideTabs(
                     .selectable(
                         selected = active,
                         onClick = {
-                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            view.gdHaptic(HapticFeedbackConstants.KEYBOARD_TAP)
                             onSelect(t)
                         },
                         role = Role.Tab
@@ -1432,7 +1432,11 @@ internal fun RideTab(
         !shizukuReady -> "Set up Shizuku to move Google Maps onto the dash."
         ride.mapsOnDash -> "Navigation is on the dash. Switch to This phone to bring Google Maps back."
         nav.active -> "Navigation is on your phone. Move it to the dash when you're ready."
-        else -> "Start a route in Google Maps, then project it to the dash."
+        else -> if (settings.autoProject) {
+            "Open Google Maps on your phone and start a route. Once guidance begins it moves to the dash on its own."
+        } else {
+            "Open Google Maps on your phone and start a route, then move it to the dash when you're ready."
+        }
     }
     val leftScroll = rememberScrollState()
     val rightScroll = rememberScrollState()
@@ -1838,7 +1842,7 @@ internal fun HoldToEndButton(onEnd: () -> Unit, modifier: Modifier = Modifier) {
             if (reduce) {
                 progress.snapTo(1f)
                 completed = true
-                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                view.gdHaptic(HapticFeedbackConstants.CONFIRM)
                 onEnd()
                 return@LaunchedEffect
             }
@@ -1846,7 +1850,7 @@ internal fun HoldToEndButton(onEnd: () -> Unit, modifier: Modifier = Modifier) {
             progress.animateTo(1f, tween(800, easing = androidx.compose.animation.core.LinearEasing))
             if (progress.value >= 0.999f) {
                 completed = true
-                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                view.gdHaptic(HapticFeedbackConstants.CONFIRM)
                 onEnd()
             }
         } else if (!completed) {
@@ -2514,7 +2518,7 @@ internal fun ThemeShelfHeader(
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .clickable(role = Role.Button) {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                view.gdHaptic(HapticFeedbackConstants.KEYBOARD_TAP)
                 onToggle()
             }
             .semantics(mergeDescendants = true) {
@@ -2906,7 +2910,7 @@ internal fun ThemeCard(theme: DashTheme, selected: Boolean, onClick: () -> Unit,
                 indication = androidx.compose.foundation.LocalIndication.current,
                 role = Role.RadioButton
             ) {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                view.gdHaptic(HapticFeedbackConstants.KEYBOARD_TAP)
                 onClick()
             }
             .padding(12.dp)
@@ -3624,7 +3628,7 @@ internal fun QuickLaunchGlassRow(
                     indication = androidx.compose.foundation.LocalIndication.current,
                     role = Role.Button
                 ) {
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    view.gdHaptic(HapticFeedbackConstants.KEYBOARD_TAP)
                     onClick()
                 }
                 .semantics(mergeDescendants = true) {
@@ -3661,7 +3665,7 @@ internal fun QuickLaunchGlassRow(
                 .background(Color.White.copy(alpha = 0.10f))
                 .border(1.dp, Color.White.copy(alpha = 0.26f), pillShape)
                 .clickable(role = Role.Button) {
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    view.gdHaptic(HapticFeedbackConstants.KEYBOARD_TAP)
                     onChange()
                 }
                 .semantics { contentDescription = "Change quick-launch app" }
@@ -3899,7 +3903,7 @@ private fun PickerAppRow(
             .background(if (selected) primary.copy(alpha = 0.16f) else Color.Transparent)
             .border(1.dp, if (selected) primary.copy(alpha = 0.42f) else Color.Transparent, shape)
             .clickable(role = Role.Button) {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                view.gdHaptic(HapticFeedbackConstants.KEYBOARD_TAP)
                 onClick()
             }
             .padding(horizontal = 8.dp, vertical = 6.dp),
@@ -4000,7 +4004,7 @@ private fun LiquidGlassButton(
                 indication = androidx.compose.foundation.LocalIndication.current,
                 role = Role.Button
             ) {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                view.gdHaptic(HapticFeedbackConstants.KEYBOARD_TAP)
                 onClick()
             }
             .semantics { contentDescription = description },
@@ -4219,7 +4223,7 @@ internal fun SetupTab(
             Spacer(Modifier.height(12.dp))
             PermissionRow(
                 "Maps Layers shortcut",
-                "Fast Traffic & Raised buildings switch-on; Google Maps only",
+                "Switches on Traffic & Raised buildings when you open Google Maps; never opens Maps itself",
                 mapsLayersAccess,
                 "Enable",
                 onOpenAccessibility
@@ -4227,7 +4231,7 @@ internal fun SetupTab(
             if (!mapsLayersAccess) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Optional. Android may grey out Accessibility for a sideloaded app: App info → ⋮ → Allow restricted settings, then enable TailGunner → Maps layers. Without it the slower helper method is used.",
+                    "Optional. Without it Google Maps is left untouched; turn those layers on once in Maps' own Layers menu. Android may grey out Accessibility for a sideloaded app: App info → ⋮ → Allow restricted settings, then enable TailGunner → Maps layers.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Muted
                 )
@@ -4261,7 +4265,7 @@ internal fun SetupTab(
             DividerLine()
             ToggleRow(
                 title = "Project Maps automatically",
-                subtitle = "Take over when Google Maps starts navigating, hand back when it ends",
+                subtitle = "Move Google Maps to the dash once you start navigating in it (it never opens Maps for you), and hand it back when guidance ends",
                 checked = settings.autoProject,
                 onCheckedChange = { AppSettings.setAutoProject(it) }
             )
@@ -4274,7 +4278,7 @@ internal fun SetupTab(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                "For raised 3D buildings, turn on Layers → Map details → 3D in Google Maps once.",
+                "For raised 3D buildings, turn on Layers → Map details → 3D in Google Maps once, or enable the Maps Layers shortcut under Permissions.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted
             )
@@ -4331,6 +4335,18 @@ internal fun SetupTab(
                 subtitle = "Steps frame rate and bitrate down as the battery warms up",
                 checked = settings.adaptiveThermal,
                 onCheckedChange = { AppSettings.setAdaptiveThermal(it) }
+            )
+        }
+    }
+    val accessibilityPane: @Composable () -> Unit = {
+        CardBox {
+            SectionHead("Accessibility", "Feedback that suits how you ride")
+            Spacer(Modifier.height(12.dp))
+            ToggleRow(
+                title = "Haptic feedback",
+                subtitle = "Vibrate on taps, tabs, sliders, hold-to-confirm and when a permission is granted. Turn off for a silent, still phone",
+                checked = settings.haptics,
+                onCheckedChange = { AppSettings.setHaptics(it) }
             )
         }
     }
@@ -4409,6 +4425,7 @@ internal fun SetupTab(
             ) {
                 setupLeft()
                 streamingPane()
+                accessibilityPane()
             }
             Column(
                 Modifier
@@ -4428,6 +4445,7 @@ internal fun SetupTab(
             setupLeft()
             bikePane()
             streamingPane()
+            accessibilityPane()
             aboutPane()
             safetyPane()
         }
@@ -4442,7 +4460,7 @@ private fun PermissionRow(title: String, detail: String, granted: Boolean, actio
     var wasGranted by remember { mutableStateOf(granted) }
     LaunchedEffect(granted) {
         if (granted && !wasGranted) {
-            view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            view.gdHaptic(HapticFeedbackConstants.CONFIRM)
         }
         wasGranted = granted
     }

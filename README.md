@@ -53,6 +53,11 @@
   sunset where you are riding; your own night mode comes back when the ride ends. Set Google Maps'
   **Color scheme** to match: **Automatic** with Dash Auto, **Night** with Dash Dark (Maps' navigation
   colours use its own setting, not the phone's night mode).
+- **No surprise Maps launches.** **Start ride** leaves Google Maps closed and the phone where it
+  is. Open Maps on the phone and start two-wheeler guidance: TailGunner moves it to the dash only
+  then, never before, and hands it back when guidance ends. A leftover navigation notification
+  from an earlier trip moves nothing. **Move maps to the dash** on the Ride tab still projects it
+  on demand.
 - **Eleven seamless 16 s HDR video themes + five Heritage palettes.** Every Guerrilla 450 factory
   colour ships as a `1052 × 600 @ 30 fps` H.264 MP4 loop (480 frames, exact periodic wrap, linear
   HDR bloom, AgX tone mapping) paired with a lossless poster PNG for static/reduced-motion mode.
@@ -175,7 +180,7 @@ required) and write rendered frames to `app/build/theme-sheet/`.
 | --- | --- |
 | Phone (no bike) | Nothing Phone (A069P), Android 17 — earlier v1.0.0 pass covered Shizuku, Maps projection, stick controls, Ride Lock and a simulator ride; 31 Dec 2026 v1.1.0 debug build passed 7 instrumented tests (theme film decode/preview, custom-video decode/import, resample + rotation). Clean app relaunch verified on the Blue Hour theme film; later debug QA covered the volume pill and quick launch (the Media tab row and stick Down open Spotify directly even with the Dual Apps copy installed). |
 | Motorcycle | 2026 Royal Enfield Guerrilla 450 Tripper Dash — **pending real-ride pass** |
-| Automated checks | 368 JUnit/Robolectric tests in 55 suites, 0 failures; Android Lint `No issues found.`; debug, release and androidTest APKs build |
+| Automated checks | 372 JUnit/Robolectric tests in 56 suites, 0 failures; Android Lint `No issues found.`; debug, release and androidTest APKs build |
 
 See [`docs/VERIFICATION.md`](docs/VERIFICATION.md) for the staged on-bike checklist,
 [`docs/COMPARISON.md`](docs/COMPARISON.md) for dated notes comparing screen-off navigation with the

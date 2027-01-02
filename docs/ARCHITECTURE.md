@@ -55,9 +55,9 @@ RideService (foreground, specialUse|location)
     copies don't bring the system profile chooser), PiP app-op block/restore, panel power, key
     allow-list, compass tap, two-finger pinch zoom on the hidden display, phone night mode (reads
     the original, journals it in /data/local/tmp, restores on release / client death / next
-    start), and the once-per-Maps-process Layers check on the phone display (Traffic + Raised
-    buildings, journal in /data/local/tmp; asks the app's accessibility shortcut first,
-    uiautomator fallback)
+    start), and the once-per-Maps-process Layers check on an already-open Maps window on the
+    phone (Traffic + Raised buildings, journal in /data/local/tmp; the app's accessibility
+    shortcut does the UI, the helper never launches Maps)
 ```
 
 Source layout: `app/src/main/java/com/tailgunner450/app/` (Kotlin + `PrivilegedService.java`),
@@ -77,15 +77,18 @@ trigger phrases), instruction parsing in `NavParser.kt`, glyph drawing in `Maneu
 
 - **Traffic and Raised buildings once per Maps process** — Google Maps remembers *Traffic* across
   restarts, but *Raised buildings* goes back to off whenever its process restarts, and neither
-  toggle is reachable while navigating. So once per ride start, when Maps is not already
-  navigating, `RideService` asks the helper's `ensureMapsLayers()` to check them (started as soon
-  as the helper connects, so it overlaps encoder, hidden-display and dash setup). The helper
-  identifies the Maps process by `pid:startSeq` from
+  toggle is reachable while navigating. The app never opens or launches Google Maps; it only
+  watches for a Maps window the rider brought to the phone's foreground during the ride (a slow
+  `dumpsys window displays` probe on display 0 while the screen is on, until the first sighting
+  and the Layers attempt). When that happens and Maps is not already navigating, `RideService`
+  asks the helper's `ensureMapsLayers()` to check them, but only when the rider has enabled the
+  optional **Maps Layers shortcut** (`MapsLayersAccessibilityService`); without the shortcut the
+  app leaves Maps completely untouched and the rider switches the layers on once in Maps' own
+  Layers menu. The helper identifies the Maps process by `pid:startSeq` from
   `dumpsys activity processes com.google.android.apps.maps` and keeps the last prepared token in
   `/data/local/tmp/tailgunner450.layers`; a matching token returns `already on` at once without
-  touching the screen. Otherwise it opens Maps' browse screen and hands the UI part to the
-  app-process **Maps Layers shortcut** when the rider has enabled it, or falls back to its
-  `uiautomator` routine when the shortcut is off or unavailable:
+  touching the screen. Otherwise, if Maps is still the focused window on the phone, it hands the
+  UI part to the app-process **Maps Layers shortcut**:
   - **Shortcut (`MapsLayersAccessibilityService`)**: an optional Android `AccessibilityService`
     declared for `com.google.android.apps.maps` only, so Android delivers no other app's events or
     windows to it and the code also checks every window's package before reading it. It contains
@@ -104,14 +107,16 @@ trigger phrases), instruction parsing in `NavParser.kt`, glyph drawing in `Maneu
     before any other status is returned; a snapshot with neither Layers nor both toggles is left
     untouched (`not browsing` / `error: …`) and the helper does not fall back or double-drive Maps
     on a real error. If no Maps window is seen for 3.5 s the job ends untouched with the timeout
-    result and the helper falls back to its `uiautomator` routine; if the job cannot be confirmed
-    finished it reports `error: shortcut stopped responding` and the helper does not fall back.
+    result and the helper leaves Maps as it is (the shortcut is the only UI path when enabled); if
+    the job cannot be confirmed finished it reports `error: shortcut stopped responding` and the
+    helper does not fall back.
     Node changes are followed through accessibility events (50 ms notification timeout) with a
     35 ms poll as backstop, so no fixed multi-second sleep is involved.
-  - **Fallback (no accessibility service)**: the helper waits for Maps to reach the front, reads
-    the screen with `uiautomator` (one retry after a timeout), taps **Layers**, taps **Traffic**
-    and **Raised buildings** only when they are unchecked, re-reads the menu to confirm both are
-    checked, closes the menu and only then writes the journal, exactly as before.
+  - **Fallback (no accessibility service)**: only exists for a direct `ensureMapsLayers()` call
+    without the shortcut; the app does not make that call, so no coordinate taps ever run during
+    a normal ride. It would read the phone screen with `uiautomator` and tap **Layers**,
+    **Traffic**, **Raised buildings** and the menu's close control, writing the journal only
+    after reading both toggles back as on.
   - **Bounds and cancellation**: every wait in both paths is bounded and pause loops stop in
     ≤ 100 ms slices (an in-flight `uiautomator` dump is capped at 4 s); the check runs on the rides'
     Maps executor and never blocks the link, encoder or monitor and never fails the ride. Ending
@@ -122,6 +127,18 @@ trigger phrases), instruction parsing in `NavParser.kt`, glyph drawing in `Maneu
     unexpected, it logs `maps layers: …` and leaves Maps alone rather than tapping blindly.
   - This is phone-side UI automation of Google Maps' own settings only — no packet, protocol or
     dash interaction is involved, and nothing is written to the motorcycle or dash.
+- **No Maps launch, rider-opened projection** — the app never opens Google Maps on the phone:
+  the helper's `launchMaps` refuses display 0 and only resumes Maps on the hidden display after
+  a task move. A navigation notification alone never projects Maps; automatic projection is
+  armed only after Google Maps has been seen in the phone's foreground during this ride, or a
+  navigation notification turns active during the ride after a 3 s settle window (so one already
+  active at Start ride, or delivered as the notification listener connects, is ignored)
+  (`RideService.riderOpenedMaps`, guarded by `MapsHandoff.mayProject` and
+  `freshNavArmsProjection`). Start ride therefore
+  leaves the phone exactly where it is; opening Maps yourself and starting guidance moves it to
+  the dash, and handing it back or ending guidance returns it. An explicit **Move maps to the
+  dash** still works without opening Maps first. `takeOver` moves the existing Maps task
+  directly (no phone-side relaunch) and then resumes it on the hidden display.
 - **Ride ownership** — every ride gets a generation number. Link callbacks, render/encoder failures
   and teardown all check it, so a link or render thread left over from a previous ride can never
   overwrite the current ride's state, stop it or release its resources. A Start tapped while the
